@@ -1810,6 +1810,9 @@
               <input id="theme-search" class="input-field" type="text" placeholder="Cari tema, kategori, atau harga (cth: jawa, 3d, netflix, silver, mihrab)..." />
               <button type="button" class="theme-search-clear" id="theme-search-clear" title="Hapus pencarian">&times;</button>
             </div>
+            <select id="category-filter-select" class="input-field" style="width:auto;padding:8px 10px;font-size:12.5px;" aria-label="Filter Kategori">
+              <option value="ALL">Semua Kategori</option>
+            </select>
             <select id="theme-tier-filter" class="input-field" style="width:auto;padding:8px 10px;font-size:12.5px;" aria-label="Filter Paket">
               <option value="ALL">Semua Paket</option>
               <option value="Silver">Silver (40rb)</option>
@@ -1826,7 +1829,6 @@
               <option value="Royal Classic">Royal Classic</option>
             </select>
           </div>
-          <div class="segment-row wrap" id="category-filter-row"></div>
         </div>
 
         <div class="theme-grid" id="manual-themes" style="max-height:320px;"></div>
@@ -2296,7 +2298,7 @@
     const queueStatus = document.getElementById('queue-status');
     const logsEl = document.getElementById('logs');
     const manualThemesEl = document.getElementById('manual-themes');
-    const categoryFilterRow = document.getElementById('category-filter-row');
+    const categoryFilterSelect = document.getElementById('category-filter-select');
     const obsUrlEl = document.getElementById('obs-url');
     const copyObsBtn = document.getElementById('copy-obs-btn');
     const activeThemeLabel = document.getElementById('active-theme-label');
@@ -2971,22 +2973,19 @@
       });
     });
 
-    // Category Chips + Theme Grid
+    // Category Dropdown + Theme Grid
     function renderCategoryChips(catalog) {
-      const cats = ['ALL', ...new Set(catalog.map((t) => t.category))];
-      categoryFilterRow.innerHTML = '';
+      if (!categoryFilterSelect) return;
+      const cats = ['ALL', ...new Set(catalog.map((t) => t.category).filter(Boolean))];
+      if (!cats.includes(activeCategory)) activeCategory = 'ALL';
+      categoryFilterSelect.innerHTML = '';
       for (const cat of cats) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `seg-btn${activeCategory === cat ? ' active' : ''}`;
-        btn.textContent = cat === 'ALL' ? 'Semua' : cat;
-        btn.addEventListener('click', () => {
-          activeCategory = cat;
-          renderCategoryChips(fullCatalog);
-          renderManualButtons(fullCatalog, document.getElementById('theme-search').value);
-        });
-        categoryFilterRow.appendChild(btn);
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat === 'ALL' ? `Semua Kategori (${catalog.length})` : cat;
+        categoryFilterSelect.appendChild(opt);
       }
+      categoryFilterSelect.value = activeCategory;
     }
 
     const themeSearchInput = document.getElementById('theme-search');
@@ -3137,6 +3136,10 @@
       themeSearchInput.value = '';
       renderManualButtons(fullCatalog, '');
       themeSearchInput.focus();
+    });
+    categoryFilterSelect?.addEventListener('change', () => {
+      activeCategory = categoryFilterSelect.value || 'ALL';
+      renderManualButtons(fullCatalog, themeSearchInput.value);
     });
     themeTierFilterEl?.addEventListener('change', () => {
       renderManualButtons(fullCatalog, themeSearchInput.value);
