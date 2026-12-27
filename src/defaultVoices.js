@@ -589,6 +589,12 @@ const THEME_OR_COMPLEX_WORDS = [
   'laris', 'keluarga', 'kategori', 'nomor', 'nomer', 'paling murah', 'termurah',
   'beda paket', 'bedanya', 'perbandingan', 'cod', 'paylater', 'dp', 'refund',
   'penipu', 'tipu', 'ketipu', 'amanah', 'terpercaya', 'slot', 'judi',
+  'berapa lama', 'lama jadi', 'kapan jadi', 'gaptek', 'ribet', 'susah',
+  'aplikasi', 'download', 'install', 'iphone', 'android', 'watermark',
+  'foto', 'galeri', 'video', 'warna', 'request', 'bahasa', 'inggris',
+  'tunda', 'ditunda', 'undur', 'diundur', 'reschedule', 'ubah', 'diubah',
+  'hapus', 'sembunyi', 'cetak', 'kertas',
+  'domain', 'mahal', 'promo', 'diskon', 'lebih murah', 'tema lain', 'yang lain',
 ];
 
 const FAQ_CLIP_BY_CARD_ID = {

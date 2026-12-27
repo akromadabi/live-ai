@@ -1241,6 +1241,7 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
     spokenName: viewerInfo.spokenName,
     visitCount: viewerInfo.visitCount,
     lastGreeting: state.lastJoinGreeting,
+    currentThemeName: state.currentTheme?.name || '',
   });
   state.lastJoinGreeting = greetText;
 
@@ -1248,26 +1249,31 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
     level: 'info',
     text: viewerInfo.isReturningVisitor
       ? `@${cleanName} (panggil "${viewerInfo.spokenName}") masuk lagi ke gerai (kunjungan ke-${viewerInfo.visitCount}).`
-      : `@${cleanName} masuk ke gerai melalui pintu.`,
+      : `@${cleanName} (panggil "${viewerInfo.spokenName}") masuk ke gerai melalui pintu.`,
   });
 
   const tiktokViewerCount = Number(tiktokBridge.getStatus().viewerCount || 0);
+  const activeSpeakId = waitingSpeak?.speakId || '';
+  const isIdleOrBattleSpeak = Boolean(waitingSpeak && /^(idle|battle)-/.test(activeSpeakId));
+  const isBusyReplyOrGreet = Boolean(waitingSpeak && !isIdleOrBattleSpeak);
   const isQuietRoom =
-    state.activeViewers.size <= 4 &&
-    tiktokViewerCount <= 6 &&
+    state.activeViewers.size <= 5 &&
+    tiktokViewerCount <= 8 &&
     state.queue.length === 0 &&
     !state.isProcessing &&
-    (source === 'sim' || Date.now() - state.lastCommentAt >= 10000);
+    (source === 'sim' || Date.now() - state.lastCommentAt >= 5000);
 
   const canGreetAudio =
     isQuietRoom &&
     !state.humanHost.enabled &&
-    !waitingSpeak &&
-    !waitingPromoVideo &&
+    !isBusyReplyOrGreet &&
     (source !== 'tiktok' || Date.now() - state.lastTikTokGreetAt >= TIKTOK_JOIN_GREET_COOLDOWN_MS);
 
   if (canGreetAudio) {
     if (source === 'tiktok') state.lastTikTokGreetAt = Date.now();
+    if (waitingPromoVideo) {
+      stopActivePromoVideo();
+    }
     let spokenText = greetText;
     let audioUrl = null;
     let greetMode = viewerInfo.isReturningVisitor ? 'sapa-kembali' : 'sapa-masuk';
@@ -1277,20 +1283,27 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
       !/^(kak|tamu|penonton|\d+)$/i.test(viewerInfo.spokenName) &&
       /[a-zA-Z]{2,}/.test(viewerInfo.spokenName);
 
+    // Dalam room sepi (<= 3 penonton aktif), tetap usahakan sapaan menyebut nama tamu lewat TTS
+    // meskipun Hemat Token aktif, agar tamu baru pertama seperti user1 tetap disapa namanya.
+    const allowPersonalOnQuietRoom =
+      !state.defaultVoice.tokenSaverMode ||
+      (state.activeViewers.size <= 3 && tiktokViewerCount <= 6);
+
     const canPersonalNameTts =
-      !state.defaultVoice.tokenSaverMode &&
+      allowPersonalOnQuietRoom &&
       state.defaultVoice.useGeminiTts &&
       ai.isConfigured() &&
       ai.hasAvailableTtsQuota() &&
       hasPronounceableName &&
-      (source === 'sim' || Date.now() - state.lastPersonalGreetAt >= 12000);
+      (source === 'sim' || state.activeViewers.size <= 1 || Date.now() - state.lastPersonalGreetAt >= 12000);
 
     if (canPersonalNameTts) {
       isPreparingPersonalGreet = true;
       try {
         const tts = await ai.synthesizeSpeech(greetText);
         // Anti-skip komentar: jika saat generate TTS tiba-tiba ada komentar masuk, batalkan sapaan agar komentar langsung dijawab
-        if (state.isProcessing || state.queue.length > 0 || waitingSpeak) {
+        const busyAfterTts = Boolean(waitingSpeak && !/^(idle|battle)-/.test(waitingSpeak.speakId || ''));
+        if (state.isProcessing || state.queue.length > 0 || busyAfterTts) {
           return {
             ok: true,
             viewerName: cleanName,
@@ -1307,13 +1320,13 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
         state.lastPersonalGreetAt = Date.now();
         greetMode = viewerInfo.isReturningVisitor ? 'sapa-nama-kembali' : 'sapa-nama-sepi';
       } catch {
-        // Fallback ke klip default jika TTS gagal
+        // Fallback ke sapaan teks/klip jika TTS gagal
       } finally {
         isPreparingPersonalGreet = false;
       }
     }
 
-    if (!audioUrl) {
+    if (!audioUrl && (!hasPronounceableName || state.activeViewers.size > 3)) {
       const cachedGreet = state.defaultVoice.tokenSaverMode && !viewerInfo.isReturningVisitor
         ? defaultVoices.pickNextClip('greet', state.lastGreetClipId)
         : null;
@@ -1325,21 +1338,19 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
       }
     }
 
-    if (audioUrl) {
-      const speakId = `greet-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      waitForSpeechCompletion(speakId, spokenText);
-      addLog({ level: 'ai', mode: greetMode, text: spokenText, audioUrl });
-      broadcast({
-        type: 'host_greet',
-        speakId,
-        viewerName: cleanName,
-        spokenName: viewerInfo.spokenName,
-        visitCount: viewerInfo.visitCount,
-        isReturningVisitor: viewerInfo.isReturningVisitor,
-        replyText: spokenText,
-        audioUrl,
-      });
-    }
+    const speakId = `greet-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    waitForSpeechCompletion(speakId, spokenText);
+    addLog({ level: 'ai', mode: audioUrl ? greetMode : `${greetMode}-teks`, text: spokenText, audioUrl });
+    broadcast({
+      type: 'host_greet',
+      speakId,
+      viewerName: cleanName,
+      spokenName: viewerInfo.spokenName,
+      visitCount: viewerInfo.visitCount,
+      isReturningVisitor: viewerInfo.isReturningVisitor,
+      replyText: spokenText,
+      audioUrl,
+    });
   }
 
   return {

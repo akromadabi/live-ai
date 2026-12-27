@@ -28,7 +28,7 @@
 - judul: Kontak & Pemesanan
 - badge: KLIK LINK DI BIO
 - ikon: phone
-- kata_kunci: nomor wa, nomor whatsapp, nomor kontak, nomor pesan, nomor admin, nomor hp, nomor telepon, minta nomor, kontak admin, kontak, hubungi, chat admin, admin
+- kata_kunci: nomor wa, nomor whatsapp, nomor kontak, nomor pesan, nomor admin, nomor hp, nomor telepon, minta nomor, kontak admin, kontak, hubungi admin, hubungi, chat admin, wa admin
 - jawaban: Untuk nomor kontak dan pemesanan, silakan langsung klik link di bio profil kami ya kak.
 - poin:
   - Silakan klik link di bio profil akun kami
@@ -72,12 +72,34 @@
 - judul: Bebas Revisi & Ganti Tema
 - badge: EDIT KAPAN SAJA
 - ikon: edit
-- kata_kunci: bisa revisi, revisi, edit data, ubah data, ganti tanggal, ganti lokasi, ganti tema, ubah tema, salah ketik, typo, edit sendiri, edit
-- jawaban: Setelah aktif bebas revisi teks, foto, jadwal acara, bahkan ganti tema kapan saja langsung dari HP tanpa biaya tambahan kak.
+- kata_kunci: bisa revisi, revisi, edit data, ubah data, ganti tanggal, ganti lokasi, ganti tema, ubah tema, salah ketik, typo, edit sendiri, edit, acara ditunda, tunda, undur, reschedule, hapus section, sembunyikan
+- jawaban: Setelah aktif bebas revisi teks, foto, jadwal acara jika ditunda, sembunyikan fitur seperti amplop, bahkan ganti tema kapan saja lewat HP tanpa biaya tambahan kak.
 - poin:
-  - Bebas edit teks, foto, peta & jadwal acara kapan saja
-  - Ganti tema lain tanpa perlu isi ulang data undangan
+  - Bebas edit teks, foto, peta & jadwal acara jika diundur
+  - Bisa sembunyikan fitur atau ganti tema tanpa isi ulang
   - Perubahan tersimpan real-time langsung dari dashboard HP
+
+## proses-mudah
+- judul: Praktis, Instan & Anti Gaptek
+- badge: JADI HITUNGAN DETIK
+- ikon: bolt
+- kata_kunci: berapa lama jadi, lama bikinnya, proses berapa hari, gaptek, ribet, susah, tidak bisa desain, perlu aplikasi, download aplikasi, install aplikasi, buka di iphone, buka di android
+- jawaban: Tinggal isi form semudah isi profil sosmed dan langsung jadi instan dalam hitungan detik kak. Tamu juga tidak perlu install aplikasi apa pun, tinggal klik link langsung terbuka di HP Android maupun iPhone.
+- poin:
+  - Jadi instan hitungan detik, tanpa tunggu antrean desain
+  - Cocok buat pemula & anti gaptek (isi form dari HP)
+  - Tamu tinggal klik link, tanpa perlu install aplikasi
+
+## media-galeri
+- judul: Foto, Video & Custom Desain
+- badge: FLEKSIBEL
+- ikon: sparkles
+- kata_kunci: maksimal foto, berapa foto, jumlah foto, galeri foto, upload video, video prewed, request desain, ganti warna, watermark, undangan cetak, kertas
+- jawaban: Bisa tanpa foto di Silver, muat 10 foto + video di Gold, dan 20 foto di Platinum kak. Banyak varian warna & 100++ tema siap pilih plus bisa ganti tema kapan saja tanpa kehilangan data.
+- poin:
+  - Silver Mode Tanpa Foto, Gold 10 foto + video, Platinum 20 foto
+  - Tersedia 100++ desain & varian warna siap pakai
+  - Bisa pakai link unik (/u/nama) atau Custom Domain pribadi
 
 ## fitur-dashboard
 - judul: Atur Mandiri dari HP
@@ -105,7 +127,7 @@
 - judul: Mode Syar'i & Privasi Aman
 - badge: PRIVASI TERJAGA
 - ikon: shield
-- kata_kunci: tanpa foto, no foto, tidak pakai foto, syari, syar'i, pakai inisial, kunci pin, pin tamu, pin, anti forward, privat, privasi, aman, google, sesi hadir, jam hadir
+- kata_kunci: tanpa foto, no foto, tidak pakai foto, syari, syar'i, pakai inisial, kunci pin, pin tamu, pin, anti forward, privat, privasi, data aman, privasi aman, google, sesi hadir, jam hadir
 - jawaban: Bisa Mode Tanpa Foto dengan inisial elegan untuk konsep syar'i, lengkap dengan kunci PIN, mode privat anti-forward, dan pengaturan sesi jam hadir kak.
 - poin:
   - Mode Tanpa Foto dengan inisial elegan untuk konsep syar'i
@@ -116,7 +138,7 @@
 - judul: Masa Aktif & Custom Link
 - badge: CUSTOM DOMAIN
 - ikon: clock
-- kata_kunci: masa aktif, berapa lama, durasi, expired, kadaluarsa, perpanjang, custom link, link unik, domain sendiri, custom domain, link undangan, linknya
+- kata_kunci: masa aktif, berapa lama aktif, aktif berapa lama, tahan berapa lama, durasi, expired, kadaluarsa, perpanjang, custom link, link unik, domain sendiri, custom domain, link undangan, linknya
 - jawaban: Masa aktifnya mulai 60 hari di Silver, 90 hari di Gold, sampai 180 hari di Platinum, dan bisa pakai custom link nama mempelai atau domain sendiri kak.
 - poin:
   - Aktif 60 hari (Silver), 90 hari (Gold), 180 hari (Platinum)

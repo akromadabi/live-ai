@@ -19,9 +19,10 @@ export function loadCatalog(catalogPath) {
 const PLATFORM_FEATURES_KNOWLEDGE = [
   `Konsep Layanan, Katalog & Cara Order Siapp.in:`,
   `- Katalog Lengkap: Ada 100++ tema siap pakai yang bisa dilihat dan dicoba langsung lewat tautan di profil akun kami. Di live ini juga bisa langsung minta sepil tema apa saja.`,
-  `- Konsep & Cara Order: Sistem mandiri praktis lewat formulir di tautan profil. Bisa daftar & coba GRATIS dulu dengan data sendiri, baru pilih paket & bayar instan via QRIS, Virtual Account, atau Transfer Bank — langsung aktif otomatis dalam hitungan detik.`,
-  `- Fleksibilitas: Setelah aktif, bebas edit teks/foto/acara dan bebas ganti tema kapan saja lewat dashboard user di HP tanpa biaya tambahan.`,
-  `- Custom Link & Domain: Bisa pilih link undangan unik sendiri (/u/nama) atau hubungkan Custom Domain pribadi.`,
+  `- Konsep & Cara Order: Sistem mandiri anti-gaptek lewat formulir di tautan profil (semudah isi profil sosmed). Bisa daftar & coba GRATIS dulu dengan data sendiri, lalu bayar instan via QRIS, Virtual Account, atau Transfer Bank — langsung aktif otomatis dalam hitungan detik tanpa tunggu antrean.`,
+  `- Akses Tamu & Perangkat: Tamu TIDAK perlu download atau install aplikasi apa pun, tinggal klik link langsung terbuka ringan di browser semua HP Android maupun iPhone.`,
+  `- Fleksibilitas & Reschedule: Setelah aktif, bebas edit teks/foto/tanggal/lokasi (termasuk jika acara ditunda), sembunyikan section (misal amplop), dan ganti tema sesukanya lewat dashboard HP tanpa biaya tambahan & tanpa kehilangan data.`,
+  `- Custom Link & Domain: Bebas atur slug link sendiri (/u/nama) atau sambung Custom Domain pribadi, tampilan bersih tanpa watermark mencolok.`,
   ``,
   `Fitur Utama & Pengaturan Dashboard User Siapp.in:`,
   `- Tampilan & Navigasi: Tombol Auto Scroll otomatis, Menu Navigasi section, atur urutan/sembunyikan section, Mode Tanpa Foto (inisial elegan untuk konsep syar'i), Efek Partikel (sakura/salju/daun), Animasi tema, Ganti Bahasa (ID/EN).`,
@@ -275,6 +276,8 @@ export class LiveHostAI {
     this.ttsCooldownUntil = new Map();
     this.lastTtsUsedModel = this.ttsModel;
     this.lastTtsQuotaError = '';
+    this.lastReturnOpenerIdx = -1;
+    this.lastFallbackIdx = -1;
     this.ttsVoice = config.ttsVoice || 'Kore';
     this.brandName = config.brandName || 'Siapp.in Undangan Digital';
     this.sellingChannel = config.sellingChannel || 'bio';
@@ -742,13 +745,13 @@ export class LiveHostAI {
     // 1. Deteksi bagian tertentu (couple, event, gallery, rsvp, gift, story)
     let requestedSection = null;
     let sectionLabel = '';
-    if (hasAny(['mempelai', 'pengantin', 'pasangan'])) {
+    if (hasAny(['mempelai', 'pengantin', 'pasangan']) && !hasAny(['nama mempelai', 'custom link'])) {
       requestedSection = 'couple';
       sectionLabel = 'Mempelai';
-    } else if (hasAny(['acara', 'akad', 'resepsi', 'jadwal']) && !hasAny(['selain nikah', 'acara apa', 'acara lain'])) {
+    } else if (hasAny(['acara', 'akad', 'resepsi', 'jadwal']) && !hasAny(['selain nikah', 'acara apa', 'acara lain', 'ditunda', 'tunda', 'reschedule', 'diubah', 'ganti tanggal', 'beda hari', 'ngunduh mantu'])) {
       requestedSection = 'event';
       sectionLabel = 'Detail Acara';
-    } else if (hasAny(['galeri', 'gallery']) || (hasWord('foto') && !hasAny(['tanpa foto', 'no foto', 'tidak pakai foto']))) {
+    } else if (hasAny(['galeri', 'gallery']) || (hasWord('foto') && !hasAny(['tanpa foto', 'no foto', 'tidak pakai foto', 'maksimal foto', 'berapa foto', 'jumlah foto', 'batas foto', 'ganti foto', 'edit foto', 'hapus foto', 'muat foto']))) {
       requestedSection = 'gallery';
       sectionLabel = 'Galeri Foto';
     } else if (hasAny(['rsvp', 'ucapan']) || hasWord('bagian tamu')) {
@@ -963,7 +966,7 @@ export class LiveHostAI {
           familyExplain: `Keluarga Lux Series itu ${famInfo.summary} kak ${viewerName}. Di layar tampil ${formatChoiceNames(list)}, mau lihat warna nomor berapa?`,
           themes: list,
         };
-      } else if (hasAny(['social', 'sosmed', 'aplikasi'])) {
+      } else if (hasAny(['social', 'sosmed']) || (hasWord('aplikasi') && !hasAny(['download', 'install', 'perlu aplikasi', 'pakai aplikasi', 'butuh aplikasi']))) {
         const famInfo = THEME_FAMILIES['Social & Platform'];
         const list = pickAll([], (t) => t.category === 'Social & Platform');
         matchedGroup = {
@@ -1008,6 +1011,78 @@ export class LiveHostAI {
           familyExplain: `Keluarga Game & Sport ada ${formatChoiceNames(list)} kak ${viewerName}. Mau sepil nomor berapa?`,
           themes: list,
         };
+      } else if (hasAny(['warna biru', 'biru', 'navy'])) {
+        const list = pickAll(['midnight-navy-lux', 'spesial-02-blue-daisy', 'spesial-03', 'chelsea']);
+        matchedGroup = {
+          title: 'Tema Nuansa Biru & Navy',
+          familySummary: 'Pilihan desain elegan nuansa biru muda hingga midnight navy.',
+          familyExplain: `Untuk nuansa biru dan navy ada ${formatChoiceNames(list)} kak ${viewerName}. Mau dibukain nomor berapa?`,
+          themes: list,
+        };
+      } else if (hasAny(['warna hijau', 'hijau', 'sage', 'emerald', 'olive'])) {
+        const list = pickAll(['sage-lux', 'emerald-lux', 'spesial-07', 'spesial-05', 'olive-lux', 'sage', 'luxury-03', 'emerald-grace']);
+        matchedGroup = {
+          title: 'Tema Nuansa Hijau & Sage',
+          familySummary: 'Pilihan tema hijau sage minimalis, botanical, sampai emerald mewah.',
+          familyExplain: `Nuansa hijau dan sage yang lagi favorit ada ${formatChoiceNames(list)} kak ${viewerName}. Mau lihat nomor berapa nih?`,
+          themes: list,
+        };
+      } else if (hasAny(['warna emas', 'gold', 'coklat', 'terracotta', 'cream'])) {
+        const list = pickAll(['adat-jawa-emas', 'spesial-08', 'luxury-04', 'buttercream-lux', 'terracotta', 'spesial-04']);
+        matchedGroup = {
+          title: 'Tema Nuansa Gold & Hangat',
+          familySummary: 'Tampilan hangat elegan nuansa emas, cream, dan terracotta.',
+          familyExplain: `Nuansa emas dan cream hangatnya ada ${formatChoiceNames(list)} kak ${viewerName}. Mau sepil nomor berapa?`,
+          themes: list,
+        };
+      } else if (hasAny(['warna hitam', 'hitam', 'gelap', 'dark', 'monochrome'])) {
+        const list = pickAll(['nocturne-invitation', 'story-velvet', 'story-vogue', 'instagram', 'midnight-drive', 'luxury-01']);
+        matchedGroup = {
+          title: 'Tema Dark & Elegan',
+          familySummary: 'Tampilan gelap mewah bernuansa velvet, monochrome, dan malam.',
+          familyExplain: `Tema bernuansa gelap elegan ada ${formatChoiceNames(list)} kak ${viewerName}. Mau lihat nomor berapa?`,
+          themes: list,
+        };
+      } else if (hasAny(['warna merah', 'marun', 'maroon', 'burgundy', 'ungu', 'lavender', 'pink'])) {
+        const list = pickAll(['burgundy-lux', 'maroon-paper', 'cafe-red', 'lavender-lux', 'candy-land']);
+        matchedGroup = {
+          title: 'Tema Marun, Ungu & Pastel',
+          familySummary: 'Pilihan warna berani burgundy-marun hingga pastel lembut lavender.',
+          familyExplain: `Ada beberapa pilihan marun dan pastel nih kak ${viewerName}: ${formatChoiceNames(list)}. Mau coba nomor berapa?`,
+          themes: list,
+        };
+      } else if (hasAny(['bunga', 'floral', 'botanical', 'daun'])) {
+        const list = pickAll(['spesial-02-blue-daisy', 'botanical', 'story-botanical', 'spesial-07', 'adat-bali']);
+        matchedGroup = {
+          title: 'Tema Floral & Botanical',
+          familySummary: 'Hiasan bunga manis dan daun artistik yang romantis.',
+          familyExplain: `Untuk konsep floral dan daun ada ${formatChoiceNames(list)} kak ${viewerName}. Pilih nomor berapa nih?`,
+          themes: list,
+        };
+      } else if (hasAny(['jepang', 'kyoto', 'paris', 'eiffel', 'korea'])) {
+        const list = pickAll(['room-japan', 'canvas-kyoto', 'canvas-eiffel']);
+        matchedGroup = {
+          title: 'Tema Nuansa Wisata & Negara',
+          familySummary: 'Visual 3D interaktif nuansa Kyoto Jepang dan Menara Eiffel Paris.',
+          familyExplain: `Konsep luar negerinya ada ${formatChoiceNames(list)} kak ${viewerName}. Mau dibukain nomor berapa?`,
+          themes: list,
+        };
+      } else if (hasAny(['lebih murah', 'paling murah', 'termurah', 'tema murah', 'paket hemat']) && !hasAny(['paket apa', 'bedanya'])) {
+        const budgetList = pickAll(['ivory-lux', 'sage-lux', 'terracotta', 'adat-jawa', 'spesial-02-blue-daisy', 'luxury-01']);
+        matchedGroup = {
+          title: 'Tema Hemat Silver (Rp 40rb)',
+          familySummary: 'Tema favorit kategori Silver harga promo 40 ribu, tetap mewah & lengkap.',
+          familyExplain: `Kalau mau yang paling hemat 40 ribuan ada seri Silver ini kak ${viewerName}: ${formatChoiceNames(budgetList)}. Mau lihat nomor berapa?`,
+          themes: budgetList,
+        };
+      } else if (hasAny(['tema lain', 'ganti tema', 'lihat yang lain', 'beda lagi']) && !hasAny(['cara ganti', 'bisa ganti'])) {
+        const freshPool = catalog.filter((t) => t.id !== currentThemeId).sort(() => Math.random() - 0.5).slice(0, 6);
+        matchedGroup = {
+          title: 'Pilihan Tema Lainnya',
+          familySummary: 'Koleksi tema lain dari berbagai gaya yang siap langsung dicek.',
+          familyExplain: `Ini kubukain variasi tema lain di layar HP kak ${viewerName}: ${formatChoiceNames(freshPool)}. Mau coba nomor berapa nih?`,
+          themes: freshPool,
+        };
       } else if (asksBestSeller) {
         const bestSellers = pickAll([
           'cozy-roblox', 'pendopo-jawa', 'serambi-masjid', 'adat-jawa-emas',
@@ -1048,6 +1123,12 @@ export class LiveHostAI {
           'chat', 'shopee', 'tokopedia', 'lazada', 'telegram', 'kirim', 'pesan',
           'ribu', 'serius', 'beneran', 'jualan', 'jual', 'masih', 'lama', 'cuma',
           'banget', 'keren', 'bagus', 'lucu', 'mantap', 'makasih', 'halo', 'siap',
+          'download', 'install', 'aplikasi', 'iphone', 'android', 'watermark', 'desain',
+          'request', 'warna', 'tunda', 'ditunda', 'reschedule', 'gaptek', 'ribet',
+          'susah', 'bingung', 'mahal', 'promo', 'diskon', 'hemat', 'cetak', 'kertas',
+          'inggris', 'english', 'bilingual', 'streaming', 'video', 'prewed', 'proses',
+          'jadinya', 'ilang', 'sembunyi', 'hapus', 'lebih', 'tamunya', 'buka', 'lewat',
+          'kapan', 'ngerjain', 'tanggal', 'lokasi', 'ngunduh', 'mantu', 'beda',
         ]);
         const words = q.split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !stopWords.has(w));
         const allowFallbackCatalogSearch = !sensitive.isOffPlatformBait || hasAny(['tema', 'sepil', 'lihat', 'demo']);
@@ -1116,7 +1197,7 @@ export class LiveHostAI {
     const asksContact = hasAny([
       'nomor wa', 'nomor whatsapp', 'nomor kontak', 'nomor pesan', 'nomor admin',
       'nomor hp', 'nomor telepon', 'minta nomor', 'kontak admin', 'kontak',
-      'chat admin', 'hubungi', 'admin',
+      'chat admin', 'hubungi admin', 'hubungi', 'wa admin',
     ]);
     const rawMatchedCards = this.faqMdPath ? matchFaqCards(this.faqMdPath, comment, 3) : [];
     const matchedCards = rawMatchedCards
@@ -1127,7 +1208,10 @@ export class LiveHostAI {
         if (asksContact && card.id === 'tamu-wa-amplop' && !hasAny(['tamu', 'excel', 'kirim undangan', 'amplop', 'rsvp', 'qr'])) {
           return false;
         }
-        if (asksContact && card.id === 'harga-paket' && !hasAny(['harga', 'biaya', 'tarif', 'paket', 'murah'])) {
+        if (card.id === 'harga-paket' && !hasAny(['harga', 'biaya', 'tarif', 'paket', 'murah', 'mahal', 'promo', 'diskon', 'hemat', 'silver', 'gold', 'platinum'])) {
+          return false;
+        }
+        if (card.id === 'masa-aktif' && hasAny(['berapa lama jadi', 'lama bikinnya', 'lama buatnya', 'kapan jadi']) && !hasAny(['masa aktif', 'expired', 'kadaluarsa', 'berapa hari aktif'])) {
           return false;
         }
         return true;
@@ -1217,12 +1301,57 @@ export class LiveHostAI {
       parts.push(`Oke kak ${viewerName}, ini bagian ${sectionLabel}-nya ya.`);
     }
 
-    // Jawaban bernuansa khusus (COD/DP, perbandingan paket, batas tamu) sebelum generic FAQ
+    // Jawaban bernuansa khusus (COD/DP, proses cepat/gaptek, aplikasi/HP, kapasitas foto/video, reschedule, custom desain/watermark, bahasa, perbandingan paket, batas tamu) sebelum generic FAQ
 
     if (hasAny(['cod', 'paylater', 'spaylater', 'bayar nanti', 'dp'])) {
       parts.push(`Untuk pembayaran belum bisa COD atau DP kak ${viewerName}, tapi bisa daftar dan coba gratis dulu baru bayar via QRIS atau transfer.`);
       handledCardIds.add('pembayaran');
       handledCardIds.add('coba-gratis');
+    }
+
+    if (hasAny(['berapa lama jadi', 'lama bikinnya', 'lama buatnya', 'kapan jadi', 'proses berapa', 'sehari jadi', 'gaptek', 'ribet', 'susah banget', 'bingung buat', 'yang ngerjain'])) {
+      parts.push(`Prosesnya mandiri dan instan hitungan detik kak ${viewerName}, cukup isi formulir simpel di HP semudah isi profil sosmed tanpa perlu jago desain, langsung aktif otomatis begitu selesai.`);
+      handledCardIds.add('proses-mudah');
+      handledCardIds.add('pembayaran');
+      if (!hasAny(['masa aktif', 'expired', 'kadaluarsa', 'berapa hari aktif'])) {
+        handledCardIds.add('masa-aktif');
+      }
+      if (!hasAny(['harga', 'biaya', 'tarif', 'paket'])) {
+        handledCardIds.add('harga-paket');
+      }
+    }
+
+    if (hasAny(['aplikasi', 'download', 'install', 'iphone', 'android', 'hp kentang', 'berat dibuka'])) {
+      parts.push(`Tamu nggak perlu download atau install aplikasi apa pun kak ${viewerName}, tinggal klik link langsung terbuka ringan di browser semua HP Android maupun iPhone.`);
+      handledCardIds.add('proses-mudah');
+    }
+
+    if (hasAny(['maksimal foto', 'berapa foto', 'jumlah foto', 'batas foto', 'upload video', 'video prewed', 'lagu sendiri', 'potong lagu', 'musik custom'])) {
+      parts.push(`Untuk galeri foto di Silver pakai Mode Tanpa Foto, Gold muat 10 foto plus album video, dan Platinum muat 20 foto kak ${viewerName}; musik latarnya bebas pilih koleksi atau upload dan potong MP3 sendiri.`);
+      handledCardIds.add('media-galeri');
+      handledCardIds.add('fitur-dashboard');
+      if (!hasAny(['harga', 'biaya', 'tarif', 'paket'])) {
+        handledCardIds.add('harga-paket');
+      }
+    }
+
+    if (hasAny(['tunda', 'ditunda', 'reschedule', 'ganti tanggal', 'ganti jam', 'ganti lokasi', 'tanggal bisa diubah', 'ubah tanggal', 'hapus amplop', 'sembunyi', 'ilang data'])) {
+      parts.push(`Kalau jadwal diundur atau mau ubah data aman banget kak ${viewerName}, tanggal, jam, lokasi, bahkan menyembunyikan amplop atau ganti tema bisa diedit gratis real-time lewat HP tanpa input ulang.`);
+      handledCardIds.add('revisi-edit');
+      if (!hasAny(['amplop', 'rekening', 'tamu', 'excel'])) {
+        handledCardIds.add('tamu-wa-amplop');
+      }
+    }
+
+    if (hasAny(['request desain', 'custom desain', 'ganti warna', 'watermark', 'custom domain', 'custom link', 'link unik'])) {
+      parts.push(`Ada 100++ desain siap pakai dengan banyak varian warna dan bebas ganti tema kapan saja kak ${viewerName}, tampilannya rapi tanpa watermark mencolok serta bisa pakai custom link nama sendiri atau domain pribadi.`);
+      handledCardIds.add('media-galeri');
+      handledCardIds.add('masa-aktif');
+    }
+
+    if (hasAny(['bahasa inggris', 'english', 'bilingual', 'beda hari', 'ngunduh mantu', 'live streaming'])) {
+      parts.push(`Sudah support ganti bahasa Indonesia atau Inggris kak ${viewerName}, bisa multi-acara seperti Akad, Resepsi, dan Ngunduh Mantu beda hari lengkap embed Live Streaming.`);
+      handledCardIds.add('fitur-dashboard');
     }
 
     if (hasAny(['beda paket', 'bedanya paket', 'beda silver', 'bedanya silver', 'perbandingan paket']) ||
@@ -1258,7 +1387,7 @@ export class LiveHostAI {
     // Pastikan jika user menyebut harga/order dengan kata tidak baku yang mungkin belum masuk 2 kartu teratas, tetap dijawab
     const asksExplicitPrice =
       hasAny(['harga', 'biaya', 'tarif']) ||
-      (hasWord('berapa') && !asksContact && !hasAny(['berapa lama', 'berapa tamu', 'berapa hari']));
+      (hasWord('berapa') && !asksContact && !hasAny(['berapa lama', 'berapa tamu', 'berapa hari', 'berapa foto', 'berapa banyak']));
     if (asksExplicitPrice && !priceAlreadyCovered) {
       const priceCard = faqCards.find((c) => c.id === 'harga-paket');
       if (priceCard?.answer) {
@@ -1277,10 +1406,15 @@ export class LiveHostAI {
           `Wah balik lagi nih kak ${callName}! Mau lanjut sepil tema, tanya harga, atau fitur apa nih?`,
           `Halo lagi kak ${callName}! Senang lihat mampir lagi, mau lihat tema atau tanya cara order kak?`,
           `Eh ketemu lagi sama kak ${callName}! Ada tema undangan lain yang mau dicoba di layar HP?`,
+          `Selamat datang kembali kak ${callName}! Mau dibandingin 2 tema atau lanjut cek konsep favorit?`,
+          `Asyik ketemu kak ${callName} lagi! Lagi cari konsep adat, IG Story, minimalis, atau 3D nih?`,
+          `Halo kak ${callName}, welcome back! Tinggal sebut mau lihat tema atau tanya paket apa ya.`,
         ]
       : [
           `Halo kak ${callName}, mau sepil tema, tanya keluarga tema, harga paket, atau fitur apa nih?`,
           `Selamat datang kak ${callName}! Mau dibukain demo tema adat, IG Story, atau 3D?`,
+          `Hai kak ${callName}, silakan tanya apa saja seputar undangan digital ya, dari harga 40 ribuan sampai fitur QR check-in.`,
+          `Halo kak ${callName}, boleh langsung sebut warna atau konsep tema impian kakak biar langsung tampil di layar HP!`,
         ];
 
     if (isReturningVisitor && parts.length > 0 && parts.length <= 2) {
@@ -1288,17 +1422,24 @@ export class LiveHostAI {
         `Wah balik lagi kak ${callName}!`,
         `Halo lagi kak ${callName}!`,
         `Eh ketemu lagi kak ${callName}!`,
+        `Senang lihat mampir lagi kak ${callName}!`,
+        `Welcome back kak ${callName}!`,
+        `Asyik gabung lagi kak ${callName}!`,
+        `Kembali lagi nih kak ${callName}!`,
+        `Sip ketemu lagi sama kak ${callName}!`,
       ];
-      const opener = returnOpeners[Math.floor(Math.random() * returnOpeners.length)];
-      if (!/balik lagi|mampir lagi|halo lagi|ketemu lagi/i.test(parts[0])) {
+      this.lastReturnOpenerIdx = (this.lastReturnOpenerIdx + 1) % returnOpeners.length;
+      const opener = returnOpeners[this.lastReturnOpenerIdx];
+      if (!/balik lagi|mampir lagi|halo lagi|ketemu lagi|welcome back|gabung lagi|kembali lagi/i.test(parts[0])) {
         parts[0] = `${opener} ${parts[0]}`;
       }
     }
 
+    this.lastFallbackIdx = (this.lastFallbackIdx + 1) % fallbackGreetings.length;
     const replyText =
       parts.length > 0
         ? parts.join(' ')
-        : casual.chitchatFallback || fallbackGreetings[Math.floor(Math.random() * fallbackGreetings.length)];
+        : casual.chitchatFallback || fallbackGreetings[this.lastFallbackIdx];
 
     // Tampilkan kartu FAQ melayang di panggung (hingga 2 kartu jika relevan)
     if (matchedCards.length === 1) {
