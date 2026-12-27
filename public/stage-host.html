@@ -1190,15 +1190,20 @@
     const urlParams = new URLSearchParams(window.location.search);
 
     function fitStageToViewport() {
-      const vw = window.visualViewport?.width || window.innerWidth || STAGE_DESIGN_W;
-      const vh = window.visualViewport?.height || window.innerHeight || STAGE_DESIGN_H;
-      const aspect = vh / vw;
+      const vw = document.documentElement.clientWidth || window.visualViewport?.width || window.innerWidth || STAGE_DESIGN_W;
+      const vh = document.documentElement.clientHeight || window.visualViewport?.height || window.innerHeight || STAGE_DESIGN_H;
+      const aspect = vh / Math.max(1, vw);
       let scale = 1;
-      if (aspect > STAGE_DESIGN_H / STAGE_DESIGN_W + 0.02) {
-        const dynamicH = Math.min(920, Math.round(STAGE_DESIGN_W * aspect));
+      if (aspect > STAGE_DESIGN_H / STAGE_DESIGN_W + 0.01) {
+        const dynamicH = Math.max(STAGE_DESIGN_H, Math.min(960, Math.round(STAGE_DESIGN_W * aspect)));
         stageEl.style.width = `${STAGE_DESIGN_W}px`;
         stageEl.style.height = `${dynamicH}px`;
         scale = vw / STAGE_DESIGN_W;
+      } else if (aspect >= 0.95) {
+        const dynamicW = Math.max(STAGE_DESIGN_W, Math.round(STAGE_DESIGN_H / aspect));
+        stageEl.style.width = `${dynamicW}px`;
+        stageEl.style.height = `${STAGE_DESIGN_H}px`;
+        scale = vh / STAGE_DESIGN_H;
       } else {
         stageEl.style.width = `${STAGE_DESIGN_W}px`;
         stageEl.style.height = `${STAGE_DESIGN_H}px`;
@@ -1214,6 +1219,9 @@
     }
     window.addEventListener('resize', fitStageToViewport);
     window.visualViewport?.addEventListener('resize', fitStageToViewport);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => fitStageToViewport()).observe(document.documentElement);
+    }
     fitStageToViewport();
 
     function fitMobileViewport() {

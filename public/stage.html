@@ -2156,14 +2156,20 @@
     let currentStageScale = 1;
 
     function fitStageToViewport() {
-      const vw = window.visualViewport?.width || window.innerWidth || STAGE_DESIGN_W;
-      const vh = window.visualViewport?.height || window.innerHeight || STAGE_DESIGN_H;
-      const aspect = vh / vw;
-      if (aspect > STAGE_DESIGN_H / STAGE_DESIGN_W + 0.02) {
-        const dynamicH = Math.min(920, Math.round(STAGE_DESIGN_W * aspect));
+      const vw = document.documentElement.clientWidth || window.visualViewport?.width || window.innerWidth || STAGE_DESIGN_W;
+      const vh = document.documentElement.clientHeight || window.visualViewport?.height || window.innerHeight || STAGE_DESIGN_H;
+      const aspect = vh / Math.max(1, vw);
+      if (aspect > STAGE_DESIGN_H / STAGE_DESIGN_W + 0.01) {
+        const dynamicH = Math.max(STAGE_DESIGN_H, Math.min(960, Math.round(STAGE_DESIGN_W * aspect)));
         stageEl.style.width = `${STAGE_DESIGN_W}px`;
         stageEl.style.height = `${dynamicH}px`;
         currentStageScale = vw / STAGE_DESIGN_W;
+      } else if (aspect >= 0.95) {
+        // Fill slightly wider portrait/square containers edge-to-edge without side bars
+        const dynamicW = Math.max(STAGE_DESIGN_W, Math.round(STAGE_DESIGN_H / aspect));
+        stageEl.style.width = `${dynamicW}px`;
+        stageEl.style.height = `${STAGE_DESIGN_H}px`;
+        currentStageScale = vh / STAGE_DESIGN_H;
       } else {
         stageEl.style.width = `${STAGE_DESIGN_W}px`;
         stageEl.style.height = `${STAGE_DESIGN_H}px`;
@@ -3824,6 +3830,9 @@
       camera.updateProjectionMatrix();
     }
     window.addEventListener('resize', resizeRenderer);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => resizeRenderer()).observe(document.documentElement);
+    }
     resizeRenderer();
 
     let isSpeaking = false;
