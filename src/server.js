@@ -376,6 +376,7 @@ const stageClients = new Set();
 const stageHostClients = new Set();
 let waitingSpeak = null;
 let waitingPromoVideo = null;
+let isPreparingPersonalGreet = false;
 
 function waitForPromoVideoCompletion(videoPlayId, maxWaitMs = 45000) {
   if (waitingPromoVideo) {
@@ -1152,6 +1153,7 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
       (source === 'sim' || Date.now() - state.lastPersonalGreetAt >= 12000);
 
     if (canPersonalNameTts) {
+      isPreparingPersonalGreet = true;
       try {
         const tts = await ai.synthesizeSpeech(greetText);
         // Anti-skip komentar: jika saat generate TTS tiba-tiba ada komentar masuk, batalkan sapaan agar komentar langsung dijawab
@@ -1173,6 +1175,8 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
         greetMode = viewerInfo.isReturningVisitor ? 'sapa-nama-kembali' : 'sapa-nama-sepi';
       } catch {
         // Fallback ke klip default jika TTS gagal
+      } finally {
+        isPreparingPersonalGreet = false;
       }
     }
 
@@ -1690,7 +1694,7 @@ setInterval(async () => {
 
   if (!state.defaultVoice.idleEnabled && !state.defaultVoice.autoSpillEnabled) return;
   if (stageClients.size === 0) return;
-  if (state.isProcessing || state.queue.length > 0 || waitingSpeak || waitingPromoVideo) return;
+  if (state.isProcessing || state.queue.length > 0 || waitingSpeak || waitingPromoVideo || isPreparingPersonalGreet) return;
   if (Date.now() - state.lastSpeechEndedAt < state.defaultVoice.idleIntervalSeconds * 1000) return;
 
   idleTickBusy = true;
