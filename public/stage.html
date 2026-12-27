@@ -1731,7 +1731,13 @@
       const scale = w / TARGET_MOBILE_WIDTH;
       demoIframe.style.width = `${TARGET_MOBILE_WIDTH}px`;
       demoIframe.style.height = `${Math.ceil(h / scale)}px`;
-      demoIframe.style.transform = `scale(${scale})`;
+      if (typeof CSS !== 'undefined' && CSS.supports && CSS.supports('zoom', '1')) {
+        demoIframe.style.zoom = String(scale);
+        demoIframe.style.transform = 'none';
+      } else {
+        demoIframe.style.zoom = '';
+        demoIframe.style.transform = `scale(${scale})`;
+      }
     }
     new ResizeObserver(fitMobileViewport).observe(phoneScreen);
     window.addEventListener('resize', fitMobileViewport);
