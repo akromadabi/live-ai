@@ -3909,6 +3909,56 @@
       return true;
     }
 
+    function computeAskerCameraFrame(asker) {
+      const ax = THREE.MathUtils.clamp(asker.mesh.position.x, -2.0, 2.4);
+      const az = THREE.MathUtils.clamp(asker.mesh.position.z, -1.2, 4.2);
+
+      if (isPlayMode) {
+        return {
+          px: ax * 0.55 - 0.65,
+          py: 3.05,
+          pz: Math.max(6.8, az + 6.4),
+          lx: ax * 0.72,
+          ly: 0.38,
+          lz: THREE.MathUtils.clamp(az * 0.75, -0.6, 2.8),
+          fov: 38,
+          swayX: 0.10,
+          swayY: 0.04,
+          swayZ: 0.05,
+        };
+      }
+
+      if (isBattleActive) {
+        return {
+          px: -1.15 + (ax - 1.14) * 0.32,
+          py: 4.55,
+          pz: 11.4 + Math.max(0, az - 0.8) * 0.45,
+          lx: 0.35 + (ax - 1.14) * 0.35,
+          ly: 0.82,
+          lz: THREE.MathUtils.clamp(0.45 + az * 0.38, -0.2, 2.2),
+          fov: 39,
+          swayX: 0.10,
+          swayY: 0.04,
+          swayZ: 0.05,
+        };
+      }
+
+      // Mode Katalog normal: HP menutup sisi kiri (~58%), sehingga penanya dibingkai lapang di sisi kanan
+      const isFar = az > 1.85 || ax < 0.25;
+      return {
+        px: (isFar ? -1.35 : -0.95) + (ax - 1.14) * 0.35,
+        py: isFar ? 4.15 : 2.95,
+        pz: isFar ? 10.9 + Math.max(0, az - 2.0) * 0.55 : 8.1 + Math.max(0, az) * 0.55,
+        lx: 0.36 + (ax - 1.14) * 0.45,
+        ly: 0.38,
+        lz: THREE.MathUtils.clamp(0.15 + az * 0.45, -0.35, 1.95),
+        fov: isFar ? 39 : 36,
+        swayX: 0.09,
+        swayY: 0.035,
+        swayZ: 0.05,
+      };
+    }
+
     function animate(nowMs) {
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, (nowMs - lastFrameMs) / 1000);
@@ -3916,23 +3966,50 @@
       const t = nowMs * 0.001;
 
       const activePresets = isPlayMode ? PLAY_CAMERA_PRESETS : CAMERA_PRESETS;
-      if (camAutoRandom && nowMs >= nextCamSwitchMs) {
-        pickRandomCameraAngle(true);
-      }
-      const camPreset = activePresets[camTargetIdx] || activePresets[0];
-      camGoalPos.set(
-        camPreset.pos[0] + Math.sin(t * 0.42) * camPreset.swayX,
-        camPreset.pos[1] + Math.sin(t * 0.58 + 0.7) * camPreset.swayY,
-        camPreset.pos[2] + Math.cos(t * 0.34) * (camPreset.swayZ || 0.06),
+      const activeAsker = currentAskerKey ? visitors.get(currentAskerKey) : null;
+      const shouldFocusAsker = Boolean(
+        camAutoRandom &&
+        activeAsker &&
+        activeAsker.state !== 'leaving' &&
+        !isPromoVideoPlaying,
       );
-      camGoalLook.set(...camPreset.look);
-      const camEase = 1 - Math.exp(-dt * 2.1);
-      camCurrentPos.lerp(camGoalPos, camEase);
-      camCurrentLook.lerp(camGoalLook, camEase);
-      const targetFov = camPreset.fov || 36;
-      if (Math.abs(camera.fov - targetFov) > 0.05) {
-        camera.fov += (targetFov - camera.fov) * camEase;
-        camera.updateProjectionMatrix();
+
+      if (shouldFocusAsker) {
+        // Jeda random timer sementara agar kamera tetap mengarah ke penanya hingga selesai dijawab
+        nextCamSwitchMs = Math.max(nextCamSwitchMs, nowMs + 4500);
+        const f = computeAskerCameraFrame(activeAsker);
+        camGoalPos.set(
+          f.px + Math.sin(t * 0.42) * f.swayX,
+          f.py + Math.sin(t * 0.58 + 0.7) * f.swayY,
+          f.pz + Math.cos(t * 0.34) * f.swayZ,
+        );
+        camGoalLook.set(f.lx, f.ly, f.lz);
+        const camEase = 1 - Math.exp(-dt * 3.1);
+        camCurrentPos.lerp(camGoalPos, camEase);
+        camCurrentLook.lerp(camGoalLook, camEase);
+        if (Math.abs(camera.fov - f.fov) > 0.05) {
+          camera.fov += (f.fov - camera.fov) * camEase;
+          camera.updateProjectionMatrix();
+        }
+      } else {
+        if (camAutoRandom && nowMs >= nextCamSwitchMs) {
+          pickRandomCameraAngle(true);
+        }
+        const camPreset = activePresets[camTargetIdx] || activePresets[0];
+        camGoalPos.set(
+          camPreset.pos[0] + Math.sin(t * 0.42) * camPreset.swayX,
+          camPreset.pos[1] + Math.sin(t * 0.58 + 0.7) * camPreset.swayY,
+          camPreset.pos[2] + Math.cos(t * 0.34) * (camPreset.swayZ || 0.06),
+        );
+        camGoalLook.set(...camPreset.look);
+        const camEase = 1 - Math.exp(-dt * 2.1);
+        camCurrentPos.lerp(camGoalPos, camEase);
+        camCurrentLook.lerp(camGoalLook, camEase);
+        const targetFov = camPreset.fov || 36;
+        if (Math.abs(camera.fov - targetFov) > 0.05) {
+          camera.fov += (targetFov - camera.fov) * camEase;
+          camera.updateProjectionMatrix();
+        }
       }
       camera.position.copy(camCurrentPos);
       camera.lookAt(camCurrentLook);
