@@ -610,7 +610,7 @@
       height: 100%;
       border-radius: 11.5% / 5.6%;
       overflow: hidden;
-      background: #ffffff;
+      background: #050507;
     }
 
     .phone-screen iframe {
@@ -619,7 +619,7 @@
       left: 0;
       border: none;
       transform-origin: top left;
-      background: #fff;
+      background: #050507;
     }
 
     /* Sleek Proportional Dynamic Island + Sapphire Camera Lens */
@@ -659,7 +659,7 @@
       z-index: 20;
       border-radius: 11.5% / 5.6%;
       background: none;
-      box-shadow: inset 0 0 0 0.6px rgba(255, 255, 255, 0.14);
+      box-shadow: none;
     }
 
     /* Bottom iOS Home Indicator */
@@ -1060,14 +1060,14 @@
     }
     .battle-phone-device .phone-titanium { padding: 2%; border-radius: 14.5% / 7%; }
     .battle-phone-device .phone-oled { padding: 2%; border-radius: 13% / 6.3%; }
-    .battle-phone-device .phone-screen { border-radius: 11.5% / 5.6%; background: #ffffff; }
+    .battle-phone-device .phone-screen { border-radius: 11.5% / 5.6%; background: #050507; }
 
     .battle-iframe-wrap {
       position: relative;
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #ffffff;
+      background: #050507;
     }
     .battle-iframe-wrap iframe {
       position: absolute;
@@ -1075,7 +1075,7 @@
       left: 0;
       border: none;
       transform-origin: top left;
-      background: #ffffff;
+      background: #050507;
     }
 
     .battle-vs-mid {
@@ -2209,20 +2209,35 @@
       });
     }
 
-    function fitMobileViewport() {
-      const w = phoneScreen.clientWidth;
-      const h = phoneScreen.clientHeight;
+    function fitScaledPhoneIframe(wrapEl, ifr) {
+      if (!wrapEl || !ifr) return;
+      const cs = typeof getComputedStyle === 'function' ? getComputedStyle(wrapEl) : null;
+      const rect = wrapEl.getBoundingClientRect();
+      const stageZoom = stageEl?.style?.zoom ? (currentStageScale || 1) : 1;
+      const w = Math.max(
+        wrapEl.clientWidth || 0,
+        parseFloat(cs?.width || '0') || 0,
+        (rect.width || 0) / stageZoom,
+      );
+      const h = Math.max(
+        wrapEl.clientHeight || 0,
+        parseFloat(cs?.height || '0') || 0,
+        (rect.height || 0) / stageZoom,
+      );
       if (!w || !h) return;
-      const scale = w / TARGET_MOBILE_WIDTH;
-      demoIframe.style.width = `${TARGET_MOBILE_WIDTH}px`;
-      demoIframe.style.height = `${Math.ceil(h / scale)}px`;
-      if (typeof CSS !== 'undefined' && CSS.supports && CSS.supports('zoom', '1')) {
-        demoIframe.style.zoom = String(scale);
-        demoIframe.style.transform = 'none';
-      } else {
-        demoIframe.style.zoom = '';
-        demoIframe.style.transform = `scale(${scale})`;
-      }
+      // Bleed +2px horizontal & vertikal (di-clip overflow:hidden) agar bebas garis 1px subpixel/scrollbar di sisi kanan
+      const scale = (w + 2) / TARGET_MOBILE_WIDTH;
+      ifr.style.left = '-1px';
+      ifr.style.top = '-0.5px';
+      ifr.style.width = `${TARGET_MOBILE_WIDTH}px`;
+      ifr.style.height = `${Math.ceil((h + 2) / scale)}px`;
+      ifr.style.zoom = '';
+      ifr.style.transformOrigin = 'top left';
+      ifr.style.transform = `scale(${scale})`;
+    }
+
+    function fitMobileViewport() {
+      fitScaledPhoneIframe(phoneScreen, demoIframe);
     }
     new ResizeObserver(fitMobileViewport).observe(phoneScreen);
     window.addEventListener('resize', fitMobileViewport);
@@ -5142,7 +5157,7 @@
           if (!doc.getElementById('live-ai-autoscroll-fix') && (doc.head || doc.documentElement)) {
             const stFix = doc.createElement('style');
             stFix.id = 'live-ai-autoscroll-fix';
-            stFix.textContent = 'html, body { scroll-behavior: auto !important; } #js-error-visualizer { display: none !important; visibility: hidden !important; pointer-events: none !important; }';
+            stFix.textContent = 'html, body { scroll-behavior: auto !important; overflow-x: hidden !important; scrollbar-width: none !important; -ms-overflow-style: none !important; } *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; } #js-error-visualizer { display: none !important; visibility: hidden !important; pointer-events: none !important; }';
             (doc.head || doc.documentElement).appendChild(stFix);
           }
           const errVis = doc.getElementById('js-error-visualizer');
@@ -5893,20 +5908,7 @@
     }
 
     function fitBattleIframeSlot(wrapEl, ifr) {
-      if (!wrapEl || !ifr) return;
-      const w = wrapEl.clientWidth;
-      const h = wrapEl.clientHeight;
-      if (!w || !h) return;
-      const scale = w / TARGET_MOBILE_WIDTH;
-      ifr.style.width = `${TARGET_MOBILE_WIDTH}px`;
-      ifr.style.height = `${Math.ceil(h / scale)}px`;
-      if (typeof CSS !== 'undefined' && CSS.supports && CSS.supports('zoom', '1')) {
-        ifr.style.zoom = String(scale);
-        ifr.style.transform = 'none';
-      } else {
-        ifr.style.zoom = '';
-        ifr.style.transform = `scale(${scale})`;
-      }
+      fitScaledPhoneIframe(wrapEl, ifr);
     }
 
     function fitBattleViewports() {
