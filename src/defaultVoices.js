@@ -146,6 +146,141 @@ export const DEFAULT_VOICE_SCRIPTS = [
     spokenText:
       'Terima kasih buat kakak-kakak yang sudah mampir dan tap-tap layar! Kalau baru masuk live dan penasaran sama contoh temanya, tulis aja di komentar nanti langsung aku bukain.',
   },
+  {
+    id: 'idle-game-commands-1',
+    category: 'idle',
+    topic: 'tap-tanya',
+    topicLabel: 'Main Taman 3D via Komentar',
+    text: 'Seru-seruan bareng yuk kak! Karakter kamu di taman 3D bisa diajak joget atau lompat loh, tinggal ketik tanda seru joget, lompat, atau putar di komentar sambil tap layar!',
+    spokenText:
+      'Seru-seruan bareng yuk kak! Karakter kamu di taman tiga D bisa diajak joget atau lompat loh, tinggal ketik tanda seru joget, lompat, atau putar di komentar sambil tap layar!',
+  },
+  {
+    id: 'idle-game-levelup-1',
+    category: 'idle',
+    topic: 'tap-sapa',
+    topicLabel: 'Tap Layar Naik Level Taman',
+    text: 'Setiap tap-tap layar dan like dari kakak ikut naikin level taman undangan 3D kita loh! Yuk bantu tap-tap biar suasana tamannya makin meriah dari siang ke senja dan malam!',
+    spokenText:
+      'Setiap tap-tap layar dan like dari kakak ikut naikin level taman undangan tiga D kita loh! Yuk bantu tap-tap biar suasana tamannya makin meriah dari siang ke senja dan malam!',
+  },
+  {
+    id: 'idle-theme-igstory-1',
+    category: 'idle',
+    topic: 'produk-tanya',
+    topicLabel: 'Tema Kekinian IG Story & Social',
+    text: 'Suka desain undangan yang kekinian? Di Groovy Media ada tema ala IG Story yang tinggal tap, sampai konsep unik ala Netflix dan Spotify. Mau disepil yang mana kak? Komen aja!',
+    spokenText:
+      'Suka desain undangan yang kekinian? Di Groovy Media ada tema ala I G Story yang tinggal tap, sampai konsep unik ala Netflix dan Spotify. Mau disepil yang mana kak? Komen aja!',
+  },
+  {
+    id: 'idle-theme-traditional-1',
+    category: 'idle',
+    topic: 'produk-tanya',
+    topicLabel: 'Tema Adat Nusantara Lengkap',
+    text: 'Yang cari undangan bernuansa adat nusantara, tenang kak! Ada tema Jawa, Sunda, Bali, Minang, Betawi, sampai Wayang klasik. Ketik aja adat daerah kakak di komentar ya.',
+    spokenText:
+      'Yang cari undangan bernuansa adat nusantara, tenang kak! Ada tema Jawa, Sunda, Bali, Minang, Betawi, sampai Wayang klasik. Ketik aja adat daerah kakak di komentar ya.',
+  },
+  {
+    id: 'idle-theme-3d-1',
+    category: 'idle',
+    topic: 'produk-tanya',
+    topicLabel: 'Tema Diorama 3D & Interactive Room',
+    text: 'Pengin undangan yang beda dari yang lain? Kita punya tema Diorama 3D dan Interactive Room yang tamannya bisa diputar-putar tamu undangan! Tulis 3D di komentar kalau mau lihat demonya.',
+    spokenText:
+      'Pengin undangan yang beda dari yang lain? Kita punya tema Diorama tiga D dan Interactive Room yang tamannya bisa diputar-putar tamu undangan! Tulis tiga D di komentar kalau mau lihat demonya.',
+  },
+  {
+    id: 'idle-syari-nofoto-1',
+    category: 'idle',
+    topic: 'produk',
+    topicLabel: 'Konsep Syar\'i Tanpa Foto & Musik',
+    text: 'Buat kakak yang pengin undangan syar\'i tanpa foto mempelai, di Groovy Media ada Mode Tanpa Foto pakai inisial elegan, dan musik latarnya bisa dimatikan langsung dari HP.',
+    spokenText:
+      'Buat kakak yang pengin undangan syari tanpa foto mempelai, di Groovy Media ada Mode Tanpa Foto pakai inisial elegan, dan musik latarnya bisa dimatikan langsung dari HP.',
+  },
+  {
+    id: 'idle-rsvp-checkin-1',
+    category: 'idle',
+    topic: 'produk',
+    topicLabel: 'Fitur RSVP, Amplop & QR Check-in',
+    text: 'Biar acara makin rapi di hari H, undangan Groovy Media sudah ada konfirmasi hadir RSVP, buku ucapan, amplop digital, sampai QR Code Check-in dan layar sapa tamu di paket Platinum.',
+    spokenText:
+      'Biar acara makin rapi di hari H, undangan Groovy Media sudah ada konfirmasi hadir R S V P, buku ucapan, amplop digital, sampai Q R Code Check-in dan layar sapa tamu di paket Platinum.',
+  },
+  {
+    id: 'idle-nonwedding-1',
+    category: 'idle',
+    topic: 'produk-tanya',
+    topicLabel: 'Untuk Nikah, Aqiqah, Ultah & Wisuda',
+    text: 'Undangan digital di sini bukan cuma buat nikahan aja ya kak! Bisa banget dipakai untuk acara lamaran, aqiqah, khitan, ulang tahun, wisuda, sampai grand opening usaha.',
+    spokenText:
+      'Undangan digital di sini bukan cuma buat nikahan aja ya kak! Bisa banget dipakai untuk acara lamaran, aqiqah, khitan, ulang tahun, wisuda, sampai grand opening usaha.',
+  },
+  {
+    id: 'idle-custom-link-1',
+    category: 'idle',
+    topic: 'produk',
+    topicLabel: 'Custom Link & Privasi PIN Tamu',
+    text: 'Kerennya lagi, kakak bisa bikin link undangan unik pakai nama sendiri, atur nama tamu otomatis per link, plus ada fitur kunci PIN dan mode privat supaya undangan nggak sembarangan diteruskan.',
+    spokenText:
+      'Kerennya lagi, kakak bisa bikin link undangan unik pakai nama sendiri, atur nama tamu otomatis per link, plus ada fitur kunci PIN dan mode privat supaya undangan nggak sembarangan diteruskan.',
+  },
+  {
+    id: 'idle-edit-anytime-1',
+    category: 'idle',
+    topic: 'produk-tanya',
+    topicLabel: 'Bebas Edit & Ganti Tema Tanpa Batas',
+    text: 'Takut salah ketik jadwal atau mau ganti foto setelah undangan jadi? Santai kak, di Groovy Media bebas edit data dan ganti tema kapan saja lewat dashboard HP tanpa biaya tambahan!',
+    spokenText:
+      'Takut salah ketik jadwal atau mau ganti foto setelah undangan jadi? Santai kak, di Groovy Media bebas edit data dan ganti tema kapan saja lewat dashboard HP tanpa biaya tambahan!',
+  },
+  {
+    id: 'idle-instant-qris-1',
+    category: 'idle',
+    topic: 'produk-tap',
+    topicLabel: 'Coba Gratis & Aktivasi Instan',
+    text: 'Nggak perlu ragu ketipu ya kak, karena di Groovy Media bisa daftar dan tes isi data dulu secara gratis! Kalau sudah cocok baru bayar via QRIS atau Virtual Account, langsung aktif hitungan detik.',
+    spokenText:
+      'Nggak perlu ragu ketipu ya kak, karena di Groovy Media bisa daftar dan tes isi data dulu secara gratis! Kalau sudah cocok baru bayar via QRIS atau Virtual Account, langsung aktif hitungan detik.',
+  },
+  {
+    id: 'idle-greet-casual-4',
+    category: 'idle',
+    topic: 'sapa-tanya',
+    topicLabel: 'Sapa Santai Penonton Baru',
+    text: 'Halo kakak-kakak yang baru scroll dan mampir ke live Groovy Media! Lagi nyari referensi undangan digital buat acara nanti? Duduk santai dulu sambil tulis konsep impianmu di komentar ya.',
+    spokenText:
+      'Halo kakak-kakak yang baru scroll dan mampir ke live Groovy Media! Lagi nyari referensi undangan digital buat acara nanti? Duduk santai dulu sambil tulis konsep impianmu di komentar ya.',
+  },
+  {
+    id: 'idle-tap-mood-1',
+    category: 'idle',
+    topic: 'tap-tanya',
+    topicLabel: 'Ajak Tap & Ganti Suasana Taman',
+    text: 'Sambil lihat-lihat contoh undangan di layar HP, boleh bantu tap-tap layar dulu ya kak! Penasaran suasana taman malamnya? Ketik tanda seru malam di komentar biar lampunya menyala!',
+    spokenText:
+      'Sambil lihat-lihat contoh undangan di layar HP, boleh bantu tap-tap layar dulu ya kak! Penasaran suasana taman malamnya? Ketik tanda seru malam di komentar biar lampunya menyala!',
+  },
+  {
+    id: 'idle-order-bio-1',
+    category: 'idle',
+    topic: 'produk-tanya',
+    topicLabel: 'Arahkan Lihat Katalog di Profil',
+    text: 'Mau lihat katalog lengkap seratus lebih tema undangan digital? Kakak bisa cek tautan di profil akun kami ya, atau langsung minta sepil nama temanya di kolom komentar live ini!',
+    spokenText:
+      'Mau lihat katalog lengkap seratus lebih tema undangan digital? Kakak bisa cek tautan di profil akun kami ya, atau langsung minta sepil nama temanya di kolom komentar live ini!',
+  },
+  {
+    id: 'idle-closing-hook-1',
+    category: 'idle',
+    topic: 'sapa-tap-produk',
+    topicLabel: 'Ajakan Tanya & Simpan Akun',
+    text: 'Yang belum nikah tahun ini boleh banget follow dulu buat simpan inspirasinya kak! Yang sudah dekat hari H, yuk tanya-tanya di komentar biar aku bantu pilihin tema terbaiknya.',
+    spokenText:
+      'Yang belum nikah tahun ini boleh banget follow dulu buat simpan inspirasinya kak! Yang sudah dekat hari H, yuk tanya-tanya di komentar biar aku bantu pilihin tema terbaiknya.',
+  },
 
   // === BRIDGE CLIPS (6 variasi singkat saat AI sedang generate jawaban & suara) ===
   {

@@ -201,10 +201,10 @@
 
     .ui-layer {
       position: absolute;
-      top: 4.5%;
-      left: 11px;
-      right: 11px;
-      bottom: 12.2%;
+      top: 3.4%;
+      left: 8px;
+      right: 8px;
+      bottom: 11.4%;
       z-index: 4;
       display: flex;
       flex-direction: column;
@@ -237,9 +237,9 @@
     /* Upper-Right Sky Zone (sits cleanly in the sky above the 3D back wall & Groovy Media signboard) */
     .upper-right-sky {
       position: absolute;
-      top: 3.5%;
-      right: 11px;
-      width: 42%;
+      top: 3.2%;
+      right: 9px;
+      width: 39%;
       z-index: 12;
       pointer-events: none;
     }
@@ -504,39 +504,37 @@
 
     .phone-kiosk {
       position: absolute;
-      top: 5.5%;
+      top: 1%;
       left: 0;
-      width: 55.5%;
-      height: 91%;
+      width: 61%;
+      height: 98%;
       display: flex;
       align-items: center;
-      justify-content: center;
-      perspective: 1000px;
+      justify-content: flex-start;
       pointer-events: auto;
     }
 
     .phone-device-3d {
       position: relative;
       height: 100%;
-      aspect-ratio: 9 / 19.1;
+      aspect-ratio: 9 / 18.2;
       max-width: 100%;
-      transform-style: preserve-3d;
-      transform: rotateY(4deg) rotateX(1.5deg);
-      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      transform: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
     }
 
     .phone-device-3d.switching {
-      transform: rotateY(8deg) scale(0.95);
-      opacity: 0.82;
+      transform: scale(0.975);
+      opacity: 0.88;
     }
 
-    /* Seamless 3D Brushed Titanium Chassis Extrusion */
+    /* Subtle Brushed Titanium Chassis Rim */
     .phone-extrusion {
       position: absolute;
       inset: 0;
       z-index: 0;
-      border-radius: 16.5% / 7.8%;
-      transform: translate3d(-2.5px, 1.5px, -2px);
+      border-radius: 14.5% / 7%;
+      transform: translate(-1.5px, 1.5px);
       background: linear-gradient(160deg, #5c616c 0%, #2c2f36 38%, #16181c 72%, #4a4e58 100%);
       box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.22);
       pointer-events: none;
@@ -560,12 +558,12 @@
       z-index: 2;
       width: 100%;
       height: 100%;
-      padding: 2.4%;
-      border-radius: 16.5% / 7.8%;
+      padding: 1.5%;
+      border-radius: 14.5% / 7%;
       background: linear-gradient(142deg, #696e79 0%, #2a2d34 20%, #131418 52%, #282b33 80%, #5c616c 100%);
       box-shadow:
-        -10px 20px 34px -6px rgba(15, 20, 12, 0.52),
-        -3px 8px 14px -3px rgba(15, 20, 12, 0.32),
+        -8px 16px 28px -6px rgba(15, 20, 12, 0.45),
+        -2px 6px 12px -3px rgba(15, 20, 12, 0.28),
         inset 0 0 0 0.75px rgba(255, 255, 255, 0.28),
         inset 0 1px 1.5px rgba(255, 255, 255, 0.22);
     }
@@ -576,8 +574,8 @@
       width: 100%;
       height: 100%;
       background: #050507;
-      padding: 2.6%;
-      border-radius: 14.5% / 6.8%;
+      padding: 1.5%;
+      border-radius: 13% / 6.3%;
       box-shadow: inset 0 0 0 0.75px rgba(255, 255, 255, 0.09);
       overflow: hidden;
     }
@@ -587,9 +585,9 @@
       position: relative;
       width: 100%;
       height: 100%;
-      border-radius: 12.5% / 5.9%;
+      border-radius: 11.5% / 5.6%;
       overflow: hidden;
-      background: #0b0c10;
+      background: #ffffff;
     }
 
     .phone-screen iframe {
@@ -630,22 +628,15 @@
       box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.22);
     }
 
-    /* Softbox Diagonal Glass Reflection & Edge Vignette */
+    /* Crystal-Clear Screen Edge (tanpa kabut putih agar demo tajam & bening) */
     .phone-glass-glare {
       pointer-events: none;
       position: absolute;
       inset: 0;
       z-index: 20;
-      border-radius: 12.5% / 5.9%;
-      background: linear-gradient(
-        122deg,
-        rgba(255, 255, 255, 0.13) 0%,
-        rgba(255, 255, 255, 0.03) 22%,
-        rgba(255, 255, 255, 0) 42%,
-        rgba(255, 255, 255, 0.02) 88%,
-        rgba(255, 255, 255, 0.07) 100%
-      );
-      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.18), inset 0 0 0 0.75px rgba(255, 255, 255, 0.11);
+      border-radius: 11.5% / 5.6%;
+      background: none;
+      box-shadow: inset 0 0 0 0.6px rgba(255, 255, 255, 0.14);
     }
 
     /* Bottom iOS Home Indicator */
@@ -1680,7 +1671,7 @@
     const demoIframe = document.getElementById('demo-iframe');
     const STAGE_DESIGN_W = 360;
     const STAGE_DESIGN_H = 640;
-    const TARGET_MOBILE_WIDTH = 390;
+    const TARGET_MOBILE_WIDTH = 360;
     const stageQueryParams = new URLSearchParams(window.location.search);
     let isPreviewMuted = stageQueryParams.get('preview_mute') === '1';
     let currentStageScale = 1;
@@ -1699,7 +1690,13 @@
         stageEl.style.height = `${STAGE_DESIGN_H}px`;
         currentStageScale = Math.min(vw / STAGE_DESIGN_W, vh / STAGE_DESIGN_H);
       }
-      stageEl.style.transform = `scale(${currentStageScale})`;
+      if (typeof CSS !== 'undefined' && CSS.supports && CSS.supports('zoom', '1')) {
+        stageEl.style.zoom = String(currentStageScale);
+        stageEl.style.transform = 'none';
+      } else {
+        stageEl.style.zoom = '';
+        stageEl.style.transform = `scale(${currentStageScale})`;
+      }
     }
     window.addEventListener('resize', fitStageToViewport);
     window.visualViewport?.addEventListener('resize', fitStageToViewport);
@@ -3929,7 +3926,8 @@
         utter.onerror = finishClean;
         window.speechSynthesis.speak(utter);
       } else {
-        setTimeout(finishClean, 2200);
+        const silentReadMs = Math.min(7000, Math.max(2400, words * 280));
+        setTimeout(finishClean, silentReadMs);
       }
     }
 

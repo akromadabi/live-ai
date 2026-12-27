@@ -152,6 +152,7 @@ const state = {
     bridgeEnabled: true,
     tokenSaverMode: TOKEN_SAVER_MODE,
     idleIntervalSeconds: IDLE_SPEECH_INTERVAL_SECONDS,
+    useGeminiTts: USE_GEMINI_TTS,
     allowBrowserTts: ALLOW_BROWSER_TTS,
     autoSpillEnabled: String(process.env.AUTO_SPILL_ENABLED || 'true').toLowerCase() !== 'false',
     videoPromoEnabled: false,
@@ -167,6 +168,8 @@ const state = {
   idleCycleIndex: 0,
   lastBridgeAt: 0,
   lastTikTokGreetAt: 0,
+  lastPersonalGreetAt: 0,
+  lastCommentAt: 0,
   recentIncomingComments: new Map(),
   liveComments: [],
   humanHost: {
@@ -978,14 +981,19 @@ async function processQueue() {
       });
     }
 
-    // Generate TTS speech (hanya jika USE_GEMINI_TTS=true)
+    // Generate TTS speech (hanya jika state.defaultVoice.useGeminiTts=true)
     let tts = { audioUrl: null, fallback: 'none' };
-    if (USE_GEMINI_TTS) {
+    if (state.defaultVoice.useGeminiTts && ai.isConfigured()) {
       try {
         tts = await ai.synthesizeSpeech(aiResult.replyText);
       } catch (ttsErr) {
         addLog({ level: 'warn', text: `TTS Gemini gagal (${ttsErr.message}).` });
       }
+    } else if (!state.defaultVoice.useGeminiTts && !state.defaultVoice.allowBrowserTts) {
+      addLog({
+        level: 'warn',
+        text: 'Suara TTS komentar nonaktif (USE_GEMINI_TTS=false). Aktifkan tombol "Suara TTS" di atas atau ubah USE_GEMINI_TTS=true di .env.',
+      });
     }
 
     if (bridgeTimer) {
@@ -1057,6 +1065,7 @@ app.get('/api/status', (_req, res) => {
     queueLength: state.queue.length,
     catalog: getResolvedCatalog(),
     tiktok: tiktokBridge.getStatus(),
+    defaultVoice: state.defaultVoice,
   });
 });
 
@@ -1110,10 +1119,17 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
       : `@${cleanName} masuk ke gerai melalui pintu.`,
   });
 
-  const canGreetAudio =
-    !state.humanHost.enabled &&
-    !state.isProcessing &&
+  const tiktokViewerCount = Number(tiktokBridge.getStatus().viewerCount || 0);
+  const isQuietRoom =
+    state.activeViewers.size <= 4 &&
+    tiktokViewerCount <= 6 &&
     state.queue.length === 0 &&
+    !state.isProcessing &&
+    (source === 'sim' || Date.now() - state.lastCommentAt >= 10000);
+
+  const canGreetAudio =
+    isQuietRoom &&
+    !state.humanHost.enabled &&
     !waitingSpeak &&
     !waitingPromoVideo &&
     (source !== 'tiktok' || Date.now() - state.lastTikTokGreetAt >= TIKTOK_JOIN_GREET_COOLDOWN_MS);
@@ -1124,38 +1140,69 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
     let audioUrl = null;
     let greetMode = viewerInfo.isReturningVisitor ? 'sapa-kembali' : 'sapa-masuk';
 
-    // Hemat Token: gunakan sapaan AI default siap pakai untuk tamu baru agar tidak boros TTS
-    const cachedGreet = state.defaultVoice.tokenSaverMode && !viewerInfo.isReturningVisitor
-      ? defaultVoices.pickNextClip('greet', state.lastGreetClipId)
-      : null;
+    const hasPronounceableName =
+      Boolean(viewerInfo.spokenName) &&
+      !/^(kak|tamu|penonton|\d+)$/i.test(viewerInfo.spokenName) &&
+      /[a-zA-Z]{2,}/.test(viewerInfo.spokenName);
 
-    if (cachedGreet?.audioUrl) {
-      state.lastGreetClipId = cachedGreet.id;
-      spokenText = cachedGreet.text;
-      audioUrl = cachedGreet.audioUrl;
-      greetMode = 'sapa-default-hemat';
-    } else if (USE_GEMINI_TTS) {
+    const canPersonalNameTts =
+      USE_GEMINI_TTS &&
+      ai.isConfigured() &&
+      hasPronounceableName &&
+      (source === 'sim' || Date.now() - state.lastPersonalGreetAt >= 12000);
+
+    if (canPersonalNameTts) {
       try {
         const tts = await ai.synthesizeSpeech(greetText);
+        // Anti-skip komentar: jika saat generate TTS tiba-tiba ada komentar masuk, batalkan sapaan agar komentar langsung dijawab
+        if (state.isProcessing || state.queue.length > 0 || waitingSpeak) {
+          return {
+            ok: true,
+            viewerName: cleanName,
+            spokenName: viewerInfo.spokenName,
+            visitCount: viewerInfo.visitCount,
+            isReturningVisitor: viewerInfo.isReturningVisitor,
+            greetText,
+            avatarUrl: resolvedAvatar,
+            activeCount: state.activeViewers.size,
+            skippedForComment: true,
+          };
+        }
         audioUrl = tts.audioUrl;
+        state.lastPersonalGreetAt = Date.now();
+        greetMode = viewerInfo.isReturningVisitor ? 'sapa-nama-kembali' : 'sapa-nama-sepi';
       } catch {
-        // Skip audio jika TTS gagal agar tidak pakai suara bot
+        // Fallback ke klip default jika TTS gagal
       }
     }
 
-    const speakId = `greet-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    waitForSpeechCompletion(speakId, spokenText);
-    addLog({ level: 'ai', mode: greetMode, text: spokenText, audioUrl });
-    broadcast({
-      type: 'host_greet',
-      speakId,
-      viewerName: cleanName,
-      spokenName: viewerInfo.spokenName,
-      visitCount: viewerInfo.visitCount,
-      isReturningVisitor: viewerInfo.isReturningVisitor,
-      replyText: spokenText,
-      audioUrl,
-    });
+    if (!audioUrl) {
+      const cachedGreet = state.defaultVoice.tokenSaverMode && !viewerInfo.isReturningVisitor
+        ? defaultVoices.pickNextClip('greet', state.lastGreetClipId)
+        : null;
+      if (cachedGreet?.audioUrl) {
+        state.lastGreetClipId = cachedGreet.id;
+        spokenText = cachedGreet.text;
+        audioUrl = cachedGreet.audioUrl;
+        greetMode = 'sapa-default-hemat';
+      }
+    }
+
+    if (audioUrl) {
+      const speakId = `greet-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      waitForSpeechCompletion(speakId, spokenText);
+      addLog({ level: 'ai', mode: greetMode, text: spokenText, audioUrl });
+      broadcast({
+        type: 'host_greet',
+        speakId,
+        viewerName: cleanName,
+        spokenName: viewerInfo.spokenName,
+        visitCount: viewerInfo.visitCount,
+        isReturningVisitor: viewerInfo.isReturningVisitor,
+        replyText: spokenText,
+        audioUrl,
+      });
+    }
   }
 
   return {
@@ -1188,6 +1235,9 @@ function handleViewerComment({ viewerName, avatarUrl, comment, forceSwitch = fal
     return { status: 200, ok: true, deduped: true, queued: state.queue.length };
   }
   state.recentIncomingComments.set(dedupeKey, now);
+  if (!gameCmd) {
+    state.lastCommentAt = now;
+  }
   if (state.recentIncomingComments.size > 100) {
     const oldestKey = state.recentIncomingComments.keys().next().value;
     state.recentIncomingComments.delete(oldestKey);
@@ -1752,6 +1802,9 @@ app.post('/api/default-voices/config', (req, res) => {
   }
   if (typeof req.body?.tokenSaverMode === 'boolean') {
     state.defaultVoice.tokenSaverMode = req.body.tokenSaverMode;
+  }
+  if (typeof req.body?.useGeminiTts === 'boolean') {
+    state.defaultVoice.useGeminiTts = req.body.useGeminiTts;
   }
   if (typeof req.body?.allowBrowserTts === 'boolean') {
     state.defaultVoice.allowBrowserTts = req.body.allowBrowserTts;

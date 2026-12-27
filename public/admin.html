@@ -1214,6 +1214,7 @@
         </div>
         <span class="status-pill" id="ws-status"><span class="status-dot"></span><span>Menghubungkan...</span></span>
         <span class="status-pill" id="gemini-status"><span class="status-dot"></span><span>Memeriksa AI...</span></span>
+        <button type="button" class="status-pill warn" id="tts-status" style="cursor:pointer;border:none;font-family:inherit;" title="Klik untuk aktif/nonaktifkan suara TTS saat menjawab komentar"><span class="status-dot"></span><span>TTS: Cek...</span></button>
         <span class="status-pill" id="queue-status">Antrean: 0</span>
         <div class="obs-chip">
           <code id="obs-url">http://localhost:3456/stage</code>
@@ -1630,6 +1631,8 @@
         <!-- Pane 4: Default AI Voices (Idle & Generating Bridge) -->
         <div class="deck-pane" id="pane-voice">
           <div class="bgm-controls">
+            <button type="button" id="voice-gemini-tts-toggle" class="btn-action">Suara Komentar Gemini: Nonaktif</button>
+            <button type="button" id="voice-browser-tts-toggle" class="btn-action">Suara Browser: Nonaktif</button>
             <button type="button" id="voice-idle-toggle" class="btn-action join">Suara Diam: Aktif</button>
             <button type="button" id="voice-autospill-toggle" class="btn-action join">Auto-Spill Tema: Aktif</button>
             <button type="button" id="voice-bridge-toggle" class="btn-action join">Suara Generate: Aktif</button>
@@ -1751,6 +1754,7 @@
 
     const wsStatus = document.getElementById('ws-status');
     const geminiStatus = document.getElementById('gemini-status');
+    const ttsStatusBtn = document.getElementById('tts-status');
     const queueStatus = document.getElementById('queue-status');
     const logsEl = document.getElementById('logs');
     const manualThemesEl = document.getElementById('manual-themes');
@@ -1836,6 +1840,8 @@
     const bgmVolumeLabel = document.getElementById('bgm-volume-label');
     const bgmTrackBtns = document.querySelectorAll('.bgm-track-btn');
     const voiceIdleToggleBtn = document.getElementById('voice-idle-toggle');
+    const voiceGeminiTtsToggleBtn = document.getElementById('voice-gemini-tts-toggle');
+    const voiceBrowserTtsToggleBtn = document.getElementById('voice-browser-tts-toggle');
     const voiceAutoSpillToggleBtn = document.getElementById('voice-autospill-toggle');
     const voiceBridgeToggleBtn = document.getElementById('voice-bridge-toggle');
     const voiceTokenSaverToggleBtn = document.getElementById('voice-tokensaver-toggle');
@@ -1869,12 +1875,15 @@
     });
 
     let bgmState = { enabled: true, volume: 0.28, track: 'upbeat-pop', autoRotate: false };
+    let geminiConfiguredState = false;
     let defaultVoiceState = {
       idleEnabled: true,
       autoSpillEnabled: true,
       videoPromoEnabled: false,
       bridgeEnabled: true,
       tokenSaverMode: true,
+      useGeminiTts: false,
+      allowBrowserTts: false,
       idleIntervalSeconds: 10,
       clips: [],
       isGenerating: false,
@@ -2061,6 +2070,24 @@
       voiceIdleToggleBtn.textContent = `Suara Diam: ${defaultVoiceState.idleEnabled ? 'Aktif' : 'Nonaktif'}`;
       voiceIdleToggleBtn.classList.toggle('join', defaultVoiceState.idleEnabled);
 
+      const useGemTts = Boolean(defaultVoiceState.useGeminiTts);
+      const useBrowserTts = Boolean(defaultVoiceState.allowBrowserTts);
+      voiceGeminiTtsToggleBtn.textContent = `Suara Komentar Gemini: ${useGemTts ? 'Aktif' : 'Nonaktif'}`;
+      voiceGeminiTtsToggleBtn.classList.toggle('join', useGemTts);
+      voiceBrowserTtsToggleBtn.textContent = `Suara Browser: ${useBrowserTts ? 'Aktif' : 'Nonaktif'}`;
+      voiceBrowserTtsToggleBtn.classList.toggle('join', useBrowserTts);
+
+      if (useGemTts && geminiConfiguredState) {
+        ttsStatusBtn.className = 'status-pill ok';
+        ttsStatusBtn.innerHTML = '<span class="status-dot"></span><span>TTS Komentar: Gemini</span>';
+      } else if (useBrowserTts) {
+        ttsStatusBtn.className = 'status-pill ok';
+        ttsStatusBtn.innerHTML = '<span class="status-dot"></span><span>TTS Komentar: Browser</span>';
+      } else {
+        ttsStatusBtn.className = 'status-pill warn';
+        ttsStatusBtn.innerHTML = '<span class="status-dot"></span><span>TTS Komentar: Mati (Klik Aktifkan)</span>';
+      }
+
       voiceAutoSpillToggleBtn.textContent = `Auto-Spill Tema: ${defaultVoiceState.autoSpillEnabled !== false ? 'Aktif' : 'Nonaktif'}`;
       voiceAutoSpillToggleBtn.classList.toggle('join', defaultVoiceState.autoSpillEnabled !== false);
 
@@ -2093,6 +2120,15 @@
     }
 
     voiceIdleToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ idleEnabled: !defaultVoiceState.idleEnabled }));
+    voiceGeminiTtsToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ useGeminiTts: !defaultVoiceState.useGeminiTts }));
+    voiceBrowserTtsToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ allowBrowserTts: !defaultVoiceState.allowBrowserTts }));
+    ttsStatusBtn.addEventListener('click', async () => {
+      if (geminiConfiguredState) {
+        await sendDefaultVoiceConfig({ useGeminiTts: !defaultVoiceState.useGeminiTts });
+      } else {
+        await sendDefaultVoiceConfig({ allowBrowserTts: !defaultVoiceState.allowBrowserTts });
+      }
+    });
     voiceAutoSpillToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ autoSpillEnabled: defaultVoiceState.autoSpillEnabled === false }));
     voiceBridgeToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ bridgeEnabled: !defaultVoiceState.bridgeEnabled }));
     voiceTokenSaverToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ tokenSaverMode: defaultVoiceState.tokenSaverMode === false }));
@@ -2334,6 +2370,7 @@
       ws.onmessage = (ev) => {
         const msg = JSON.parse(ev.data);
         if (msg.type === 'init') {
+          geminiConfiguredState = Boolean(msg.state.geminiConfigured);
           geminiStatus.innerHTML = msg.state.geminiConfigured
             ? '<span class="status-dot"></span><span>Gemini AI: Aktif</span>'
             : '<span class="status-dot"></span><span>Mode Simulasi Offline</span>';

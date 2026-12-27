@@ -34,22 +34,27 @@ export function stripTrailingUsernameDigits(viewerName) {
 
   const stripped = clean
     .replace(/[._-]*\d+$/, '')
-    .replace(/[._-]+$/, '')
+    .replace(/[._-]+/g, ' ')
     .trim();
 
-  if (!stripped || stripped.length < 2) return clean;
-  return stripped.replace(/[._-]*\d{2,}.*$/, '').trim() || stripped;
+  if (!stripped || stripped.length < 2 || /^(user|tamu|penonton)$/i.test(stripped)) {
+    return 'kak';
+  }
+  return stripped.replace(/\s+\d{2,}.*$/, '').trim() || stripped;
 }
 
 /**
- * First time (mentionCount <= 1): keep full username ("andi0921809" is fine).
- * Second time onwards (mentionCount >= 2): call only base name ("andi").
+ * First time (mentionCount <= 1): keep clean readable name ("andi0921809" -> "andi", "rina_putri" -> "rina putri").
+ * Second time onwards (mentionCount >= 2): call only base name.
  */
 export function formatSpokenViewerName(viewerName, mentionCount = 1) {
   const clean = String(viewerName || '').trim().replace(/^@+/, '');
   if (!clean) return 'kak';
-  if (mentionCount <= 1) return clean;
-  return stripTrailingUsernameDigits(clean);
+  const base = stripTrailingUsernameDigits(clean);
+  if (mentionCount <= 1) {
+    return base !== 'kak' ? base : clean;
+  }
+  return base;
 }
 
 /**
