@@ -1603,8 +1603,8 @@
       silenceIframeMedia(demoIframe);
     }
 
-    const AUTO_OPEN_TEXT_RE = /buka\s*(surat\s*|buku\s*)?(undangan|kartu|sekarang|buku|cerita|story|jemputan|uleman)?|open\s*(invitation|card|book)?|lihat\s*(undangan|story)|play\s*invitation|masuk\s*ke\s*dalam|jelajah|mulai\s*tur|tap\s*to\s*view/i;
-    const AUTO_SKIP_BTN_RE = /audio|mute|suara|music|musik|save|simpan|lilin|candle|bahasa|english|indonesia|tutup|close|kembali|back|batal|cancel|play|off|auto-flip|auto\s*scroll|gulir|tatal/i;
+    const AUTO_OPEN_TEXT_RE = /buka\s+(?:surat\s+|buku\s+)?(?:undangan|kartu|sekarang|buku|cerita|story|jemputan|uleman)|open\s+(?:invitation|card|book)|lihat\s+(?:undangan|story)|play\s+invitation|masuk\s+ke\s+dalam|jelajah|mulai\s+tur|tap\s+to\s+view/i;
+    const AUTO_SKIP_BTN_RE = /audio|mute|suara|music|musik|save|simpan|lilin|candle|bahasa|english|indonesia|tutup|close|kembali|back|batal|cancel|play|off|auto-flip|auto\s*scroll|gulir|tatal|peta|maps?|lokasi|location|google|rute|arah|qr|check-?in|hadiah|gift|rsvp|ucapan|kirim|submit|salin|copy|bagikan|share|whatsapp|kalender|calendar|sakelar|lampu|lentera|lantern|lamp/i;
     const AUTO_SCROLL_BTN_RE = /auto[\s-]*scroll|gulir\s*otomatis|tatal\s*automatik/i;
     const AUTO_SCROLL_ACTIVE_RE = /pause|stop|hentikan|matikan|disable|kendelaken|mandeg|eureunkeun|\boff\b/i;
     const autoDemoStates = new WeakMap();
@@ -1617,6 +1617,7 @@
           manualHoldUntil: 0,
           openCooldownUntil: 0,
           nativeToggleCooldownUntil: 0,
+          lanternTriggered: false,
           scrollResetAt: 0,
           lastScrollAt: 0,
           bottomTicks: 0,
@@ -1713,6 +1714,7 @@
         st.lastUrl = src;
         st.openCooldownUntil = 0;
         st.nativeToggleCooldownUntil = 0;
+        st.lanternTriggered = false;
         st.scrollResetAt = 0;
         st.bottomTicks = 0;
         st.tabIdx = 0;
@@ -1768,7 +1770,12 @@
 
         const allBtns = Array.from(
           doc.querySelectorAll('button, a[role="button"], [role="button"], .btn-open, .open-btn, [class*="-primary-btn"]'),
-        ).filter((el) => isElVisibleInFrame(win, el) && !isOpenedCoverEl(el) && !el.closest('[data-demo-plan-selector]'));
+        ).filter(
+          (el) =>
+            isElVisibleInFrame(win, el) &&
+            !isOpenedCoverEl(el) &&
+            !el.closest('[data-demo-plan-selector], [role="dialog"], [class*="modal" i]'),
+        );
         const openBtn = allBtns.find((el) => {
           const txt = (el.innerText || el.textContent || '').trim();
           return txt.length <= 60 && AUTO_OPEN_TEXT_RE.test(txt) && !AUTO_SKIP_BTN_RE.test(txt);
@@ -1782,7 +1789,13 @@
         const coverBtn = Array.from(
           doc.querySelectorAll('[class*="cover"] button, [id*="cover"] button, [class*="hero"] button, [class*="splash"] button'),
         ).find((el) => {
-          if (!isElVisibleInFrame(win, el) || isOpenedCoverEl(el) || el.closest('[data-demo-plan-selector]')) return false;
+          if (
+            !isElVisibleInFrame(win, el) ||
+            isOpenedCoverEl(el) ||
+            el.closest('[data-demo-plan-selector], [role="dialog"], [class*="modal" i]')
+          ) {
+            return false;
+          }
           const txt = (el.innerText || el.textContent || el.getAttribute('aria-label') || '').trim();
           return !AUTO_SKIP_BTN_RE.test(txt);
         });
@@ -1799,17 +1812,36 @@
           return;
         }
 
-        const lanternBtn = Array.from(
-          doc.querySelectorAll('button, [role="button"], [class*="lamp"], [class*="lantern"]'),
-        ).find((el) => {
-          if (!isElVisibleInFrame(win, el) || el.closest('[data-demo-plan-selector]')) return false;
-          const txt = (el.innerText || el.textContent || '').trim();
-          return /nyalakan|lentera|lampu/i.test(txt);
-        });
-        if (lanternBtn) {
-          lanternBtn.click();
-          st.openCooldownUntil = now + 1200;
-          return;
+        if (!st.lanternTriggered) {
+          const calloutBtn = Array.from(
+            doc.querySelectorAll('[class*="-sakelar-callout"], [class*="sakelar-callout"]'),
+          ).find((el) => isElVisibleInFrame(win, el) && !el.closest('[data-demo-plan-selector]'));
+          const lanternBtn =
+            calloutBtn ||
+            Array.from(
+              doc.querySelectorAll('button, [role="button"], [class*="lamp"], [class*="lantern"]'),
+            ).find((el) => {
+              if (!isElVisibleInFrame(win, el) || el.closest('[data-demo-plan-selector]')) return false;
+              if (
+                el.classList.contains('is-day') ||
+                el.classList.contains('is-on') ||
+                el.classList.contains('is-active') ||
+                el.getAttribute('aria-pressed') === 'true'
+              ) {
+                return false;
+              }
+              const meta = `${el.getAttribute('aria-label') || ''} ${el.innerText || el.textContent || ''}`.trim();
+              if (/(lentera|lampu|lantern|lamp|灯光|المصباح)\s*:\s*(nyala|on|menyala|murub|hurung|开启|مضاء)/i.test(meta)) {
+                return false;
+              }
+              return el.classList.contains('is-night') || /nyalakan|turn\s*on|hidupkan|uripna|hurungkeun/i.test(meta);
+            });
+          if (lanternBtn) {
+            st.lanternTriggered = true;
+            lanternBtn.click();
+            st.openCooldownUntil = now + 1400;
+            return;
+          }
         }
 
         const bookHudPills = Array.from(doc.querySelectorAll('.ib-hud-pill')).filter((el) => isElVisibleInFrame(win, el));
