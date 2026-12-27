@@ -1596,14 +1596,27 @@
     }
 
     const AUTO_OPEN_TEXT_RE = /buka\s*(surat\s*|buku\s*)?(undangan|kartu|sekarang|buku|cerita|story|jemputan|uleman)?|open\s*(invitation|card|book)?|lihat\s*(undangan|story)|play\s*invitation|masuk\s*ke\s*dalam|jelajah|mulai\s*tur|tap\s*to\s*view/i;
-    const AUTO_SKIP_BTN_RE = /audio|mute|suara|music|musik|save|simpan|lilin|candle|bahasa|english|indonesia|tutup|close|kembali|back|batal|cancel|play|off|auto-flip/i;
+    const AUTO_SKIP_BTN_RE = /audio|mute|suara|music|musik|save|simpan|lilin|candle|bahasa|english|indonesia|tutup|close|kembali|back|batal|cancel|play|off|auto-flip|auto\s*scroll|gulir|tatal/i;
+    const AUTO_SCROLL_BTN_RE = /auto[\s-]*scroll|gulir\s*otomatis|tatal\s*automatik/i;
+    const AUTO_SCROLL_ACTIVE_RE = /pause|stop|hentikan|matikan|disable|kendelaken|mandeg|eureunkeun|\boff\b/i;
     const autoDemoStates = new WeakMap();
     let isBattleActiveHost = false;
 
     function getAutoDemoState(ifr) {
       let st = autoDemoStates.get(ifr);
       if (!st) {
-        st = { manualHoldUntil: 0, lastScrollAt: 0, bottomTicks: 0, lastTabAt: 0, tabIdx: 0, crossStep: 0, lastUrl: '' };
+        st = {
+          manualHoldUntil: 0,
+          openCooldownUntil: 0,
+          nativeToggleCooldownUntil: 0,
+          scrollResetAt: 0,
+          lastScrollAt: 0,
+          bottomTicks: 0,
+          lastTabAt: 0,
+          tabIdx: 0,
+          crossStep: 0,
+          lastUrl: '',
+        };
         autoDemoStates.set(ifr, st);
       }
       return st;
@@ -1611,10 +1624,59 @@
 
     function isElVisibleInFrame(win, el) {
       if (!el || !win) return false;
-      const rect = el.getBoundingClientRect();
-      if (rect.width < 18 || rect.height < 14) return false;
+      if (el.disabled || el.getAttribute('aria-disabled') === 'true') return false;
       const style = win.getComputedStyle(el);
-      return style.display !== 'none' && style.visibility !== 'hidden' && parseFloat(style.opacity || '1') > 0.08;
+      if (
+        style.display === 'none' ||
+        style.visibility === 'hidden' ||
+        style.pointerEvents === 'none' ||
+        parseFloat(style.opacity || '1') <= 0.08
+      ) {
+        return false;
+      }
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 16 || rect.height < 14) return false;
+      return (
+        rect.bottom > 2 &&
+        rect.top < win.innerHeight - 2 &&
+        rect.right > 2 &&
+        rect.left < win.innerWidth - 2
+      );
+    }
+
+    function isOpenedCoverEl(el) {
+      return Boolean(el.closest('.is-opened, .sp08-is-opened, [class*="-is-opened"], [aria-hidden="true"]'));
+    }
+
+    function findNativeAutoScrollBtn(win, doc) {
+      const priority = Array.from(
+        doc.querySelectorAll('[data-autoscroll-toggle="true"], .ivl-ctrl-btn--autoscroll, [class*="autoscroll" i], [class*="auto-scroll" i]'),
+      ).filter((el) => isElVisibleInFrame(win, el) && !el.closest('[data-demo-plan-selector]'));
+      if (priority.length > 0) return priority[0];
+
+      const btns = Array.from(doc.querySelectorAll('button, [role="button"]')).filter(
+        (el) => isElVisibleInFrame(win, el) && !el.closest('[data-demo-plan-selector]'),
+      );
+      return (
+        btns.find((el) => {
+          const meta = `${el.getAttribute('title') || ''} ${el.getAttribute('aria-label') || ''} ${el.textContent || ''}`;
+          return AUTO_SCROLL_BTN_RE.test(meta);
+        }) || null
+      );
+    }
+
+    function isNativeAutoScrollActive(btn) {
+      if (!btn) return false;
+      if (
+        btn.classList.contains('is-active') ||
+        btn.classList.contains('active') ||
+        btn.getAttribute('aria-pressed') === 'true'
+      ) {
+        return true;
+      }
+      if (btn.querySelector('.fa-pause, [class*="pause"]')) return true;
+      const meta = `${btn.getAttribute('title') || ''} ${btn.getAttribute('aria-label') || ''}`;
+      return AUTO_SCROLL_ACTIVE_RE.test(meta);
     }
 
     function findIframeScrollTarget(win, doc) {
@@ -1641,6 +1703,9 @@
       const st = getAutoDemoState(ifr);
       if (st.lastUrl !== src) {
         st.lastUrl = src;
+        st.openCooldownUntil = 0;
+        st.nativeToggleCooldownUntil = 0;
+        st.scrollResetAt = 0;
         st.bottomTicks = 0;
         st.tabIdx = 0;
         st.crossStep = 0;
@@ -1648,7 +1713,7 @@
         st.lastTabAt = 0;
       }
       const now = Date.now();
-      if (now < st.manualHoldUntil) return;
+      if (now < st.manualHoldUntil || now < st.openCooldownUntil) return;
 
       try {
         const win = ifr.contentWindow;
@@ -1664,39 +1729,67 @@
         }
 
         const directOpen = doc.querySelector('#tombol-buka');
-        if (directOpen && isElVisibleInFrame(win, directOpen)) { directOpen.click(); return; }
+        if (directOpen && isElVisibleInFrame(win, directOpen) && !isOpenedCoverEl(directOpen)) {
+          directOpen.click();
+          st.openCooldownUntil = now + 1400;
+          return;
+        }
 
         const bookCoverLeaf = doc.querySelector('.ib-cover-leaf');
         if (bookCoverLeaf && !bookCoverLeaf.classList.contains('is-swung')) {
           const claspBtn = doc.querySelector('.ib-open-clasp-btn');
           const coverFace = doc.querySelector('.ib-cover-face--front');
-          if (claspBtn && isElVisibleInFrame(win, claspBtn)) { claspBtn.click(); return; }
-          if (coverFace && isElVisibleInFrame(win, coverFace)) { coverFace.click(); return; }
+          if (claspBtn && isElVisibleInFrame(win, claspBtn)) {
+            claspBtn.click();
+            st.openCooldownUntil = now + 1400;
+            return;
+          }
+          if (coverFace && isElVisibleInFrame(win, coverFace)) {
+            coverFace.click();
+            st.openCooldownUntil = now + 1400;
+            return;
+          }
         }
 
         const igTapBtn = doc.querySelector('.igs-tap-btn');
-        if (igTapBtn && isElVisibleInFrame(win, igTapBtn)) { igTapBtn.click(); return; }
+        if (igTapBtn && isElVisibleInFrame(win, igTapBtn) && !isOpenedCoverEl(igTapBtn)) {
+          igTapBtn.click();
+          st.openCooldownUntil = now + 1200;
+          return;
+        }
 
         const allBtns = Array.from(
           doc.querySelectorAll('button, a[role="button"], [role="button"], .btn-open, .open-btn, [class*="-primary-btn"]'),
-        ).filter((el) => isElVisibleInFrame(win, el) && !el.closest('[data-demo-plan-selector]'));
+        ).filter((el) => isElVisibleInFrame(win, el) && !isOpenedCoverEl(el) && !el.closest('[data-demo-plan-selector]'));
         const openBtn = allBtns.find((el) => {
           const txt = (el.innerText || el.textContent || '').trim();
           return txt.length <= 60 && AUTO_OPEN_TEXT_RE.test(txt) && !AUTO_SKIP_BTN_RE.test(txt);
         });
-        if (openBtn) { openBtn.click(); return; }
+        if (openBtn) {
+          openBtn.click();
+          st.openCooldownUntil = now + 1400;
+          return;
+        }
 
         const coverBtn = Array.from(
           doc.querySelectorAll('[class*="cover"] button, [id*="cover"] button, [class*="hero"] button, [class*="splash"] button'),
         ).find((el) => {
-          if (!isElVisibleInFrame(win, el) || el.closest('[data-demo-plan-selector]')) return false;
+          if (!isElVisibleInFrame(win, el) || isOpenedCoverEl(el) || el.closest('[data-demo-plan-selector]')) return false;
           const txt = (el.innerText || el.textContent || el.getAttribute('aria-label') || '').trim();
           return !AUTO_SKIP_BTN_RE.test(txt);
         });
-        if (coverBtn) { coverBtn.click(); return; }
+        if (coverBtn) {
+          coverBtn.click();
+          st.openCooldownUntil = now + 1400;
+          return;
+        }
 
         const charCard = doc.querySelector('.rx-char-card, .ch-char-card, [class*="-char-card"]');
-        if (charCard && isElVisibleInFrame(win, charCard)) { charCard.click(); return; }
+        if (charCard && isElVisibleInFrame(win, charCard)) {
+          charCard.click();
+          st.openCooldownUntil = now + 1400;
+          return;
+        }
 
         const lanternBtn = Array.from(
           doc.querySelectorAll('button, [role="button"], [class*="lamp"], [class*="lantern"]'),
@@ -1705,11 +1798,9 @@
           const txt = (el.innerText || el.textContent || '').trim();
           return /nyalakan|lentera|lampu/i.test(txt);
         });
-        if (lanternBtn) { lanternBtn.click(); return; }
-
-        const roomAutoToggle = doc.querySelector('[data-autoscroll-toggle="true"]');
-        if (roomAutoToggle && isElVisibleInFrame(win, roomAutoToggle)) {
-          if (!roomAutoToggle.classList.contains('is-active')) roomAutoToggle.click();
+        if (lanternBtn) {
+          lanternBtn.click();
+          st.openCooldownUntil = now + 1200;
           return;
         }
 
@@ -1728,23 +1819,60 @@
         }
 
         const scrollEl = findIframeScrollTarget(win, doc);
-        if (scrollEl && now - st.lastScrollAt >= 2300) {
-          st.lastScrollAt = now;
-          const curTop = scrollEl.scrollTop || 0;
-          const maxTop = Math.max(0, scrollEl.scrollHeight - (scrollEl === doc.documentElement || scrollEl === doc.scrollingElement ? win.innerHeight : scrollEl.clientHeight));
-          if (maxTop > 40) {
-            if (curTop >= maxTop - 24) {
+        const curTop = scrollEl ? (scrollEl.scrollTop || 0) : 0;
+        const maxTop = scrollEl
+          ? Math.max(0, scrollEl.scrollHeight - (scrollEl === doc.documentElement || scrollEl === doc.scrollingElement ? win.innerHeight : scrollEl.clientHeight))
+          : 0;
+
+        const nativeAutoBtn = findNativeAutoScrollBtn(win, doc);
+        if (nativeAutoBtn) {
+          const isActive = isNativeAutoScrollActive(nativeAutoBtn);
+          if (isActive) {
+            if (scrollEl && maxTop > 40 && curTop >= maxTop - 24) {
               st.bottomTicks += 1;
-              if (st.bottomTicks >= 2) {
+              if (st.bottomTicks >= 3) {
                 st.bottomTicks = 0;
                 scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
+                st.scrollResetAt = now;
               }
             } else {
               st.bottomTicks = 0;
-              scrollEl.scrollBy({ top: 210, behavior: 'smooth' });
             }
             return;
           }
+
+          if (scrollEl && maxTop > 40 && curTop >= maxTop - 28) {
+            st.bottomTicks += 1;
+            if (st.bottomTicks >= 2) {
+              st.bottomTicks = 0;
+              scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
+              st.scrollResetAt = now;
+            }
+            return;
+          }
+
+          if (now - st.scrollResetAt < 1200) return;
+
+          if (now >= st.nativeToggleCooldownUntil) {
+            nativeAutoBtn.click();
+            st.nativeToggleCooldownUntil = now + 2200;
+          }
+          return;
+        }
+
+        if (scrollEl && maxTop > 40 && now - st.lastScrollAt >= 2300) {
+          st.lastScrollAt = now;
+          if (curTop >= maxTop - 24) {
+            st.bottomTicks += 1;
+            if (st.bottomTicks >= 2) {
+              st.bottomTicks = 0;
+              scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          } else {
+            st.bottomTicks = 0;
+            scrollEl.scrollBy({ top: 190, behavior: 'smooth' });
+          }
+          return;
         }
 
         const navTabs = Array.from(

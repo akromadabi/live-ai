@@ -4262,11 +4262,16 @@
     const currentAudio = new Audio();
     currentAudio.crossOrigin = 'anonymous';
 
-    // 3 Lively Royalty-Free Music Tracks (16th-note 4-bar loops = 64 steps)
+    // 5 Distinct Royalty-Free Music Tracks (16th-note 4-bar loops = 64 steps)
     const BGM_TRACKS = {
       'upbeat-pop': {
         stepMs: 123, // ~122 BPM
+        filterHz: 2600,
         leadWave: 'triangle',
+        leadGain: 0.21,
+        bassWave: 'sawtooth',
+        bassPattern: [0, 6, 8, 14],
+        chordPattern: [0, 4, 10],
         bass: [130.81, 98.0, 110.0, 87.31], // C3, G2, A2, F2
         chords: [
           [261.63, 329.63, 392.0, 493.88], // Cmaj7
@@ -4285,8 +4290,13 @@
         hats:   [1,0,1,1, 1,0,1,0, 1,0,1,1, 1,0,1,0],
       },
       'happy-acoustic': {
-        stepMs: 132, // ~114 BPM
+        stepMs: 136, // ~110 BPM acoustic guitar feel
+        filterHz: 2200,
         leadWave: 'sine',
+        leadGain: 0.24,
+        bassWave: 'triangle',
+        bassPattern: [0, 8],
+        chordPattern: [0, 3, 6, 8, 11, 14],
         bass: [98.0, 146.83, 164.81, 130.81], // G2, D3, E3, C3
         chords: [
           [196.0, 246.94, 293.66, 392.0],  // G
@@ -4300,14 +4310,19 @@
           659.25, 0, 783.99, 987.77, 0, 783.99, 0, 659.25, 493.88, 0, 659.25, 0, 783.99, 0, 659.25, 0,
           523.25, 0, 659.25, 783.99, 0, 659.25, 587.33, 523.25, 587.33, 0, 523.25, 0, 392.0, 0, 0, 0,
         ],
-        kicks:  [1,0,0,1, 0,0,1,0, 1,0,0,1, 0,0,1,0],
-        snares: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
-        hats:   [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+        kicks:  [1,0,0,0, 0,0,1,0, 0,0,0,0, 1,0,0,0],
+        snares: [0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+        hats:   [1,0,1,0, 1,1,1,0, 1,0,1,0, 1,1,1,0],
       },
       'electro-groove': {
-        stepMs: 119, // ~126 BPM
+        stepMs: 117, // ~128 BPM punchy four-on-the-floor EDM
+        filterHz: 4600,
         leadWave: 'sawtooth',
-        bass: [146.83, 98.0, 130.81, 110.0], // D3, G2, C3, A2
+        leadGain: 0.21,
+        bassWave: 'sawtooth',
+        bassPattern: [2, 6, 10, 14],
+        chordPattern: [2, 10],
+        bass: [73.42, 98.0, 65.41, 110.0], // D2, G2, C2, A2
         chords: [
           [293.66, 349.23, 440.0, 523.25], // Dm7
           [196.0, 246.94, 293.66, 349.23], // G7
@@ -4320,13 +4335,18 @@
           523.25, 0, 659.25, 0, 783.99, 659.25, 0, 523.25, 493.88, 0, 523.25, 659.25, 0, 783.99, 0, 659.25,
           880.0, 0, 783.99, 659.25, 0, 523.25, 659.25, 0, 783.99, 0, 659.25, 0, 523.25, 0, 440.0, 0,
         ],
-        kicks:  [1,0,0,0, 1,0,0,0, 1,0,1,0, 1,0,0,0],
-        snares: [0,0,0,0, 1,0,0,1, 0,0,0,0, 1,0,1,0],
-        hats:   [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,1,1,1],
+        kicks:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+        snares: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],
+        hats:   [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,1],
       },
       'cozy-lofi': {
-        stepMs: 175, // ~86 BPM chill garden lo-fi
+        stepMs: 185, // ~81 BPM chill slow Rhodes lo-fi
+        filterHz: 1120,
         leadWave: 'sine',
+        leadGain: 0.24,
+        bassWave: 'sine',
+        bassPattern: [0, 7, 10],
+        chordPattern: [0, 7],
         bass: [130.81, 110.0, 87.31, 98.0], // C3, A2, F2, G2
         chords: [
           [261.63, 329.63, 392.0, 493.88], // Cmaj7
@@ -4342,11 +4362,16 @@
         ],
         kicks:  [1,0,0,0, 0,0,0,1, 0,0,1,0, 0,0,0,0],
         snares: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
-        hats:   [1,0,1,0, 1,0,1,1, 1,0,1,0, 1,0,1,0],
+        hats:   [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
       },
       'party-arcade': {
-        stepMs: 112, // ~134 BPM playful dance party
-        leadWave: 'triangle',
+        stepMs: 108, // ~138 BPM 8-bit chiptune arcade
+        filterHz: 5200,
+        leadWave: 'square',
+        leadGain: 0.16,
+        bassWave: 'square',
+        bassPattern: [0, 2, 4, 6, 8, 10, 12, 14],
+        chordPattern: [0, 8],
         bass: [130.81, 146.83, 164.81, 196.0], // C3, D3, E3, G3
         chords: [
           [261.63, 329.63, 392.0, 523.25], // C
@@ -4461,15 +4486,15 @@
       src.stop(now + 0.05);
     }
 
-    function playBass(freq, dur = 0.22) {
+    function playBass(freq, dur = 0.22, wave = 'sawtooth') {
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const f = audioCtx.createBiquadFilter();
       const g = audioCtx.createGain();
-      osc.type = 'sawtooth';
+      osc.type = wave;
       osc.frequency.setValueAtTime(freq, now);
       f.type = 'lowpass';
-      f.frequency.setValueAtTime(480, now);
+      f.frequency.setValueAtTime(wave === 'square' ? 760 : 520, now);
       g.gain.setValueAtTime(0.001, now);
       g.gain.linearRampToValueAtTime(0.22, now + 0.012);
       g.gain.exponentialRampToValueAtTime(0.001, now + dur);
@@ -4488,7 +4513,7 @@
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(freq, now);
         g.gain.setValueAtTime(0.001, now);
-        g.gain.linearRampToValueAtTime(0.055, now + 0.015);
+        g.gain.linearRampToValueAtTime(0.048, now + 0.015);
         g.gain.exponentialRampToValueAtTime(0.001, now + dur);
         osc.connect(g);
         g.connect(bgmToneFilter);
@@ -4497,7 +4522,7 @@
       }
     }
 
-    function playLead(freq, wave = 'triangle', dur = 0.22) {
+    function playLead(freq, wave = 'triangle', dur = 0.22, peakGain = 0.18) {
       if (!freq) return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
@@ -4506,15 +4531,21 @@
       osc.type = wave;
       osc.frequency.setValueAtTime(freq, now);
       f.type = 'lowpass';
-      f.frequency.setValueAtTime(wave === 'sawtooth' ? 1900 : 2800, now);
+      f.frequency.setValueAtTime(wave === 'sawtooth' || wave === 'square' ? 4200 : 3200, now);
       g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(wave === 'sawtooth' ? 0.09 : 0.13, now + 0.01);
+      g.gain.linearRampToValueAtTime(peakGain, now + 0.01);
       g.gain.exponentialRampToValueAtTime(0.001, now + dur);
       osc.connect(f);
       f.connect(g);
       g.connect(bgmToneFilter);
       osc.start(now);
       osc.stop(now + dur + 0.03);
+    }
+
+    function applyTrackFilterTone() {
+      if (!bgmToneFilter || !audioCtx) return;
+      const track = BGM_TRACKS[bgmTrack] || BGM_TRACKS['upbeat-pop'];
+      bgmToneFilter.frequency.setTargetAtTime(track.filterHz || 2400, audioCtx.currentTime, 0.08);
     }
 
     function scheduleNextBgmStep() {
@@ -4529,21 +4560,20 @@
           if (track.snares[step16]) playSnare();
           if (track.hats[step16]) playHat(step16 % 4 === 2);
 
-          // Bouncy bass on beat & syncopated off-beat
-          if (step16 === 0 || step16 === 6 || step16 === 8 || step16 === 14) {
-            const octaveBoost = step16 === 6 || step16 === 14 ? 2 : 1;
-            playBass(track.bass[bar] * octaveBoost, 0.2);
+          const bassSteps = track.bassPattern || [0, 6, 8, 14];
+          if (bassSteps.includes(step16)) {
+            const octaveBoost = (step16 === 6 || step16 === 14) ? 2 : 1;
+            playBass(track.bass[bar] * octaveBoost, 0.2, track.bassWave || 'sawtooth');
           }
 
-          // Chord stabs / strums
-          if (step16 === 0 || step16 === 4 || step16 === 10) {
+          const chordSteps = track.chordPattern || [0, 4, 10];
+          if (chordSteps.includes(step16)) {
             playChord(track.chords[bar], step16 === 0 ? 0.34 : 0.2);
           }
 
-          // Catchy melody lead
           const leadFreq = track.lead[step64];
           if (leadFreq) {
-            playLead(leadFreq, track.leadWave, 0.22);
+            playLead(leadFreq, track.leadWave, 0.22, track.leadGain || 0.18);
           }
 
           bgmStepIndex = (bgmStepIndex + 1) % 64;
@@ -4553,6 +4583,7 @@
               bgmBarsPlayed = 0;
               const idx = BGM_TRACK_ORDER.indexOf(bgmTrack);
               bgmTrack = BGM_TRACK_ORDER[(idx + 1) % BGM_TRACK_ORDER.length];
+              applyTrackFilterTone();
             }
           }
         }
@@ -4562,7 +4593,19 @@
 
     function startAcousticBgm() {
       if (bgmTimer) return;
+      applyTrackFilterTone();
       scheduleNextBgmStep();
+    }
+
+    function restartAcousticBgmNow() {
+      if (bgmTimer) {
+        clearTimeout(bgmTimer);
+        bgmTimer = null;
+      }
+      if (audioCtx) {
+        applyTrackFilterTone();
+        scheduleNextBgmStep();
+      }
     }
 
     function syncCustomBgmPlayback() {
@@ -4585,16 +4628,19 @@
       bgmEnabled = Boolean(bgm.enabled);
       if (typeof bgm.volume === 'number') bgmBaseVolume = bgm.volume;
       if (typeof bgm.customAudioUrl === 'string') bgmCustomUrl = bgm.customAudioUrl;
+      let trackChanged = false;
       if (typeof bgm.track === 'string' && (BGM_TRACKS[bgm.track] || (bgm.track === 'custom' && bgmCustomUrl))) {
         if (bgmTrack !== bgm.track) {
           bgmTrack = bgm.track;
           bgmStepIndex = 0;
           bgmBarsPlayed = 0;
+          trackChanged = true;
         }
       }
       if (typeof bgm.autoRotate === 'boolean') bgmAutoRotate = bgm.autoRotate;
       syncCustomBgmPlayback();
       updateBgmGain();
+      if (trackChanged) restartAcousticBgmNow();
     }
 
     function ensureAudioContext() {
@@ -5020,13 +5066,26 @@
     }
 
     const AUTO_OPEN_TEXT_RE = /buka\s*(surat\s*|buku\s*)?(undangan|kartu|sekarang|buku|cerita|story|jemputan|uleman)?|open\s*(invitation|card|book)?|lihat\s*(undangan|story)|play\s*invitation|masuk\s*ke\s*dalam|jelajah|mulai\s*tur|tap\s*to\s*view/i;
-    const AUTO_SKIP_BTN_RE = /audio|mute|suara|music|musik|save|simpan|lilin|candle|bahasa|english|indonesia|tutup|close|kembali|back|batal|cancel|play|off|auto-flip/i;
+    const AUTO_SKIP_BTN_RE = /audio|mute|suara|music|musik|save|simpan|lilin|candle|bahasa|english|indonesia|tutup|close|kembali|back|batal|cancel|play|off|auto-flip|auto\s*scroll|gulir|tatal/i;
+    const AUTO_SCROLL_BTN_RE = /auto[\s-]*scroll|gulir\s*otomatis|tatal\s*automatik/i;
+    const AUTO_SCROLL_ACTIVE_RE = /pause|stop|hentikan|matikan|disable|kendelaken|mandeg|eureunkeun|\boff\b/i;
     const autoDemoStates = new WeakMap();
 
     function getAutoDemoState(ifr) {
       let st = autoDemoStates.get(ifr);
       if (!st) {
-        st = { manualHoldUntil: 0, lastScrollAt: 0, bottomTicks: 0, lastTabAt: 0, tabIdx: 0, crossStep: 0, lastUrl: '' };
+        st = {
+          manualHoldUntil: 0,
+          openCooldownUntil: 0,
+          nativeToggleCooldownUntil: 0,
+          scrollResetAt: 0,
+          lastScrollAt: 0,
+          bottomTicks: 0,
+          lastTabAt: 0,
+          tabIdx: 0,
+          crossStep: 0,
+          lastUrl: '',
+        };
         autoDemoStates.set(ifr, st);
       }
       return st;
@@ -5034,10 +5093,59 @@
 
     function isElVisibleInFrame(win, el) {
       if (!el || !win) return false;
-      const rect = el.getBoundingClientRect();
-      if (rect.width < 18 || rect.height < 14) return false;
+      if (el.disabled || el.getAttribute('aria-disabled') === 'true') return false;
       const style = win.getComputedStyle(el);
-      return style.display !== 'none' && style.visibility !== 'hidden' && parseFloat(style.opacity || '1') > 0.08;
+      if (
+        style.display === 'none' ||
+        style.visibility === 'hidden' ||
+        style.pointerEvents === 'none' ||
+        parseFloat(style.opacity || '1') <= 0.08
+      ) {
+        return false;
+      }
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 16 || rect.height < 14) return false;
+      return (
+        rect.bottom > 2 &&
+        rect.top < win.innerHeight - 2 &&
+        rect.right > 2 &&
+        rect.left < win.innerWidth - 2
+      );
+    }
+
+    function isOpenedCoverEl(el) {
+      return Boolean(el.closest('.is-opened, .sp08-is-opened, [class*="-is-opened"], [aria-hidden="true"]'));
+    }
+
+    function findNativeAutoScrollBtn(win, doc) {
+      const priority = Array.from(
+        doc.querySelectorAll('[data-autoscroll-toggle="true"], .ivl-ctrl-btn--autoscroll, [class*="autoscroll" i], [class*="auto-scroll" i]'),
+      ).filter((el) => isElVisibleInFrame(win, el) && !el.closest('[data-demo-plan-selector]'));
+      if (priority.length > 0) return priority[0];
+
+      const btns = Array.from(doc.querySelectorAll('button, [role="button"]')).filter(
+        (el) => isElVisibleInFrame(win, el) && !el.closest('[data-demo-plan-selector]'),
+      );
+      return (
+        btns.find((el) => {
+          const meta = `${el.getAttribute('title') || ''} ${el.getAttribute('aria-label') || ''} ${el.textContent || ''}`;
+          return AUTO_SCROLL_BTN_RE.test(meta);
+        }) || null
+      );
+    }
+
+    function isNativeAutoScrollActive(btn) {
+      if (!btn) return false;
+      if (
+        btn.classList.contains('is-active') ||
+        btn.classList.contains('active') ||
+        btn.getAttribute('aria-pressed') === 'true'
+      ) {
+        return true;
+      }
+      if (btn.querySelector('.fa-pause, [class*="pause"]')) return true;
+      const meta = `${btn.getAttribute('title') || ''} ${btn.getAttribute('aria-label') || ''}`;
+      return AUTO_SCROLL_ACTIVE_RE.test(meta);
     }
 
     function findIframeScrollTarget(win, doc) {
@@ -5064,6 +5172,9 @@
       const st = getAutoDemoState(ifr);
       if (st.lastUrl !== src) {
         st.lastUrl = src;
+        st.openCooldownUntil = 0;
+        st.nativeToggleCooldownUntil = 0;
+        st.scrollResetAt = 0;
         st.bottomTicks = 0;
         st.tabIdx = 0;
         st.crossStep = 0;
@@ -5072,7 +5183,7 @@
       }
 
       const now = Date.now();
-      if (now < st.manualHoldUntil) return;
+      if (now < st.manualHoldUntil || now < st.openCooldownUntil) return;
 
       try {
         const win = ifr.contentWindow;
@@ -5093,8 +5204,9 @@
 
         // 1. Auto-buka Cover / Pintu / Buku / IG Story / Lentera jika belum terbuka
         const directOpen = doc.querySelector('#tombol-buka');
-        if (directOpen && isElVisibleInFrame(win, directOpen)) {
+        if (directOpen && isElVisibleInFrame(win, directOpen) && !isOpenedCoverEl(directOpen)) {
           directOpen.click();
+          st.openCooldownUntil = now + 1400;
           return;
         }
 
@@ -5104,23 +5216,26 @@
           const coverFace = doc.querySelector('.ib-cover-face--front');
           if (claspBtn && isElVisibleInFrame(win, claspBtn)) {
             claspBtn.click();
+            st.openCooldownUntil = now + 1400;
             return;
           }
           if (coverFace && isElVisibleInFrame(win, coverFace)) {
             coverFace.click();
+            st.openCooldownUntil = now + 1400;
             return;
           }
         }
 
         const igTapBtn = doc.querySelector('.igs-tap-btn');
-        if (igTapBtn && isElVisibleInFrame(win, igTapBtn)) {
+        if (igTapBtn && isElVisibleInFrame(win, igTapBtn) && !isOpenedCoverEl(igTapBtn)) {
           igTapBtn.click();
+          st.openCooldownUntil = now + 1200;
           return;
         }
 
         const allBtns = Array.from(
           doc.querySelectorAll('button, a[role="button"], [role="button"], .btn-open, .open-btn, [class*="-primary-btn"]'),
-        ).filter((el) => isElVisibleInFrame(win, el) && !el.closest('[data-demo-plan-selector]'));
+        ).filter((el) => isElVisibleInFrame(win, el) && !isOpenedCoverEl(el) && !el.closest('[data-demo-plan-selector]'));
 
         const openBtn = allBtns.find((el) => {
           const txt = (el.innerText || el.textContent || '').trim();
@@ -5128,18 +5243,20 @@
         });
         if (openBtn) {
           openBtn.click();
+          st.openCooldownUntil = now + 1400;
           return;
         }
 
         const coverBtn = Array.from(
           doc.querySelectorAll('[class*="cover"] button, [id*="cover"] button, [class*="hero"] button, [class*="splash"] button'),
         ).find((el) => {
-          if (!isElVisibleInFrame(win, el) || el.closest('[data-demo-plan-selector]')) return false;
+          if (!isElVisibleInFrame(win, el) || isOpenedCoverEl(el) || el.closest('[data-demo-plan-selector]')) return false;
           const txt = (el.innerText || el.textContent || el.getAttribute('aria-label') || '').trim();
           return !AUTO_SKIP_BTN_RE.test(txt);
         });
         if (coverBtn) {
           coverBtn.click();
+          st.openCooldownUntil = now + 1400;
           return;
         }
 
@@ -5147,6 +5264,7 @@
         const charCard = doc.querySelector('.rx-char-card, .ch-char-card, [class*="-char-card"]');
         if (charCard && isElVisibleInFrame(win, charCard)) {
           charCard.click();
+          st.openCooldownUntil = now + 1400;
           return;
         }
 
@@ -5160,18 +5278,11 @@
         });
         if (lanternBtn) {
           lanternBtn.click();
+          st.openCooldownUntil = now + 1200;
           return;
         }
 
-        // 2. Pastikan animasi / auto-tour / auto-flip / auto-scroll berjalan otomatis
-        const roomAutoToggle = doc.querySelector('[data-autoscroll-toggle="true"]');
-        if (roomAutoToggle && isElVisibleInFrame(win, roomAutoToggle)) {
-          if (!roomAutoToggle.classList.contains('is-active')) {
-            roomAutoToggle.click();
-          }
-          return;
-        }
-
+        // 2. Tema Buku / IG Story: jalankan auto-flip / resume story
         const bookHudPills = Array.from(doc.querySelectorAll('.ib-hud-pill')).filter((el) => isElVisibleInFrame(win, el));
         if (bookHudPills.length > 0) {
           const autoFlipBtn = bookHudPills.find((el) => /auto/i.test(`${el.title || ''} ${el.textContent || ''}`));
@@ -5190,28 +5301,67 @@
           return;
         }
 
-        // 3. Auto-scroll halus untuk tema vertikal (Lux, Adat, Royal, ViteTok, Spotify, Cozy 3D, dll)
+        // 3. Prioritaskan tombol Auto-Scroll / Auto-Tour bawaan tema (60fps mulus tanpa bentrok!)
         const scrollEl = findIframeScrollTarget(win, doc);
-        if (scrollEl && now - st.lastScrollAt >= 2300) {
-          st.lastScrollAt = now;
-          const curTop = scrollEl.scrollTop || 0;
-          const maxTop = Math.max(0, scrollEl.scrollHeight - (scrollEl === doc.documentElement || scrollEl === doc.scrollingElement ? win.innerHeight : scrollEl.clientHeight));
-          if (maxTop > 40) {
-            if (curTop >= maxTop - 24) {
+        const curTop = scrollEl ? (scrollEl.scrollTop || 0) : 0;
+        const maxTop = scrollEl
+          ? Math.max(0, scrollEl.scrollHeight - (scrollEl === doc.documentElement || scrollEl === doc.scrollingElement ? win.innerHeight : scrollEl.clientHeight))
+          : 0;
+
+        const nativeAutoBtn = findNativeAutoScrollBtn(win, doc);
+        if (nativeAutoBtn) {
+          const isActive = isNativeAutoScrollActive(nativeAutoBtn);
+          if (isActive) {
+            // Biarkan auto-scroll bawaan tema berjalan mulus tanpa diinterupsi scrollBy / navTabs
+            if (scrollEl && maxTop > 40 && curTop >= maxTop - 24) {
               st.bottomTicks += 1;
-              if (st.bottomTicks >= 2) {
+              if (st.bottomTicks >= 3) {
                 st.bottomTicks = 0;
                 scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
+                st.scrollResetAt = now;
               }
             } else {
               st.bottomTicks = 0;
-              scrollEl.scrollBy({ top: 210, behavior: 'smooth' });
             }
             return;
           }
+
+          if (scrollEl && maxTop > 40 && curTop >= maxTop - 28) {
+            st.bottomTicks += 1;
+            if (st.bottomTicks >= 2) {
+              st.bottomTicks = 0;
+              scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
+              st.scrollResetAt = now;
+            }
+            return;
+          }
+
+          if (now - st.scrollResetAt < 1200) return;
+
+          if (now >= st.nativeToggleCooldownUntil) {
+            nativeAutoBtn.click();
+            st.nativeToggleCooldownUntil = now + 2200;
+          }
+          return;
         }
 
-        // 4. Fallback untuk tema tab/kamera interaktif tanpa scroll
+        // 4. Fallback scroll halus untuk tema vertikal tanpa tombol auto-scroll bawaan
+        if (scrollEl && maxTop > 40 && now - st.lastScrollAt >= 2300) {
+          st.lastScrollAt = now;
+          if (curTop >= maxTop - 24) {
+            st.bottomTicks += 1;
+            if (st.bottomTicks >= 2) {
+              st.bottomTicks = 0;
+              scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          } else {
+            st.bottomTicks = 0;
+            scrollEl.scrollBy({ top: 190, behavior: 'smooth' });
+          }
+          return;
+        }
+
+        // 5. Fallback untuk tema tab/kamera interaktif tanpa scroll & tanpa tombol auto-tour
         const navTabs = Array.from(
           doc.querySelectorAll('[class*="-camera-tab"], [class*="-dock__btn"], [class*="-nav"] button'),
         ).filter((el) => isElVisibleInFrame(win, el) && !AUTO_SKIP_BTN_RE.test(`${el.innerText || ''} ${el.title || ''}`));
