@@ -292,6 +292,9 @@ const state = {
   game: {
     enabled: true,
     playMode: false,
+    autoCrowdEnabled: true,
+    standbyAutoPilot: false,
+    standbyActivity: '',
     cameraAutoRandom: true,
     cameraPresetId: '',
     level: 1,
@@ -371,6 +374,8 @@ function serializeRuntimeState() {
     game: {
       enabled: Boolean(state.game.enabled),
       playMode: Boolean(state.game.playMode),
+      autoCrowdEnabled: state.game.autoCrowdEnabled !== false,
+      standbyAutoPilot: Boolean(state.game.standbyAutoPilot),
       cameraAutoRandom: Boolean(state.game.cameraAutoRandom),
       cameraPresetId: String(state.game.cameraPresetId || ''),
       worldMood: state.game.worldMood || 'day',
@@ -457,6 +462,8 @@ function loadRuntimeState() {
     if (saved.game && typeof saved.game === 'object') {
       if (typeof saved.game.enabled === 'boolean') state.game.enabled = saved.game.enabled;
       if (typeof saved.game.playMode === 'boolean') state.game.playMode = saved.game.playMode;
+      if (typeof saved.game.autoCrowdEnabled === 'boolean') state.game.autoCrowdEnabled = saved.game.autoCrowdEnabled;
+      if (typeof saved.game.standbyAutoPilot === 'boolean') state.game.standbyAutoPilot = saved.game.standbyAutoPilot;
       if (typeof saved.game.cameraAutoRandom === 'boolean') state.game.cameraAutoRandom = saved.game.cameraAutoRandom;
       if (typeof saved.game.cameraPresetId === 'string') state.game.cameraPresetId = saved.game.cameraPresetId;
       if (typeof saved.game.worldMood === 'string') state.game.worldMood = saved.game.worldMood;
@@ -514,6 +521,9 @@ function getGamePublicState() {
   return {
     enabled: g.enabled,
     playMode: Boolean(g.playMode),
+    autoCrowdEnabled: g.autoCrowdEnabled !== false,
+    standbyAutoPilot: Boolean(g.standbyAutoPilot),
+    standbyActivity: String(g.standbyActivity || ''),
     cameraAutoRandom: Boolean(g.cameraAutoRandom),
     cameraPresetId: String(g.cameraPresetId || ''),
     level: g.level,
@@ -862,12 +872,19 @@ function registerActiveViewer(viewerName, avatarUrl, kind = 'comment', source = 
       avatarUrl,
       joinedAt: now,
       lastSeenAt: now,
+      stayUntil: source === 'virtual' ? now + (45000 + Math.floor(Math.random() * 35000)) : 0,
       source,
     });
   } else {
     existingActive.lastSeenAt = now;
     if (avatarUrl) existingActive.avatarUrl = avatarUrl;
-    if (source === 'tiktok') existingActive.source = 'tiktok';
+    if (source === 'tiktok') {
+      existingActive.source = 'tiktok';
+      existingActive.stayUntil = 0;
+    } else if (source === 'sim' && existingActive.source === 'virtual') {
+      existingActive.source = 'sim';
+      existingActive.stayUntil = 0;
+    }
   }
 
   let stats = state.viewerStats.get(key);
@@ -1691,6 +1708,7 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
       : `@${cleanName} (panggil "${viewerInfo.spokenName}") masuk ke gerai melalui pintu.`,
   });
 
+  const isVirtual = source === 'virtual';
   const tiktokViewerCount = Number(tiktokBridge.getStatus().viewerCount || 0);
   const activeSpeakId = waitingSpeak?.speakId || '';
   const isIdleOrBattleSpeak = Boolean(waitingSpeak && /^(idle|battle)-/.test(activeSpeakId));
@@ -1700,16 +1718,17 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
     tiktokViewerCount <= 8 &&
     state.queue.length === 0 &&
     !state.isProcessing &&
-    (source === 'sim' || Date.now() - state.lastCommentAt >= 5000);
+    (source === 'sim' || isVirtual || Date.now() - state.lastCommentAt >= 5000);
 
   const canGreetAudio =
     isQuietRoom &&
     !state.humanHost.enabled &&
     !isBusyReplyOrGreet &&
+    (!isVirtual || (!waitingSpeak && Math.random() < 0.35 && Date.now() - state.lastTikTokGreetAt >= 24000)) &&
     (source !== 'tiktok' || Date.now() - state.lastTikTokGreetAt >= TIKTOK_JOIN_GREET_COOLDOWN_MS);
 
   if (canGreetAudio) {
-    if (source === 'tiktok') state.lastTikTokGreetAt = Date.now();
+    if (source === 'tiktok' || isVirtual) state.lastTikTokGreetAt = Date.now();
     if (waitingPromoVideo) {
       stopActivePromoVideo();
     }
@@ -1722,8 +1741,8 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
       !/^(kak|tamu|penonton|\d+)$/i.test(viewerInfo.spokenName) &&
       /[a-zA-Z]{2,}/.test(viewerInfo.spokenName);
 
-    // Dalam mode Hemat Token, sapaan masuk selalu pakai klip audio AI gratis (0 token TTS) kecuali PERSONAL_GREET_TTS=true
-    const allowPersonalGreetTts = !state.defaultVoice.tokenSaverMode || PERSONAL_GREET_TTS;
+    // Dalam mode Hemat Token atau tamu virtual, sapaan masuk selalu pakai klip audio AI gratis (0 token TTS)
+    const allowPersonalGreetTts = !isVirtual && (!state.defaultVoice.tokenSaverMode || PERSONAL_GREET_TTS);
 
     const canPersonalNameTts =
       allowPersonalGreetTts &&
@@ -1994,6 +2013,7 @@ const tiktokBridge = new TikTokLiveBridge({
 setInterval(() => {
   const now = Date.now();
   for (const [, entry] of state.activeViewers.entries()) {
+    if (entry.source === 'virtual') continue;
     const timeoutMs = entry.source === 'tiktok' ? TIKTOK_VIEWER_TIMEOUT_MS : SIM_VIEWER_TIMEOUT_MS;
     if (now - entry.lastSeenAt > timeoutMs) {
       removeActiveViewer(entry.viewerName);
@@ -2003,6 +2023,180 @@ setInterval(() => {
     }
   }
 }, 10000);
+
+// Auto-Crowd: jika penonton < 5, masukkan & gilir tamu virtual secara bergantian (Rp 0 token TTS)
+const VIRTUAL_CROWD_POOL = [
+  'Rina', 'Dimas', 'Nadia', 'Fajar', 'Salsa', 'Bagas', 'Putri', 'Rizky',
+  'Ayu', 'Kevin', 'Laras', 'Ilham', 'Tania', 'Bayu', 'Citra', 'Aldi',
+  'Vina', 'Yoga', 'Mei', 'Rama', 'Tiara', 'Hendra', 'Sinta', 'Farhan',
+  'Novi', 'Dika', 'Wulan', 'Arif', 'Maya', 'Fikri',
+];
+const VIRTUAL_CROWD_ACTIONS = [
+  { action: 'dance', label: '!joget' },
+  { action: 'jump', label: '!lompat' },
+  { action: 'spin', label: '!putar' },
+  { action: 'heart', label: '!hati' },
+  { action: 'wave', label: '!dadah' },
+  { action: 'cheer', label: '!hore' },
+];
+let lastVirtualJoinAt = 0;
+let lastVirtualActionAt = 0;
+let lastVirtualNameIdx = -1;
+
+function runAutoCrowdTick() {
+  if (!hasActiveStageClients()) return;
+  const now = Date.now();
+  const entries = Array.from(state.activeViewers.values());
+  const virtualEntries = entries.filter((e) => e.source === 'virtual');
+  const realEntries = entries.filter((e) => e.source !== 'virtual');
+  const tiktokViewerCount = Number(tiktokBridge.getStatus().viewerCount || 0);
+
+  if (!state.game.autoCrowdEnabled) {
+    for (const v of virtualEntries) {
+      removeActiveViewer(v.viewerName);
+    }
+    return;
+  }
+
+  // Jika penonton asli sudah >= 5, hentikan tamu virtual & keluarkan bertahap memberi ruang
+  if (realEntries.length >= 5 || tiktokViewerCount >= 5) {
+    if (virtualEntries.length > 0) {
+      removeActiveViewer(virtualEntries[0].viewerName);
+    }
+    return;
+  }
+
+  // Keluarkan tamu virtual yang masa mampirnya habis atau jika total melebihi 4
+  const expired = virtualEntries
+    .filter((v) => v.stayUntil > 0 && now >= v.stayUntil)
+    .sort((a, b) => a.joinedAt - b.joinedAt);
+  if (expired.length > 0) {
+    removeActiveViewer(expired[0].viewerName);
+    addLog({ level: 'info', text: `@${expired[0].viewerName} selesai mampir & keluar dari gerai.` });
+    return;
+  }
+  if (state.activeViewers.size >= 5 && virtualEntries.length > 0) {
+    virtualEntries.sort((a, b) => a.joinedAt - b.joinedAt);
+    removeActiveViewer(virtualEntries[0].viewerName);
+    return;
+  }
+
+  // Masukkan 1 tamu virtual bergantian bila penonton aktif < 4 (aman di bawah batas 5)
+  if (state.activeViewers.size < 4 && now - lastVirtualJoinAt >= 11000) {
+    lastVirtualJoinAt = now;
+    const activeKeys = new Set(Array.from(state.activeViewers.keys()));
+    let pickedName = '';
+    for (let step = 0; step < VIRTUAL_CROWD_POOL.length; step++) {
+      const idx = (lastVirtualNameIdx + 1 + Math.floor(Math.random() * 5) + step) % VIRTUAL_CROWD_POOL.length;
+      const candidate = VIRTUAL_CROWD_POOL[idx];
+      if (!activeKeys.has(candidate.toLowerCase())) {
+        lastVirtualNameIdx = idx;
+        pickedName = candidate;
+        break;
+      }
+    }
+    if (pickedName) {
+      handleViewerJoin({ viewerName: pickedName, source: 'virtual' }).catch(() => {});
+      return;
+    }
+  }
+
+  // Sesekali gerakkan avatar tamu virtual (joget / lompat / hati) biar panggung terasa hidup
+  const emoteCooldown = state.game.playMode ? 7500 : 14000;
+  if (virtualEntries.length > 0 && !state.isProcessing && now - lastVirtualActionAt >= emoteCooldown) {
+    lastVirtualActionAt = now;
+    const actor = virtualEntries[Math.floor(Math.random() * virtualEntries.length)];
+    const act = VIRTUAL_CROWD_ACTIONS[Math.floor(Math.random() * VIRTUAL_CROWD_ACTIONS.length)];
+    broadcast({
+      type: 'game_avatar_action',
+      viewerName: actor.viewerName,
+      avatarUrl: actor.avatarUrl,
+      action: act.action,
+      label: act.label,
+    });
+  }
+}
+setInterval(runAutoCrowdTick, 6500);
+
+// Mode Standby Auto-Pilot: acak aktivitas saat live ditinggal (War Katalog <-> Mode Asyik <-> Pamer Katalog)
+let lastStandbySwitchAt = 0;
+let standbyNextDelayMs = 42000;
+const STANDBY_ACTIVITIES = ['war', 'play', 'catalog'];
+
+async function executeStandbyActivity(forcedActivity = '') {
+  const g = state.game;
+  if (!g.enabled || !g.standbyAutoPilot || state.humanHost.enabled) return null;
+  const pool = STANDBY_ACTIVITIES.filter((m) => m !== g.standbyActivity);
+  const chosen = forcedActivity || pool[Math.floor(Math.random() * pool.length)] || 'catalog';
+
+  g.standbyActivity = chosen;
+  lastStandbySwitchAt = Date.now();
+  standbyNextDelayMs = 38000 + Math.floor(Math.random() * 18000);
+  if (waitingPromoVideo) stopActivePromoVideo();
+
+  if (chosen === 'war') {
+    g.playMode = false;
+    const battle = startThemeBattle();
+    addLog({
+      level: 'demo',
+      text: `[Standby Acak] War Katalog: [1] ${battle?.leftLabel || 'Tema 1'} vs [2] ${battle?.rightLabel || 'Tema 2'}`,
+    });
+    if (g.cameraAutoRandom) broadcast({ type: 'game_camera_angle', random: true });
+    return chosen;
+  }
+
+  if (chosen === 'play') {
+    g.battle.active = false;
+    g.playMode = true;
+    state.activeChoices = null;
+    broadcast({ type: 'game_state', game: getGamePublicState() });
+    if (g.cameraAutoRandom) broadcast({ type: 'game_camera_angle', random: true });
+    broadcast({ type: 'game_party', triggeredBy: 'Standby' });
+    addLog({ level: 'demo', text: '[Standby Acak] Mode Asyik — fokus arena taman 3D & joget bersama!' });
+
+    const activeList = Array.from(state.activeViewers.values()).slice(0, 3);
+    activeList.forEach((v, idx) => {
+      setTimeout(() => {
+        const act = VIRTUAL_CROWD_ACTIONS[Math.floor(Math.random() * VIRTUAL_CROWD_ACTIONS.length)];
+        broadcast({
+          type: 'game_avatar_action',
+          viewerName: v.viewerName,
+          avatarUrl: v.avatarUrl,
+          action: act.action,
+          label: act.label,
+        });
+      }, 600 + idx * 700);
+    });
+
+    if (state.defaultVoice.idleEnabled && !waitingSpeak) {
+      const playIds = ['idle-game-commands-1', 'idle-game-levelup-1', 'idle-tap-like-2']
+        .filter((id) => defaultVoices.getClipById(id)?.audioUrl);
+      const cid = playIds.length > 0 ? playIds[Math.floor(Math.random() * playIds.length)] : null;
+      triggerIdleClip({ clipId: cid, manual: false });
+    }
+    return chosen;
+  }
+
+  // chosen === 'catalog'
+  g.battle.active = false;
+  g.playMode = false;
+  broadcast({ type: 'game_state', game: getGamePublicState() });
+  if (g.cameraAutoRandom) broadcast({ type: 'game_camera_angle', random: true });
+  addLog({ level: 'demo', text: '[Standby Acak] Mode Pamer Katalog — sepil tema & fitur undangan.' });
+  await triggerAutoSpillDemo();
+  return chosen;
+}
+
+setInterval(() => {
+  const g = state.game;
+  if (!g.enabled || !g.standbyAutoPilot || state.humanHost.enabled) return;
+  if (!hasActiveStageClients()) return;
+  if (state.isProcessing || state.queue.length > 0 || waitingPromoVideo) return;
+  if (Date.now() - state.lastCommentAt < 25000) return;
+  if (Date.now() - lastStandbySwitchAt < standbyNextDelayMs) return;
+
+  executeStandbyActivity().catch(() => {});
+}, 5000);
 
 app.post('/api/simulate-join', async (req, res) => {
   const result = await handleViewerJoin({
@@ -2714,8 +2908,38 @@ app.post('/api/game/config', (req, res) => {
   const b = req.body || {};
   const g = state.game;
   if (typeof b.enabled === 'boolean') g.enabled = b.enabled;
+  if (typeof b.autoCrowdEnabled === 'boolean') {
+    g.autoCrowdEnabled = b.autoCrowdEnabled;
+    if (!g.autoCrowdEnabled) {
+      for (const entry of Array.from(state.activeViewers.values())) {
+        if (entry.source === 'virtual') removeActiveViewer(entry.viewerName);
+      }
+      addLog({ level: 'info', text: 'Tamu Virtual (<5 penonton) dimatikan.' });
+    } else {
+      lastVirtualJoinAt = 0;
+      setTimeout(runAutoCrowdTick, 600);
+      addLog({ level: 'info', text: 'Tamu Virtual otomatis (<5 penonton) diaktifkan.' });
+    }
+  }
+  if (typeof b.standbyAutoPilot === 'boolean') {
+    g.standbyAutoPilot = b.standbyAutoPilot;
+    if (g.standbyAutoPilot) {
+      g.enabled = true;
+      lastStandbySwitchAt = 0;
+      addLog({ level: 'demo', text: 'Mode Standby Acak aktif — otomatis rotasi War Katalog, Mode Asyik & Pamer Katalog!' });
+      setTimeout(() => {
+        if (state.game.standbyAutoPilot && !state.isProcessing && state.queue.length === 0) {
+          executeStandbyActivity().catch(() => {});
+        }
+      }, 900);
+    } else {
+      g.standbyActivity = '';
+      addLog({ level: 'info', text: 'Mode Standby Acak dimatikan.' });
+    }
+  }
   if (typeof b.playMode === 'boolean') {
     g.playMode = b.playMode;
+    lastStandbySwitchAt = Date.now();
     if (g.playMode) {
       g.enabled = true;
       state.activeChoices = null;
@@ -2789,6 +3013,7 @@ app.post('/api/game/action', (req, res) => {
     return res.json({ ok: true, game: getGamePublicState() });
   }
   if (action === 'start_battle') {
+    lastStandbySwitchAt = Date.now();
     const battle = startThemeBattle(req.body?.leftThemeId || '', req.body?.rightThemeId || '');
     scheduleSaveRuntimeState();
     return res.json({ ok: true, battle, game: getGamePublicState() });
@@ -2819,6 +3044,7 @@ app.post('/api/game/action', (req, res) => {
     return res.json({ ok: true, winnerThemeId, game: getGamePublicState() });
   }
   if (action === 'stop_battle') {
+    lastStandbySwitchAt = Date.now();
     g.battle.active = false;
     broadcast({ type: 'game_state', game: getGamePublicState() });
     scheduleSaveRuntimeState();

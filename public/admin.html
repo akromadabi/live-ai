@@ -2251,6 +2251,8 @@
           </h2>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span class="status-pill ok" id="game-status-pill"><span class="status-dot"></span><span id="game-status-text">LVL 1 • 0/100 XP</span></span>
+            <button type="button" class="btn-action" id="game-standby-quick-btn" title="Otomatis acak War Katalog, Mode Asyik & Pamer Katalog saat live standby/ditinggal (Rp 0 token)">Standby Acak: Off</button>
+            <button type="button" class="btn-action join" id="game-autocrowd-quick-btn" title="Jika penonton < 5, masukkan & gilir tamu virtual secara bergantian">Tamu Virtual (&lt;5): On</button>
             <button type="button" class="btn-action" id="open-scene-settings-btn">Suasana &amp; Suara</button>
           </div>
         </div>
@@ -2559,6 +2561,8 @@
             <div class="card-head" style="margin-bottom:10px;">
               <h2 class="card-title">Suasana 3D, Kamera &amp; Mode Game</h2>
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn-action" id="game-standby-btn" title="Acak otomatis War Katalog, Mode Asyik, dan Pamer Katalog saat standby">Standby Acak: Nonaktif</button>
+                <button type="button" class="btn-action join" id="game-autocrowd-btn" title="Masukkan tamu virtual bergantian otomatis saat penonton kurang dari 5">Tamu Virtual (&lt;5): Aktif</button>
                 <button type="button" class="btn-action" id="game-playmode-btn">Mode Asyik (Tanpa Katalog): Nonaktif</button>
                 <button type="button" class="btn-action join" id="game-toggle-btn">Mode Game: Aktif</button>
               </div>
@@ -4438,6 +4442,10 @@
     renderCameraAnglesGrid();
     const gameStatusPill = document.getElementById('game-status-pill');
     const gameStatusText = document.getElementById('game-status-text');
+    const gameStandbyQuickBtn = document.getElementById('game-standby-quick-btn');
+    const gameAutocrowdQuickBtn = document.getElementById('game-autocrowd-quick-btn');
+    const gameStandbyBtn = document.getElementById('game-standby-btn');
+    const gameAutocrowdBtn = document.getElementById('game-autocrowd-btn');
     const gamePlayModeBtn = document.getElementById('game-playmode-btn');
     const gameToggleBtn = document.getElementById('game-toggle-btn');
     const gameCameraAutoBtn = document.getElementById('game-camera-auto-btn');
@@ -4623,6 +4631,28 @@
         gamePlayModeBtn.classList.toggle('join', playOn);
       }
 
+      const standbyOn = Boolean(active && gameState.standbyAutoPilot);
+      const actMap = { war: 'War', play: 'Asyik', catalog: 'Katalog' };
+      const actSuffix = standbyOn && gameState.standbyActivity ? ` (${actMap[gameState.standbyActivity] || gameState.standbyActivity})` : '';
+      if (gameStandbyQuickBtn) {
+        gameStandbyQuickBtn.textContent = standbyOn ? `Standby Acak: On${actSuffix}` : 'Standby Acak: Off';
+        gameStandbyQuickBtn.classList.toggle('join', standbyOn);
+      }
+      if (gameStandbyBtn) {
+        gameStandbyBtn.textContent = standbyOn ? `Standby Acak: Aktif${actSuffix}` : 'Standby Acak: Nonaktif';
+        gameStandbyBtn.classList.toggle('join', standbyOn);
+      }
+
+      const crowdOn = gameState.autoCrowdEnabled !== false;
+      if (gameAutocrowdQuickBtn) {
+        gameAutocrowdQuickBtn.textContent = crowdOn ? 'Tamu Virtual (<5): On' : 'Tamu Virtual (<5): Off';
+        gameAutocrowdQuickBtn.classList.toggle('join', crowdOn);
+      }
+      if (gameAutocrowdBtn) {
+        gameAutocrowdBtn.textContent = crowdOn ? 'Tamu Virtual (<5): Aktif' : 'Tamu Virtual (<5): Nonaktif';
+        gameAutocrowdBtn.classList.toggle('join', crowdOn);
+      }
+
       const camAuto = gameState.cameraAutoRandom !== false;
       gameCameraAutoBtn.textContent = `Kamera 3D: ${camAuto ? 'Auto Random' : 'Diam'}`;
       gameCameraAutoBtn.classList.toggle('join', camAuto);
@@ -4659,6 +4689,31 @@
         battleStateBadgeEl.classList.toggle('is-live', battleOn);
       }
     }
+
+    async function toggleStandbyAutoPilot(btn) {
+      const next = !Boolean(gameState.enabled && gameState.standbyAutoPilot);
+      const data = await apiPost('/api/game/config', { standbyAutoPilot: next }, {
+        btn,
+        successText: next
+          ? 'Standby Acak aktif — bergantian War Katalog, Mode Asyik & Pamer Katalog!'
+          : 'Standby Acak dimatikan',
+      });
+      if (data?.game) syncGameUi(data.game);
+    }
+    async function toggleAutoCrowd(btn) {
+      const next = gameState.autoCrowdEnabled === false;
+      const data = await apiPost('/api/game/config', { autoCrowdEnabled: next }, {
+        btn,
+        successText: next
+          ? 'Tamu Virtual (<5 penonton) diaktifkan!'
+          : 'Tamu Virtual otomatis dimatikan',
+      });
+      if (data?.game) syncGameUi(data.game);
+    }
+    gameStandbyQuickBtn?.addEventListener('click', () => toggleStandbyAutoPilot(gameStandbyQuickBtn));
+    gameStandbyBtn?.addEventListener('click', () => toggleStandbyAutoPilot(gameStandbyBtn));
+    gameAutocrowdQuickBtn?.addEventListener('click', () => toggleAutoCrowd(gameAutocrowdQuickBtn));
+    gameAutocrowdBtn?.addEventListener('click', () => toggleAutoCrowd(gameAutocrowdBtn));
 
     if (gamePlayModeBtn) {
       gamePlayModeBtn.addEventListener('click', async () => {
