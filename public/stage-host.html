@@ -1592,6 +1592,55 @@
               return inst;
             };
           }
+          const origScrollIntoView = win.Element?.prototype?.scrollIntoView;
+          if (typeof origScrollIntoView === 'function') {
+            win.Element.prototype.scrollIntoView = function (arg) {
+              try {
+                const opts = typeof arg === 'object' && arg ? arg : { block: arg === false ? 'end' : 'start' };
+                const behavior = opts.behavior === 'smooth' ? 'smooth' : 'auto';
+                const elRect = this.getBoundingClientRect();
+                let parent = this.parentElement;
+                let scrolledLocal = false;
+                while (parent && parent !== doc.body && parent !== doc.documentElement) {
+                  const st = win.getComputedStyle(parent);
+                  const canX = (st.overflowX === 'auto' || st.overflowX === 'scroll') && parent.scrollWidth > parent.clientWidth + 2;
+                  const canY = (st.overflowY === 'auto' || st.overflowY === 'scroll') && parent.scrollHeight > parent.clientHeight + 2;
+                  if (canX) {
+                    const pRect = parent.getBoundingClientRect();
+                    const dx = elRect.left - pRect.left - (parent.clientWidth - elRect.width) / 2;
+                    parent.scrollBy({ left: dx, behavior });
+                    scrolledLocal = true;
+                  }
+                  if (canY && opts.block !== 'nearest') {
+                    const pRect = parent.getBoundingClientRect();
+                    const dy = opts.block === 'center'
+                      ? elRect.top - pRect.top - (parent.clientHeight - elRect.height) / 2
+                      : elRect.top - pRect.top;
+                    parent.scrollBy({ top: dy, behavior });
+                    scrolledLocal = true;
+                  }
+                  if (scrolledLocal) break;
+                  parent = parent.parentElement;
+                }
+                if (!scrolledLocal && opts.block !== 'nearest') {
+                  const rootEl = doc.scrollingElement || doc.documentElement;
+                  if (rootEl && rootEl.scrollHeight > win.innerHeight + 2) {
+                    const targetTop = Math.max(
+                      0,
+                      (win.scrollY || rootEl.scrollTop || 0) + elRect.top - (opts.block === 'center' ? win.innerHeight / 3 : 0),
+                    );
+                    win.scrollTo({ top: targetTop, behavior });
+                  }
+                }
+              } catch {}
+            };
+          }
+          const origFocus = win.HTMLElement?.prototype?.focus;
+          if (typeof origFocus === 'function') {
+            win.HTMLElement.prototype.focus = function (options) {
+              return origFocus.call(this, { ...(options && typeof options === 'object' ? options : {}), preventScroll: true });
+            };
+          }
         }
         doc.querySelectorAll('audio, video, iframe').forEach(muteElement);
       } catch {
