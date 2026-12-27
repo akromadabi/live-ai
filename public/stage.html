@@ -5041,9 +5041,11 @@
           if (!doc.getElementById('live-ai-autoscroll-fix') && (doc.head || doc.documentElement)) {
             const stFix = doc.createElement('style');
             stFix.id = 'live-ai-autoscroll-fix';
-            stFix.textContent = 'html, body { scroll-behavior: auto !important; }';
+            stFix.textContent = 'html, body { scroll-behavior: auto !important; } #js-error-visualizer { display: none !important; visibility: hidden !important; pointer-events: none !important; }';
             (doc.head || doc.documentElement).appendChild(stFix);
           }
+          const errVis = doc.getElementById('js-error-visualizer');
+          if (errVis) errVis.style.setProperty('display', 'none', 'important');
           const origScrollBy = win.scrollBy?.bind(win);
           if (typeof origScrollBy === 'function') {
             win.scrollBy = function (a, b) {
