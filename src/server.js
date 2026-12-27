@@ -556,7 +556,7 @@ function addGameProgress({ viewerName = '', avatarUrl = '', xpGain = 0, likesGai
   if (!g.enabled) return false;
   if (likesGain > 0) g.totalLikes += likesGain;
 
-  if (viewerName && scoreGain > 0) {
+  if (viewerName && scoreGain > 0 && source !== 'virtual') {
     const key = viewerName.toLowerCase();
     const prev = g.supporters.get(key) || {
       viewerName,
@@ -1271,7 +1271,8 @@ async function processQueue() {
       return;
     }
 
-    const fastLocalMatch = state.defaultVoice.tokenSaverMode
+    const isVirtualComment = job.source === 'virtual';
+    const fastLocalMatch = (state.defaultVoice.tokenSaverMode || isVirtualComment)
       ? ai.tryLocalFastReply({
           viewerName: job.viewerName,
           spokenName: viewerInfo.spokenName,
@@ -1287,6 +1288,7 @@ async function processQueue() {
 
     // Jika live sedang diam saat AI mulai generate jawaban & suara, putar suara AI bridge singkat (hanya jika tidak langsung selesai lokal)
     if (
+      !isVirtualComment &&
       !fastLocalMatch &&
       state.defaultVoice.bridgeEnabled &&
       !waitingSpeak &&
@@ -1319,17 +1321,31 @@ async function processQueue() {
       }, 450);
     }
 
-    const aiResult = fastLocalMatch || await ai.generateHostReply({
-      viewerName: job.viewerName,
-      spokenName: viewerInfo.spokenName,
-      isReturningVisitor: viewerInfo.isReturningVisitor,
-      visitCount: viewerInfo.visitCount,
-      mentionCount: viewerInfo.mentionCount,
-      comment: job.comment,
-      currentThemeId: state.currentTheme?.id || '',
-      activeChoices: state.activeChoices,
-      recentHistory: state.recentHistory,
-    });
+    let aiResult = fastLocalMatch;
+    if (!aiResult && isVirtualComment) {
+      const prefClip = job.preferredClipId ? defaultVoices.getClipById(job.preferredClipId) : null;
+      const fallbackClip = prefClip || defaultVoices.pickNextClip('faq') || defaultVoices.getClipById('idle-product-overview-1');
+      aiResult = {
+        mode: 'virtual-qa-hemat',
+        replyText: fallbackClip?.text || `Halo Kak ${viewerInfo.spokenName}, yuk cek seratus lebih tema undangan digital mulai 40 ribuan di profil kami ya!`,
+        actions: localActions,
+        zeroTokenClipId: fallbackClip?.id || '',
+      };
+      ai.recordLocalSavedCall();
+    }
+    if (!aiResult) {
+      aiResult = await ai.generateHostReply({
+        viewerName: job.viewerName,
+        spokenName: viewerInfo.spokenName,
+        isReturningVisitor: viewerInfo.isReturningVisitor,
+        visitCount: viewerInfo.visitCount,
+        mentionCount: viewerInfo.mentionCount,
+        comment: job.comment,
+        currentThemeId: state.currentTheme?.id || '',
+        activeChoices: state.activeChoices,
+        recentHistory: state.recentHistory,
+      });
+    }
 
     // Apply demo switch / theme choices / control actions / info cards
     let demoBlockedByCooldown = false;
@@ -1414,45 +1430,49 @@ async function processQueue() {
       });
     }
 
-    // Generate TTS speech (hemat token: pakai klip WAV default jika ada kecocokan kategori/FAQ bersih, atau cache disk WAV)
+    // Generate TTS speech (hemat token: pakai klip WAV default jika ada kecocokan kategori/FAQ bersih atau komentar virtual, atau cache disk WAV)
     let tts = { audioUrl: null, fallback: 'none' };
-    if (state.defaultVoice.useGeminiTts && ai.isConfigured()) {
-      const zeroClip =
-        state.defaultVoice.tokenSaverMode &&
-        !viewerInfo.isReturningVisitor &&
-        aiResult.zeroTokenClipId
-          ? defaultVoices.getClipById(aiResult.zeroTokenClipId)
-          : null;
+    const candidateClipId = isVirtualComment
+      ? (job.preferredClipId || aiResult.zeroTokenClipId || defaultVoices.getClipForThemeCategory(state.currentTheme?.category)?.id || 'idle-product-overview-1')
+      : ((!viewerInfo.isReturningVisitor && aiResult.zeroTokenClipId) ? aiResult.zeroTokenClipId : '');
+    const zeroClip =
+      (isVirtualComment || state.defaultVoice.tokenSaverMode) && candidateClipId
+        ? defaultVoices.getClipById(candidateClipId)
+        : null;
 
-      if (zeroClip?.audioUrl) {
-        tts = { audioUrl: zeroClip.audioUrl, mimeType: 'audio/wav', model: 'default-clip-cache' };
+    if (zeroClip?.audioUrl && (isVirtualComment || state.defaultVoice.useGeminiTts)) {
+      tts = { audioUrl: zeroClip.audioUrl, mimeType: 'audio/wav', model: 'default-clip-cache' };
+      if (isVirtualComment) {
+        aiResult.replyText = zeroClip.text || aiResult.replyText;
+        aiResult.mode = 'virtual-qa-hemat';
+      } else {
         aiResult.replyText = zeroClip.text || aiResult.replyText;
         aiResult.mode = 'default-hemat-token';
-      } else {
-        try {
-          tts = await ai.synthesizeSpeech(aiResult.replyText);
-          if (state.defaultVoice.ttsQuotaExceeded || (tts.model && tts.model !== state.defaultVoice.ttsActiveModel)) {
-            state.defaultVoice.ttsQuotaExceeded = false;
-            state.defaultVoice.ttsQuotaMessage = '';
-            if (tts.model) state.defaultVoice.ttsActiveModel = tts.model;
-            broadcast({ type: 'default_voice_config', defaultVoice: state.defaultVoice });
-          }
-        } catch (ttsErr) {
-          const isQuota = Boolean(ttsErr?.isQuota || /\b429\b|rate limit|quota/i.test(String(ttsErr?.message || '')));
-          if (isQuota) {
-            state.defaultVoice.ttsQuotaExceeded = true;
-            state.defaultVoice.ttsQuotaMessage = ttsErr.message;
-            broadcast({ type: 'default_voice_config', defaultVoice: state.defaultVoice });
-            addLog({
-              level: 'warn',
-              text: `Kuota TTS Gemini habis (limit harian Tier 1 tercapai). ${state.defaultVoice.allowBrowserTts ? 'Memakai Suara Browser sementara.' : 'Klik tombol merah "TTS: Limit Habis" di atas untuk aktifkan Suara Browser sementara.'}`,
-            });
-          } else {
-            addLog({ level: 'warn', text: `TTS Gemini gagal (${ttsErr.message}).` });
-          }
+      }
+    } else if (!isVirtualComment && state.defaultVoice.useGeminiTts && ai.isConfigured()) {
+      try {
+        tts = await ai.synthesizeSpeech(aiResult.replyText);
+        if (state.defaultVoice.ttsQuotaExceeded || (tts.model && tts.model !== state.defaultVoice.ttsActiveModel)) {
+          state.defaultVoice.ttsQuotaExceeded = false;
+          state.defaultVoice.ttsQuotaMessage = '';
+          if (tts.model) state.defaultVoice.ttsActiveModel = tts.model;
+          broadcast({ type: 'default_voice_config', defaultVoice: state.defaultVoice });
+        }
+      } catch (ttsErr) {
+        const isQuota = Boolean(ttsErr?.isQuota || /\b429\b|rate limit|quota/i.test(String(ttsErr?.message || '')));
+        if (isQuota) {
+          state.defaultVoice.ttsQuotaExceeded = true;
+          state.defaultVoice.ttsQuotaMessage = ttsErr.message;
+          broadcast({ type: 'default_voice_config', defaultVoice: state.defaultVoice });
+          addLog({
+            level: 'warn',
+            text: `Kuota TTS Gemini habis (limit harian Tier 1 tercapai). ${state.defaultVoice.allowBrowserTts ? 'Memakai Suara Browser sementara.' : 'Klik tombol merah "TTS: Limit Habis" di atas untuk aktifkan Suara Browser sementara.'}`,
+          });
+        } else {
+          addLog({ level: 'warn', text: `TTS Gemini gagal (${ttsErr.message}).` });
         }
       }
-    } else if (!state.defaultVoice.useGeminiTts && !state.defaultVoice.allowBrowserTts) {
+    } else if (!isVirtualComment && !state.defaultVoice.useGeminiTts && !state.defaultVoice.allowBrowserTts) {
       addLog({
         level: 'warn',
         text: 'Suara TTS komentar nonaktif (USE_GEMINI_TTS=false). Aktifkan tombol "Suara TTS" di atas atau ubah USE_GEMINI_TTS=true di .env.',
@@ -1819,7 +1839,7 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
   };
 }
 
-function handleViewerComment({ viewerName, avatarUrl, comment, forceSwitch = false, source = 'sim' }) {
+function handleViewerComment({ viewerName, avatarUrl, comment, forceSwitch = false, source = 'sim', preferredClipId = '' }) {
   const cleanName = String(viewerName || 'Penonton').trim().slice(0, 40);
   const resolvedAvatar = pickAvatarForName(cleanName, avatarUrl ? String(avatarUrl).trim() : '');
   const cleanComment = String(comment || '').trim().slice(0, 300);
@@ -1837,7 +1857,7 @@ function handleViewerComment({ viewerName, avatarUrl, comment, forceSwitch = fal
     return { status: 200, ok: true, deduped: true, queued: state.queue.length };
   }
   state.recentIncomingComments.set(dedupeKey, now);
-  if (!gameCmd) {
+  if (!gameCmd && source !== 'virtual') {
     state.lastCommentAt = now;
   }
   if (state.recentIncomingComments.size > 100) {
@@ -1900,7 +1920,7 @@ function handleViewerComment({ viewerName, avatarUrl, comment, forceSwitch = fal
     return { status: 429, error: `Antrean komentar penuh (maksimal ${maxQueue}).` };
   }
 
-  state.queue.push({ viewerName: cleanName, avatarUrl: resolvedAvatar, comment: cleanComment, forceSwitch, source });
+  state.queue.push({ viewerName: cleanName, avatarUrl: resolvedAvatar, comment: cleanComment, forceSwitch, source, preferredClipId });
   broadcast({ type: 'queue_update', queueLength: state.queue.length });
   processQueue();
   return { status: 200, ok: true, queued: state.queue.length };
@@ -2024,12 +2044,46 @@ setInterval(() => {
   }
 }, 10000);
 
-// Auto-Crowd: jika penonton < 5, masukkan & gilir tamu virtual secara bergantian (Rp 0 token TTS)
+// Auto-Crowd: 30 username TikTok realistis yang masuk bergantian & aktif bertanya (Rp 0 token LLM/TTS)
 const VIRTUAL_CROWD_POOL = [
-  'Rina', 'Dimas', 'Nadia', 'Fajar', 'Salsa', 'Bagas', 'Putri', 'Rizky',
-  'Ayu', 'Kevin', 'Laras', 'Ilham', 'Tania', 'Bayu', 'Citra', 'Aldi',
-  'Vina', 'Yoga', 'Mei', 'Rama', 'Tiara', 'Hendra', 'Sinta', 'Farhan',
-  'Novi', 'Dika', 'Wulan', 'Arif', 'Maya', 'Fikri',
+  'nadia.putri21', 'dimas_pratama99', 'salsabila.id_', 'fajar.wijaya07', 'putri_ayuningtyas',
+  'rizky.saputra88', 'raras_craft', 'bagas.aditya98', 'tania_novita23', 'ilham.hidayat_',
+  'citra.lestari04', 'aldi_maulana95', 'vina.oktaviani_', 'yoga.setiawan12', 'tiara_kusuma9',
+  'hendra.kurnia_', 'sinta.maharani27', 'farhan_ramadhan8', 'wulan.sari11', 'dika_permana02',
+  'ayu.puspita_', 'kevin.alamsyah19', 'larasati_dw', 'bayu.santoso05', 'mei_linawati8',
+  'rama.pradipta_', 'novi_anggraini14', 'arif.budiman96', 'maya_kartika03', 'fikri.hakim24',
+];
+const VIRTUAL_QUESTION_POOL = [
+  { text: 'Kak harga paket undangannya mulai berapa ya?', clipId: 'faq-harga-paket' },
+  { text: 'Cara ordernya gimana kak?', clipId: 'faq-cara-order' },
+  { text: 'Bisa coba gratis dulu nggak sebelum bayar?', clipId: 'faq-coba-gratis' },
+  { text: 'Bayarnya lewat QRIS atau transfer bank bisa kak?', clipId: 'faq-pembayaran' },
+  { text: 'Kalau tanggal acara mundur masih bisa diedit lagi?', clipId: 'faq-revisi-edit' },
+  { text: 'Ada mode tanpa foto buat konsep syari nggak kak?', clipId: 'faq-privasi-syari' },
+  { text: 'Selain nikah bisa buat acara ultah atau aqiqah?', clipId: 'faq-acara-lain' },
+  { text: 'Bisa import tamu Excel sama ada amplop digitalnya?', clipId: 'faq-tamu-amplop' },
+  { text: 'Katalog temanya total ada berapa banyak kak?', clipId: 'faq-katalog-tema' },
+  { text: 'Ini jualan undangan digital ya kak? Mulai berapa?', clipId: 'casual-jualan' },
+  { text: 'Bisa pakai lagu favorit sendiri nggak kak?', clipId: 'idle-product-music-guest-1' },
+  { text: 'Ada fitur QR Check-in buat di gedung nggak?', clipId: 'idle-rsvp-checkin-1' },
+  { text: 'Tamu undangan harus download aplikasi dulu kak?', clipId: 'idle-product-overview-1' },
+  { text: 'Bisa pakai custom link nama sendiri nggak?', clipId: 'idle-custom-link-1' },
+  { text: 'Spil tema adat Jawa dong kak!', clipId: 'spill-traditional' },
+  { text: 'Ada tema Diorama 3D kayak Roblox nggak kak?', clipId: 'spill-diorama-3d' },
+  { text: 'Mau lihat tema Interactive Room Bali atau Jogja kak', clipId: 'spill-interactive-room' },
+  { text: 'Spil tema Wedflix Netflix atau Spotify dong!', clipId: 'spill-social-platform' },
+  { text: 'Ada tema model IG Story nggak kak?', clipId: 'spill-ig-story' },
+  { text: 'Lihat tema mewah Royal Classic atau buku dong', clipId: 'spill-royal-classic' },
+  { text: 'Spil tema minimalis Lux Series yang 40rb kak', clipId: 'spill-lux-series' },
+  { text: 'Ada tema sinematik Story Canvas kayak Makkah?', clipId: 'spill-story-canvas' },
+  { text: 'Spil tema Vintage kaset Vinyl dong kak!', clipId: 'spill-vintage-retro' },
+  { text: 'Ada tema Wayang atau Adat Sunda nggak?', clipId: 'spill-traditional' },
+  { text: 'Spil tema bagian galeri foto & RSVP dong kak', clipId: 'idle-product-features-2' },
+  { text: 'Ada tema Islami Mihrab tanpa foto nggak kak?', clipId: 'spill-ig-story' },
+  { text: 'Spil tema game atau bola kak buat cowok', clipId: 'spill-game-sport' },
+  { text: 'Ada tema sketsa tangan Sketch Journey nggak?', clipId: 'spill-sketch-journey' },
+  { text: 'Lihat tema Pocket Pop retro gemas dong kak', clipId: 'spill-pocket-pop' },
+  { text: 'Spil tema Playful yang ceria warna-warni kak', clipId: 'spill-playful' },
 ];
 const VIRTUAL_CROWD_ACTIONS = [
   { action: 'dance', label: '!joget' },
@@ -2041,7 +2095,22 @@ const VIRTUAL_CROWD_ACTIONS = [
 ];
 let lastVirtualJoinAt = 0;
 let lastVirtualActionAt = 0;
+let lastVirtualQuestionAt = 0;
 let lastVirtualNameIdx = -1;
+const recentVirtualQuestionIndices = [];
+
+function pickNextVirtualQuestion() {
+  const recentSet = new Set(recentVirtualQuestionIndices.slice(-12));
+  const candidates = [];
+  for (let i = 0; i < VIRTUAL_QUESTION_POOL.length; i++) {
+    if (!recentSet.has(i)) candidates.push(i);
+  }
+  const pool = candidates.length > 0 ? candidates : VIRTUAL_QUESTION_POOL.map((_, i) => i);
+  const chosenIdx = pool[Math.floor(Math.random() * pool.length)] ?? 0;
+  recentVirtualQuestionIndices.push(chosenIdx);
+  if (recentVirtualQuestionIndices.length > 16) recentVirtualQuestionIndices.shift();
+  return VIRTUAL_QUESTION_POOL[chosenIdx];
+}
 
 function runAutoCrowdTick() {
   if (!hasActiveStageClients()) return;
@@ -2082,7 +2151,7 @@ function runAutoCrowdTick() {
   }
 
   // Masukkan 1 tamu virtual bergantian bila penonton aktif < 4 (aman di bawah batas 5)
-  if (state.activeViewers.size < 4 && now - lastVirtualJoinAt >= 11000) {
+  if (state.activeViewers.size < 4 && now - lastVirtualJoinAt >= 10000) {
     lastVirtualJoinAt = now;
     const activeKeys = new Set(Array.from(state.activeViewers.keys()));
     let pickedName = '';
@@ -2099,6 +2168,53 @@ function runAutoCrowdTick() {
       handleViewerJoin({ viewerName: pickedName, source: 'virtual' }).catch(() => {});
       return;
     }
+  }
+
+  // Tamu virtual aktif bertanya / vote / main di panggung secara bergantian (0 token Gemini)
+  const questionCooldownMs = 26000;
+  if (
+    virtualEntries.length > 0 &&
+    !state.humanHost.enabled &&
+    !state.isProcessing &&
+    state.queue.length === 0 &&
+    !waitingSpeak &&
+    !waitingPromoVideo &&
+    now - state.lastCommentAt >= 16000 &&
+    now - lastVirtualQuestionAt >= questionCooldownMs
+  ) {
+    lastVirtualQuestionAt = now;
+    const asker = virtualEntries[Math.floor(Math.random() * virtualEntries.length)];
+    if (state.game.enabled && state.game.battle?.active) {
+      const voteCmd = Math.random() < 0.5 ? '1' : '2';
+      handleViewerComment({
+        viewerName: asker.viewerName,
+        avatarUrl: asker.avatarUrl,
+        comment: voteCmd,
+        source: 'virtual',
+      });
+      return;
+    }
+    if (state.game.enabled && state.game.playMode) {
+      const playCmds = ['!joget', '!lompat', '!putar', '!hati', '!hore'];
+      const chosenCmd = playCmds[Math.floor(Math.random() * playCmds.length)];
+      handleViewerComment({
+        viewerName: asker.viewerName,
+        avatarUrl: asker.avatarUrl,
+        comment: chosenCmd,
+        source: 'virtual',
+      });
+      return;
+    }
+    const qItem = pickNextVirtualQuestion();
+    handleViewerComment({
+      viewerName: asker.viewerName,
+      avatarUrl: asker.avatarUrl,
+      comment: qItem.text,
+      preferredClipId: qItem.clipId,
+      forceSwitch: true,
+      source: 'virtual',
+    });
+    return;
   }
 
   // Sesekali gerakkan avatar tamu virtual (joget / lompat / hati) biar panggung terasa hidup
