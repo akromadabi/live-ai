@@ -70,7 +70,7 @@ export function matchCasualConversation(normalizedText, callName, { dayPeriod = 
   const asksMoodOrCheer = hasAny([
     'semangat kak', 'semangat ya', 'rame banget', 'sepi ya', 'cek sound', 'halo kak', 'hai kak',
     'permisi', 'misi kak', 'hadir', 'absen', 'selamat pagi', 'selamat siang', 'selamat sore', 'selamat malam',
-  ]) || /^(halo|hai|tes|test|p|pagi|siang|sore|malam|oke|siap|gas|lanjut)(\s+kak)?$/.test(normalizedText);
+  ]) || /^(halo|hai|tes|test|p|pagi|siang|sore|malam|oke|siap|gas|lanjut|min|admin)(\s+kak)?$/.test(normalizedText);
 
   let leadPart = '';
   let suggestedCardId = null;

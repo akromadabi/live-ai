@@ -884,6 +884,7 @@ async function processQueue() {
       comment: job.comment,
       currentThemeId: state.currentTheme?.id || '',
       activeChoices: state.activeChoices,
+      recentHistory: state.recentHistory,
     });
     const commentEntry = {
       id: `cmt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,

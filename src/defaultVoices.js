@@ -593,8 +593,13 @@ const THEME_OR_COMPLEX_WORDS = [
   'aplikasi', 'download', 'install', 'iphone', 'android', 'watermark',
   'foto', 'galeri', 'video', 'warna', 'request', 'bahasa', 'inggris',
   'tunda', 'ditunda', 'undur', 'diundur', 'reschedule', 'ubah', 'diubah',
-  'hapus', 'sembunyi', 'cetak', 'kertas',
+  'hapus', 'sembunyi', 'sembunyikan', 'cetak', 'kertas',
   'domain', 'mahal', 'promo', 'diskon', 'lebih murah', 'tema lain', 'yang lain',
+  'peta', 'maps', 'lokasi', 'arah', 'countdown', 'kalender', 'potongan', 'fee',
+  'uang', 'sesi', 'vip', 'kepada', 'layar sapa', 'scan', 'ucapan', 'partikel',
+  'animasi', 'masa aktif', 'mulai aktif', 'bulan depan', '79', '149', '100', '200',
+  'selain nikah', 'ulang tahun', 'aqiqah', 'khitan', 'wisuda', 'lamaran',
+  'grand opening', 'cafe', 'bisnis', 'anak', 'berikutnya', 'lagi',
 ];
 
 const FAQ_CLIP_BY_CARD_ID = {

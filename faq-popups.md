@@ -105,23 +105,23 @@
 - judul: Atur Mandiri dari HP
 - badge: FITUR LENGKAP
 - ikon: phone
-- kata_kunci: fitur dashboard, fitur apa saja, fitur, auto scroll, autoscroll, scroll otomatis, dashboard, setting, musik custom, lagu sendiri, backsound, musik, lagu, mp3, partikel, bahasa, dress code, live streaming
-- jawaban: Semua bisa diatur sendiri dari HP kak, mulai tombol Auto Scroll, upload atau potong lagu MP3 sendiri, efek partikel, sampai ganti bahasa Indo atau Inggris.
+- kata_kunci: fitur dashboard, fitur apa saja, fitur, auto scroll, autoscroll, scroll otomatis, dashboard, setting, musik custom, lagu sendiri, backsound, musik, lagu, mp3, partikel, animasi, bahasa, dress code, live streaming, peta, google maps, lokasi, countdown, hitung mundur, kalender, hapus ucapan, dihapus, moderasi, komentar tamu, ucapan tamu
+- jawaban: Semua bisa diatur sendiri dari HP kak, mulai Google Maps, hitung mundur, upload atau potong lagu MP3 sendiri, efek partikel, moderasi ucapan, sampai ganti bahasa Indo atau Inggris.
 - poin:
-  - Auto Scroll, Menu Navigasi & atur urutan section
-  - Pilih koleksi musik atau upload & potong MP3 sendiri
-  - Efek partikel, Ganti Bahasa ID/EN & Live Streaming
+  - Google Maps + Petunjuk Arah, Countdown & Ganti Bahasa ID/EN
+  - Upload/crop MP3 sendiri, Auto Scroll & efek partikel animasi
+  - Live Streaming, Dress Code & moderasi buku ucapan tamu
 
 ## tamu-wa-amplop
 - judul: Daftar Tamu, Pesan & Amplop
 - badge: HARI-H PRAKTIS
 - ikon: users
-- kata_kunci: kirim undangan, sebar undangan, daftar tamu, batas tamu, maksimal tamu, jumlah tamu, unlimited, import excel, excel, csv, whatsapp, wa, amplop digital, amplop, rekening, ewallet, kado fisik, qr check-in, checkin, qr, layar sapa, rsvp, buku ucapan
-- jawaban: Bisa import tamu dari Excel, kirim undangan otomatis pakai nama tamu beserta status dibukanya, plus sudah ada Amplop Digital, RSVP, dan QR Check-in di paket Platinum kak.
+- kata_kunci: kirim undangan, sebar undangan, daftar tamu, batas tamu, maksimal tamu, jumlah tamu, unlimited, import excel, excel, csv, whatsapp, wa, amplop digital, amplop, rekening, dompet digital, potongan, fee, uang masuk, kado fisik, qr check-in, checkin, scan, qr, layar sapa, rsvp, buku ucapan, kepada yth, nama tamu, sesi hadir, jam hadir, vip
+- jawaban: Amplop digital 0% potongan masuk 100% langsung ke rekening atau dompet digital pribadi kak, plus ada Link Cepat nama tamu, import Excel, sesi hadir, RSVP, dan QR Check-in Layar Sapa.
 - poin:
-  - Import tamu Excel/CSV & Link Cepat nama tamu tanpa login
-  - Kirim pesan otomatis + pantau status dibaca tamu
-  - Amplop Digital, Kado Fisik, RSVP & QR Check-in Layar Sapa
+  - Amplop Digital 0% potongan langsung ke rekening pribadi
+  - Import Excel, Link Cepat nama tamu & atur Sesi Jam Hadir
+  - Status dibaca tamu, RSVP & QR Check-in Layar Sapa gedung
 
 ## privasi-syari
 - judul: Mode Syar'i & Privasi Aman
@@ -138,8 +138,8 @@
 - judul: Masa Aktif & Custom Link
 - badge: CUSTOM DOMAIN
 - ikon: clock
-- kata_kunci: masa aktif, berapa lama aktif, aktif berapa lama, tahan berapa lama, durasi, expired, kadaluarsa, perpanjang, custom link, link unik, domain sendiri, custom domain, link undangan, linknya
-- jawaban: Masa aktifnya mulai 60 hari di Silver, 90 hari di Gold, sampai 180 hari di Platinum, dan bisa pakai custom link nama mempelai atau domain sendiri kak.
+- kata_kunci: masa aktif, berapa lama aktif, aktif berapa lama, tahan berapa lama, mulai aktif, kapan aktif, bulan depan, beli sekarang, durasi, expired, kadaluarsa, perpanjang, custom link, link unik, domain sendiri, custom domain, link undangan, linknya
+- jawaban: Masa aktifnya 60 hari (Silver), 90 hari (Gold), hingga 180 hari (Platinum) dihitung setelah paket diaktifkan kak, dan bisa pakai custom link nama sendiri atau domain pribadi.
 - poin:
   - Aktif 60 hari (Silver), 90 hari (Gold), 180 hari (Platinum)
   - Bisa pilih custom link nama mempelai atau Custom Domain

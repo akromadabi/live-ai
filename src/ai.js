@@ -26,10 +26,10 @@ const PLATFORM_FEATURES_KNOWLEDGE = [
   ``,
   `Fitur Utama & Pengaturan Dashboard User Siapp.in:`,
   `- Tampilan & Navigasi: Tombol Auto Scroll otomatis, Menu Navigasi section, atur urutan/sembunyikan section, Mode Tanpa Foto (inisial elegan untuk konsep syar'i), Efek Partikel (sakura/salju/daun), Animasi tema, Ganti Bahasa (ID/EN).`,
-  `- Data & Media: Profil Mempelai + sosmed, Multi-Acara (Akad, Resepsi, Ngunduh Mantu) + Countdown & WIB/WITA/WIT, Galeri Foto (crop & fokus HP, slideshow cover), Album Video & background video, Musik Latar (koleksi / upload & crop MP3 sendiri / bisa dimatikan untuk konsep syar'i), Kisah Cinta, Dress Code, Turut Mengundang & kutipan ayat/agama.`,
-  `- Tamu, Privasi & Hari-H: Import Tamu Excel/CSV/teks, Kirim pesan undangan otomatis ke tamu ({nama}/{link}/{pin}) + status dibaca, Link Cepat (?to=Nama) tanpa login, Sesi Jam Hadir & batasi acara per tamu, Kunci PIN (global/unik per tamu), Mode Privat Anti-Forward (maks 3 perangkat) & anti-index Google, RSVP & Buku Ucapan, QR Code Check-in + QR Scanner + Layar Sapa.`,
-  `- Hadiah & Jenis Acara: Amplop Digital (Bank/Dompet Digital), Kado Fisik, Live Streaming, Kartu Ucapan Digital, Undangan AR 3D & Diorama 3D. Bisa untuk Nikah, Ultah, Aqiqah, Khitan, Wisuda, Anniversary, hingga Grand Opening Bisnis.`,
-  `- Paket Resmi: Silver (Rp 40rb, 60 hari, 100 tamu, tanpa foto, amplop & RSVP), Gold (Rp 100rb, 90 hari, 250 tamu, foto mempelai, 10 galeri & video, tema Royal/Social), Platinum (Rp 200rb, 180 hari, 500 tamu, 20 galeri, QR Check-in, tema Diorama 3D & Interactive Room), serta Free Trial (Coba Gratis).`,
+  `- Data & Media: Profil Mempelai + sosmed, Multi-Acara (Akad, Resepsi, Ngunduh Mantu) + Countdown + tambah Kalender & WIB/WITA/WIT, peta Google Maps + Petunjuk Arah otomatis, Galeri Foto (crop & fokus HP, slideshow cover), Album Video & background video, Musik Latar (koleksi / upload & crop MP3 sendiri / bisa dimatikan untuk konsep syar'i), Kisah Cinta, Dress Code, Turut Mengundang & kutipan ayat/agama.`,
+  `- Tamu, Privasi & Hari-H: Import Tamu Excel/CSV/teks, Kirim pesan undangan otomatis ke tamu ({nama}/{link}/{pin}) + status dibaca, Link Cepat (?to=Nama) muncul "Kepada Yth" tanpa tamu login, Sesi Jam Hadir & batasi acara per tamu (VIP/keluarga), Kunci PIN (global/unik per tamu), Mode Privat Anti-Forward (maks 3 perangkat) & anti-index Google, RSVP, moderasi/hapus ucapan tamu, serta QR Code Check-in + QR Scanner + Layar Sapa.`,
+  `- Hadiah, Amplop 0% Potongan & Acara: Amplop Digital langsung 100% masuk ke rekening bank/dompet digital mempelai pribadi (0% potongan admin & tanpa perantara), Kado Fisik, Live Streaming, Kartu Ucapan Digital, Undangan AR 3D & Diorama 3D. Bisa untuk Nikah, Ultah, Aqiqah, Khitan, Wisuda, Anniversary, hingga Grand Opening Bisnis.`,
+  `- Paket Resmi & Promo: Silver (Rp 40rb, 60 hari, 100 tamu, tanpa foto), Gold (promo Rp 79rb dari normal 100rb, 90 hari, 250 tamu, galeri & tema Royal/Social), Platinum (promo Rp 149rb dari normal 200rb, 180 hari, 500 tamu, 20 galeri, QR Check-in, Diorama 3D & Interactive Room), serta Free Trial. Masa aktif baru mulai dihitung setelah aktivasi/bayar (bisa daftar gratis sekarang buat nyicil isi data).`,
 ].join('\n');
 
 const THEME_FAMILIES = {
@@ -343,6 +343,7 @@ export class LiveHostAI {
         catalog,
         currentThemeId,
         activeChoices,
+        recentHistory,
         faqCards,
       });
       return {
@@ -481,6 +482,7 @@ export class LiveHostAI {
         catalog,
         currentThemeId,
         activeChoices,
+        recentHistory,
         faqCards,
       });
       return {
@@ -650,6 +652,7 @@ export class LiveHostAI {
     comment = '',
     currentThemeId = '',
     activeChoices = null,
+    recentHistory = [],
   } = {}) {
     const catalog = this.getCatalog();
     const faqCards = this.faqMdPath ? loadFaqCards(this.faqMdPath) : [];
@@ -663,6 +666,7 @@ export class LiveHostAI {
       catalog,
       currentThemeId,
       activeChoices,
+      recentHistory,
       faqCards,
     });
     return Array.isArray(result?.actions) ? result.actions : [];
@@ -681,6 +685,7 @@ export class LiveHostAI {
     catalog,
     currentThemeId,
     activeChoices = null,
+    recentHistory = [],
     faqCards = [],
   }) {
     const callName = spokenName || formatSpokenViewerName(viewerName, mentionCount);
@@ -748,13 +753,13 @@ export class LiveHostAI {
     if (hasAny(['mempelai', 'pengantin', 'pasangan']) && !hasAny(['nama mempelai', 'custom link'])) {
       requestedSection = 'couple';
       sectionLabel = 'Mempelai';
-    } else if (hasAny(['acara', 'akad', 'resepsi', 'jadwal']) && !hasAny(['selain nikah', 'acara apa', 'acara lain', 'ditunda', 'tunda', 'reschedule', 'diubah', 'ganti tanggal', 'beda hari', 'ngunduh mantu'])) {
+    } else if (hasAny(['acara', 'akad', 'resepsi', 'jadwal']) && !hasAny(['selain nikah', 'acara apa', 'acara lain', 'ditunda', 'tunda', 'reschedule', 'diubah', 'ganti tanggal', 'beda hari', 'ngunduh mantu', 'bulan depan', 'masih lama', 'minggu depan', 'tahun depan', 'kapan mulai', 'mulai aktif', 'lamaran', 'ulang tahun', 'aqiqah', 'khitan', 'wisuda', 'grand opening', 'cafe', 'bisnis'])) {
       requestedSection = 'event';
       sectionLabel = 'Detail Acara';
     } else if (hasAny(['galeri', 'gallery']) || (hasWord('foto') && !hasAny(['tanpa foto', 'no foto', 'tidak pakai foto', 'maksimal foto', 'berapa foto', 'jumlah foto', 'batas foto', 'ganti foto', 'edit foto', 'hapus foto', 'muat foto']))) {
       requestedSection = 'gallery';
       sectionLabel = 'Galeri Foto';
-    } else if (hasAny(['rsvp', 'ucapan']) || hasWord('bagian tamu')) {
+    } else if ((hasAny(['rsvp', 'ucapan']) && !hasAny(['hapus', 'dihapus', 'moderasi', 'filter', 'jelek', 'kasar'])) || hasWord('bagian tamu')) {
       requestedSection = 'rsvp';
       sectionLabel = 'Ucapan & RSVP';
     } else if (hasAny(['amplop', 'hadiah', 'kado', 'rekening']) && hasAny(['lihat', 'bagian', 'tampil', 'sepil', 'buka'])) {
@@ -765,17 +770,30 @@ export class LiveHostAI {
       sectionLabel = 'Kisah Cinta';
     }
 
-    // 2. Deteksi pertanyaan khusus keluarga tema & tindak lanjut (follow-up)
+    // 2. Deteksi pertanyaan khusus keluarga tema, follow-up percakapan, & konteks histori
+    const lastTurn = Array.isArray(recentHistory) && recentHistory.length > 0
+      ? recentHistory[recentHistory.length - 1]
+      : null;
+    const sameViewerLastTurn = Array.isArray(recentHistory)
+      ? [...recentHistory].reverse().find((h) => String(h.viewerName || '').toLowerCase() === String(viewerName || '').toLowerCase()) || lastTurn
+      : null;
     const asksFamily = hasAny(['keluarga', 'kategori', 'jenis tema', 'tipe tema', 'masuk mana']);
-    const asksCurrentThemeRef = hasAny(['ini', 'yang tampil', 'sekarang', 'aktif', 'tema ini']);
+    const asksCurrentThemeRef = hasAny(['ini', 'yang tampil', 'sekarang', 'aktif', 'tema ini', 'yang barusan', 'yang tadi']);
+    const isShortFollowUpPrice =
+      Boolean(sameViewerLastTurn) && (
+        /^(harganya|berapa|harganya berapa|berapa harganya|berapa ya|kalau itu|yg itu|yang itu)\??$/.test(q) ||
+        (q.split(/\s+/).length <= 4 && hasAny(['yang itu', 'kalau itu', 'yang tadi']) && hasAny(['harga', 'berapa', 'biaya', 'tarif']))
+      );
     const asksCurrentThemeFamily = asksFamily && asksCurrentThemeRef;
     const asksCurrentThemePrice =
-      asksCurrentThemeRef &&
+      (asksCurrentThemeRef || isShortFollowUpPrice) &&
       hasAny(['harga', 'berapa', 'biaya', 'tarif', 'paket', 'murah']) &&
       !hasAny(['paket apa', 'bedanya paket', 'semua paket', 'silver', 'gold', 'platinum']);
     const asksBestSeller = hasAny([
-      'rekomendasi', 'best seller', 'paling laris', 'favorit', 'paling rame', 'saran tema', 'bagusnya apa', 'paling bagus',
+      'rekomendasi', 'best seller', 'paling laris', 'favorit', 'paling rame', 'saran tema', 'bagusnya apa', 'paling bagus', 'yang rame',
     ]);
+    const asksNextTheme =
+      /^(berikutnya|lanjut|sepil lagi|tema berikutnya|ganti lagi|yang lain dong)(\s+kak)?$/.test(q);
 
     // 3. Cek apakah user memilih / menanyakan opsi dari daftar pilihan yang SEDANG TAMPIL di layar HP
     let matchedSingle = null;
@@ -957,7 +975,7 @@ export class LiveHostAI {
           familyExplain: `Keluarga Royal Classic punya ${famInfo.summary} kak ${viewerName}. Di layar ada ${formatChoiceNames(list)}, mau cek nomor berapa?`,
           themes: list,
         };
-      } else if (hasAny(['lux', 'minimalis', 'simpel', 'polos'])) {
+      } else if (hasAny(['lux', 'minimalis', 'simpel', 'polos']) && !hasAny(['lamaran', 'wisuda', 'ulang tahun', 'aqiqah', 'khitan', 'grand opening', 'cafe', 'bisnis'])) {
         const famInfo = THEME_FAMILIES['Lux Series'];
         const list = pickAll([], (t) => t.category === 'Lux Series');
         matchedGroup = {
@@ -1075,6 +1093,44 @@ export class LiveHostAI {
           familyExplain: `Kalau mau yang paling hemat 40 ribuan ada seri Silver ini kak ${viewerName}: ${formatChoiceNames(budgetList)}. Mau lihat nomor berapa?`,
           themes: budgetList,
         };
+      } else if (hasAny(['ulang tahun', 'anak', 'kids', 'kartun ceria']) && hasAny(['tema', 'sepil', 'buat', 'lihat', 'cocok'])) {
+        const bdayList = pickAll(['candy-land', 'astronaut', 'fairytale', 'spiderman', 'excavator-crew', 'tamapop-egg', 'pocket-pop']);
+        matchedGroup = {
+          title: 'Tema Ulang Tahun & Anak',
+          familySummary: 'Desain ceria dan penuh karakter seru untuk ulang tahun anak hingga remaja.',
+          familyExplain: `Untuk ulang tahun atau tema ceria ada ${formatChoiceNames(bdayList)} kak ${viewerName}. Mau dibukain nomor berapa nih?`,
+          themes: bdayList,
+        };
+      } else if (hasAny(['grand opening', 'cafe', 'kopi', 'bisnis', 'toko']) && hasAny(['tema', 'sepil', 'buat', 'lihat', 'cocok'])) {
+        const bizList = pickAll(['kopi-kita', 'cafe-red', 'tiktok', 'instagram', 'chatgpt', 'vogue']);
+        matchedGroup = {
+          title: 'Tema Grand Opening & Bisnis',
+          familySummary: 'Nuansa kafe cozy 3D hingga tampilan sosmed modern untuk grand opening atau event usaha.',
+          familyExplain: `Buat grand opening cafe atau acara bisnis cocok pakai ${formatChoiceNames(bizList)} kak ${viewerName}. Mau sepil nomor berapa?`,
+          themes: bizList,
+        };
+      } else if (hasAny(['aqiqah', 'khitan']) && hasAny(['tema', 'sepil', 'buat', 'lihat', 'cocok'])) {
+        const aqList = pickAll(['serambi-masjid', 'story-mihrab', 'candy-land', 'ivory-lux', 'moroccan', 'tamapop-egg']);
+        matchedGroup = {
+          title: 'Tema Aqiqah & Khitanan',
+          familySummary: 'Pilihan nuansa Islami hangat hingga playful ceria untuk buah hati.',
+          familyExplain: `Untuk acara aqiqah atau khitan ada ${formatChoiceNames(aqList)} kak ${viewerName}. Mau lihat nomor berapa?`,
+          themes: aqList,
+        };
+      } else if (hasAny(['lamaran', 'wisuda']) && hasAny(['tema', 'sepil', 'buat', 'lihat', 'cocok'])) {
+        const lmList = hasWord('wisuda')
+          ? pickAll(['vogue', 'story-vogue', 'toko-buku', 'cozy-roblox', 'ivory-lux'])
+          : pickAll(['ivory-lux', 'sage-lux', 'pearl-grey-lux', 'buttercream-lux', 'spesial-08', 'story-botanical']);
+        matchedGroup = {
+          title: hasWord('wisuda') ? 'Tema Wisuda & Kelulusan' : 'Tema Lamaran & Engagement',
+          familySummary: hasWord('wisuda') ? 'Konsep editorial modern dan 3D unik untuk momen kelulusan.' : 'Gaya bersih, lembut, dan elegan untuk momen lamaran atau tunangan.',
+          familyExplain: `Ini rekomendasi tema yang pas kak ${viewerName}: ${formatChoiceNames(lmList)}. Mau dibukain nomor berapa nih?`,
+          themes: lmList,
+        };
+      } else if (asksNextTheme) {
+        const others = catalog.filter((t) => t.id !== currentThemeId);
+        const pickOne = others.length > 0 ? others[Math.floor(Math.random() * others.length)] : currentTheme;
+        matchedSingle = pickOne;
       } else if (hasAny(['tema lain', 'ganti tema', 'lihat yang lain', 'beda lagi']) && !hasAny(['cara ganti', 'bisa ganti'])) {
         const freshPool = catalog.filter((t) => t.id !== currentThemeId).sort(() => Math.random() - 0.5).slice(0, 6);
         matchedGroup = {
@@ -1127,8 +1183,12 @@ export class LiveHostAI {
           'request', 'warna', 'tunda', 'ditunda', 'reschedule', 'gaptek', 'ribet',
           'susah', 'bingung', 'mahal', 'promo', 'diskon', 'hemat', 'cetak', 'kertas',
           'inggris', 'english', 'bilingual', 'streaming', 'video', 'prewed', 'proses',
-          'jadinya', 'ilang', 'sembunyi', 'hapus', 'lebih', 'tamunya', 'buka', 'lewat',
+          'jadinya', 'ilang', 'sembunyi', 'sembunyikan', 'hapus', 'lebih', 'tamunya', 'buka', 'lewat',
           'kapan', 'ngerjain', 'tanggal', 'lokasi', 'ngunduh', 'mantu', 'beda',
+          'peta', 'maps', 'arah', 'countdown', 'hitung', 'mundur', 'kalender', 'pengingat',
+          'potongan', 'uang', 'masuk', 'rekening', 'pribadi', 'perantara', 'sesi', 'hadir',
+          'kepada', 'layar', 'sapa', 'scan', 'ucapan', 'moderasi', 'partikel', 'animasi',
+          'mulai', 'bulan', 'depan', 'nyicil', 'promonya', 'berikutnya', 'lanjut', 'sepil',
         ]);
         const words = q.split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !stopWords.has(w));
         const allowFallbackCatalogSearch = !sensitive.isOffPlatformBait || hasAny(['tema', 'sepil', 'lihat', 'demo']);
@@ -1354,6 +1414,49 @@ export class LiveHostAI {
       handledCardIds.add('fitur-dashboard');
     }
 
+    if (hasAny(['potongan', 'fee', 'biaya admin', 'uang masuk', 'langsung ke rekening', 'rekening pribadi', 'perantara']) && hasAny(['amplop', 'uang', 'kado', 'rekening', 'dompet', 'fee', 'potongan'])) {
+      parts.push(`Tenang kak ${viewerName}, fitur Amplop Digital 0% potongan admin! Nomor rekening atau dompet digital yang tampil di undangan langsung milik mempelai sendiri, jadi uang kado masuk 100% langsung ke rekening kakak tanpa perantara.`);
+      handledCardIds.add('tamu-wa-amplop');
+    }
+
+    if (hasAny(['peta', 'lokasi acara', 'petunjuk arah', 'koordinat']) && !hasAny(['ganti lokasi', 'ubah lokasi'])) {
+      parts.push(`Sudah terintegrasi peta Google Maps dan tombol Petunjuk Arah otomatis ke lokasi acara kak ${viewerName}, dan titik koordinatnya bisa diedit kapan saja lewat HP.`);
+      handledCardIds.add('fitur-dashboard');
+    }
+
+    if (hasAny(['countdown', 'hitung mundur', 'kalender', 'pengingat'])) {
+      parts.push(`Sudah ada hitung mundur otomatis hari-jam-menit lengkap tombol simpan ke Kalender tamu serta pilihan zona waktu WIB, WITA, atau WIT kak ${viewerName}.`);
+      handledCardIds.add('fitur-dashboard');
+    }
+
+    if (hasAny(['kepada yth', 'nama tamu', 'link cepat', 'sesi hadir', 'jam hadir', 'bagi sesi', 'tamu vip', 'akad keluarga'])) {
+      parts.push(`Nama tamu bisa muncul otomatis di sampul pakai Link Cepat tanpa tamu login kak ${viewerName}, plus kakak bisa atur sesi jam hadir dan batasi tamu tertentu cuma lihat acara Akad atau Resepsi.`);
+      handledCardIds.add('tamu-wa-amplop');
+      handledCardIds.add('privasi-syari');
+    }
+
+    if ((hasAny(['ucapan', 'komentar']) && hasAny(['hapus', 'dihapus', 'filter', 'moderasi', 'saring', 'jelek', 'kasar'])) || hasAny(['hapus ucapan', 'moderasi', 'filter ucapan', 'layar sapa', 'scan qr', 'partikel', 'efek salju', 'animasi'])) {
+      parts.push(`Di dashboard ada kontrol moderasi untuk menghapus ucapan yang tidak pantas, efek partikel salju atau kelopak bunga, plus fitur QR Check-in & Layar Sapa TV gedung di paket Platinum kak ${viewerName}.`);
+      handledCardIds.add('fitur-dashboard');
+      handledCardIds.add('tamu-wa-amplop');
+    }
+
+    if (hasAny(['kapan mulai aktif', 'mulai aktif', 'terhitung aktif', 'bulan depan', 'masih lama', 'nyicil', 'beli sekarang'])) {
+      parts.push(`Bisa daftar gratis sekarang buat nyicil isi data pelan-pelan dulu kak ${viewerName}; masa aktif 60 sampai 180 hari baru mulai dihitung setelah kakak aktivasi atau bayar paketnya.`);
+      handledCardIds.add('masa-aktif');
+      handledCardIds.add('coba-gratis');
+      if (!hasAny(['cara order', 'dimana beli', 'cara beli'])) {
+        orderAlreadyCovered = true;
+        handledCardIds.add('cara-order');
+      }
+    }
+
+    if (hasAny(['79', '149', '100', '200']) && hasAny(['harga', 'paket', 'bedanya', 'promo', 'normal', 'katalog']) && !hasAny(['tamu'])) {
+      parts.push(`Tarif promo katalog saat ini: Silver Rp 40rb (60 hari), Gold promo Rp 79rb dari normal 100rb (90 hari, galeri & tema social), dan Platinum 3D promo Rp 149rb dari normal 200rb (180 hari, Diorama 3D & QR Check-in) kak ${viewerName}.`);
+      priceAlreadyCovered = true;
+      handledCardIds.add('harga-paket');
+    }
+
     if (hasAny(['beda paket', 'bedanya paket', 'beda silver', 'bedanya silver', 'perbandingan paket']) ||
       (hasWord('silver') && hasWord('gold'))) {
       parts.push(`Bedanya di masa aktif, kuota tamu, dan fitur kak ${viewerName}: Silver 40rb (60 hari, 100 tamu, tanpa foto), Gold 100rb (90 hari, 250 tamu, galeri & tema social), Platinum 200rb (180 hari, 500 tamu, Diorama 3D & QR Check-in).`);
@@ -1375,6 +1478,7 @@ export class LiveHostAI {
       if (card.id === 'harga-paket' && priceAlreadyCovered) continue;
       if (card.id === 'cara-order' && orderAlreadyCovered) continue;
       if (card.id === 'katalog-tema' && matchedGroup && !hasAny(['katalog', 'website', 'dimana lihat'])) continue;
+      if (card.id === 'acara-lain' && matchedGroup) continue;
 
       if (card.answer) {
         parts.push(card.answer);
@@ -1432,6 +1536,16 @@ export class LiveHostAI {
       const opener = returnOpeners[this.lastReturnOpenerIdx];
       if (!/balik lagi|mampir lagi|halo lagi|ketemu lagi|welcome back|gabung lagi|kembali lagi/i.test(parts[0])) {
         parts[0] = `${opener} ${parts[0]}`;
+      }
+    }
+
+    // Jika tidak ada kecocokan langsung namun penonton menanyakan kelanjutan obrolan sebelumnya (anaphora)
+    if (parts.length === 0 && sameViewerLastTurn && /\b(itu|tadi|sama|bisa juga|kalau yang|terus|fiturnya)\b/.test(q) && currentTheme) {
+      if (hasAny(['harga', 'berapa', 'biaya'])) {
+        parts.push(`Untuk ${currentTheme.name} yang sedang tampil ini masuk paket ${currentTheme.tier}, tarif promonya ${currentTheme.promo_price} kak ${viewerName}.`);
+        priceAlreadyCovered = true;
+      } else {
+        parts.push(`Masih bahas ${currentTheme.name} (${currentTheme.category}) ya kak ${viewerName}? Tema ini bisa dicoba gratis dulu, bebas edit data kapan saja, dan bisa langsung ganti ke tema lain dari HP.`);
       }
     }
 
