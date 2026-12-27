@@ -1573,6 +1573,21 @@
         };
         if (!win.__liveAiMediaMuted) {
           win.__liveAiMediaMuted = true;
+          if (!doc.getElementById('live-ai-autoscroll-fix') && (doc.head || doc.documentElement)) {
+            const stFix = doc.createElement('style');
+            stFix.id = 'live-ai-autoscroll-fix';
+            stFix.textContent = 'html, body { scroll-behavior: auto !important; }';
+            (doc.head || doc.documentElement).appendChild(stFix);
+          }
+          const origScrollBy = win.scrollBy?.bind(win);
+          if (typeof origScrollBy === 'function') {
+            win.scrollBy = function (a, b) {
+              if (typeof a === 'number' && typeof b === 'number' && Math.abs(a) <= 12 && Math.abs(b) <= 12) {
+                return origScrollBy({ left: a, top: b, behavior: 'instant' });
+              }
+              return origScrollBy.apply(win, arguments);
+            };
+          }
           const origPlay = win.HTMLMediaElement?.prototype?.play;
           if (typeof origPlay === 'function') {
             win.HTMLMediaElement.prototype.play = function () {
@@ -1670,6 +1685,8 @@
           scrollResetAt: 0,
           lastScrollAt: 0,
           bottomTicks: 0,
+          lastObservedTop: -1,
+          stuckTicks: 0,
           lastTabAt: 0,
           tabIdx: 0,
           crossStep: 0,
@@ -1766,6 +1783,8 @@
         st.lanternTriggered = false;
         st.scrollResetAt = 0;
         st.bottomTicks = 0;
+        st.lastObservedTop = -1;
+        st.stuckTicks = 0;
         st.tabIdx = 0;
         st.crossStep = 0;
         st.lastScrollAt = 0;
@@ -1917,15 +1936,30 @@
         if (nativeAutoBtn) {
           const isActive = isNativeAutoScrollActive(nativeAutoBtn);
           if (isActive) {
-            if (scrollEl && maxTop > 40 && curTop >= maxTop - 24) {
-              st.bottomTicks += 1;
-              if (st.bottomTicks >= 3) {
+            if (scrollEl && maxTop > 40) {
+              if (curTop >= maxTop - 24) {
+                st.bottomTicks += 1;
+                st.stuckTicks = 0;
+                if (st.bottomTicks >= 2) {
+                  st.bottomTicks = 0;
+                  scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
+                  st.scrollResetAt = now;
+                  st.lastObservedTop = 0;
+                }
+              } else {
                 st.bottomTicks = 0;
-                scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
-                st.scrollResetAt = now;
+                if (st.lastObservedTop >= 0 && Math.abs(curTop - st.lastObservedTop) < 2) {
+                  st.stuckTicks += 1;
+                } else {
+                  st.stuckTicks = 0;
+                }
+                st.lastObservedTop = curTop;
+                if (st.stuckTicks >= 2 && now - st.lastScrollAt >= 1800) {
+                  st.lastScrollAt = now;
+                  st.stuckTicks = 0;
+                  scrollEl.scrollBy({ top: 180, behavior: 'smooth' });
+                }
               }
-            } else {
-              st.bottomTicks = 0;
             }
             return;
           }
