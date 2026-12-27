@@ -5374,7 +5374,10 @@
       phoneFrame.classList.add('switching');
       setTimeout(() => phoneFrame.classList.remove('switching'), 350);
 
-      themeNameEl.textContent = theme.name;
+      lastSingleThemeName = theme.name;
+      if (!isBattleActive) {
+        themeNameEl.textContent = theme.name;
+      }
       const targetDemoUrl = resolveLocalDemoUrl(theme.demo_url);
       if (demoIframe.getAttribute('src') !== targetDemoUrl) {
         isDemoIframeLoading = true;
@@ -5419,6 +5422,8 @@
     const battleArenaPctLeftEl = document.getElementById('battle-arena-pct-l');
     const battleArenaPctRightEl = document.getElementById('battle-arena-pct-r');
     let lastBattleTotalVotes = -1;
+    let lastSingleThemeName = themeNameEl.textContent || 'Memuat Tema...';
+    let isBattleActive = false;
     const battleLeftWrapEl = document.getElementById('battle-left-wrap');
     const battleRightWrapEl = document.getElementById('battle-right-wrap');
     const battleLeftIframe = document.getElementById('battle-left-iframe');
@@ -5620,6 +5625,7 @@
 
       const b = g.battle;
       const battleOn = Boolean(g.enabled && b && b.active);
+      isBattleActive = battleOn;
       stageEl.classList.toggle('battle-active', battleOn);
       if (battleOn) {
         if (!wasBattleActive) {
@@ -5675,6 +5681,7 @@
         lastBattleTotalVotes = -1;
         battleLeftIframe.src = 'about:blank';
         battleRightIframe.src = 'about:blank';
+        themeNameEl.textContent = lastSingleThemeName;
       }
       wasBattleActive = battleOn;
     }

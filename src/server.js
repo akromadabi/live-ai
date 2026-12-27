@@ -107,9 +107,20 @@ const kontenSync = new KontenPromoManager({
   baseUrl: process.env.KONTEN_BASE_URL || 'https://konten.siapp.in',
 });
 
+const SERVER_BOOT_ID = Date.now().toString(36);
 const app = express();
 app.use(express.json({ limit: '15mb' }));
-app.use(express.static(PUBLIC_DIR));
+app.use(
+  express.static(PUBLIC_DIR, {
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith('.html')) {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+      }
+    },
+  }),
+);
 // Serve local Three.js build so OBS Browser Source doesn't depend on external CDNs
 app.use('/vendor/three', express.static(path.join(ROOT_DIR, 'node_modules', 'three', 'build')));
 
@@ -796,6 +807,7 @@ wss.on('connection', (ws) => {
     JSON.stringify({
       type: 'init',
       state: {
+        bootId: SERVER_BOOT_ID,
         currentTheme: state.currentTheme,
         highlightNote: state.highlightNote,
         activeChoices: state.activeChoices,
@@ -2150,10 +2162,12 @@ app.post('/api/game/action', (req, res) => {
 });
 
 app.get('/stage', (_req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.sendFile(path.join(PUBLIC_DIR, 'stage.html'));
 });
 
 app.get('/stage-host', (_req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.sendFile(path.join(PUBLIC_DIR, 'stage-host.html'));
 });
 
@@ -2355,6 +2369,7 @@ app.post('/api/human-host/apply-comment-action', (req, res) => {
 });
 
 app.get('/admin', (_req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.sendFile(path.join(PUBLIC_DIR, 'admin.html'));
 });
 

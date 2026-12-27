@@ -1262,7 +1262,7 @@
         </div>
 
         <div class="game-restart-alert" id="game-restart-alert">
-          Server Node yang sedang berjalan masih versi sebelum update (API Game merespons 404). Silakan hentikan server di terminal (<code style="font-family:var(--font-mono);">Ctrl+C</code>) lalu jalankan ulang <code style="font-family:var(--font-mono);">npm run dev</code> atau <code style="font-family:var(--font-mono);">npm start</code>, lalu refresh halaman ini.
+          Proses Node.js yang sedang berjalan masih versi lama (sebelum update tombol/API terbaru). Silakan <strong>Restart aplikasi Node</strong> di aaPanel (atau <code style="font-family:var(--font-mono);">Ctrl+C</code> lalu <code style="font-family:var(--font-mono);">npm start</code> di terminal), lalu refresh halaman ini.
         </div>
 
         <div class="game-studio-grid">
@@ -1784,9 +1784,12 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          if (res.status === 404 && url.startsWith('/api/game/')) {
+          const isStaleGameApi =
+            url.startsWith('/api/game/') &&
+            (res.status === 404 || (res.status === 400 && /tidak dikenal/i.test(data.error || '')));
+          if (isStaleGameApi) {
             gameRestartAlertEl?.classList.add('visible');
-            showStudioToast('Server masih versi lama — restart npm start dulu ya.', 'err');
+            showStudioToast('Server Node masih versi lama — restart proses Node (aaPanel / terminal) dulu ya.', 'err');
           } else {
             showStudioToast(data.error || `Gagal (${res.status})`, 'warn');
           }
@@ -2564,9 +2567,24 @@
           if (msg.state.kontenSummary) syncKontenSummary(msg.state.kontenSummary);
           if (msg.state.tiktok) syncTikTokUi(msg.state.tiktok);
           if (msg.state.humanHost) syncHumanHostUi(msg.state.humanHost);
+          const hasLatestGameApi = Boolean(
+            msg.state.bootId &&
+            msg.state.game &&
+            Object.prototype.hasOwnProperty.call(msg.state.game, 'playMode')
+          );
+          if (msg.state.bootId && msg.state.bootId !== knownServerBootId) {
+            const hadBootId = Boolean(knownServerBootId);
+            knownServerBootId = msg.state.bootId;
+            stageCacheBuster = msg.state.bootId;
+            if (hadBootId) {
+              previewStageIframe.src = buildPreviewStageSrc();
+            }
+          }
           if (msg.state.game) {
-            gameRestartAlertEl?.classList.remove('visible');
             syncGameUi(msg.state.game);
+          }
+          if (hasLatestGameApi) {
+            gameRestartAlertEl?.classList.remove('visible');
           } else {
             gameRestartAlertEl?.classList.add('visible');
           }
@@ -2616,6 +2634,8 @@
     const togglePreviewMuteBtn = document.getElementById('toggle-preview-mute');
     let guideOn = false;
     let previewMuted = true;
+    let stageCacheBuster = Date.now().toString(36);
+    let knownServerBootId = '';
     try {
       const savedMute = localStorage.getItem('previewAudioMuted');
       if (savedMute === 'false') previewMuted = false;
@@ -2625,8 +2645,9 @@
       const params = [];
       if (guideOn || humanHostState.showGuide) params.push('guide=1');
       if (previewMuted && !humanHostState.enabled) params.push('preview_mute=1');
+      params.push(`v=${encodeURIComponent(stageCacheBuster)}`);
       const base = getActiveStagePath();
-      return params.length ? `${base}?${params.join('&')}` : base;
+      return `${base}?${params.join('&')}`;
     }
 
     function syncHumanHostUi(hh) {
