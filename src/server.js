@@ -993,7 +993,31 @@ function summarizeCommentActions(rawActions = []) {
   return actions;
 }
 
+function ensureCatalogVisibleForSpill({ exitBattle = false } = {}) {
+  let changed = false;
+  if (state.game.playMode) {
+    state.game.playMode = false;
+    changed = true;
+  }
+  if (exitBattle && state.game.battle?.active) {
+    state.game.battle.active = false;
+    changed = true;
+  }
+  if (changed) {
+    if (state.game.standbyAutoPilot) {
+      state.game.standbyActivity = 'catalog';
+      lastStandbySwitchAt = Date.now();
+    }
+    broadcast({ type: 'game_state', game: getGamePublicState() });
+    addLog({ level: 'demo', text: 'Kembali ke Mode Pamer Katalog untuk menampilkan jawaban & layar HP.' });
+  }
+}
+
 function applyActionsSilently(rawActions = [], { forceSwitch = true } = {}) {
+  if (rawActions.length > 0) {
+    const needsSinglePhone = rawActions.some((a) => a.type === 'show_demo' || a.type === 'show_theme_choices' || a.type === 'control_demo');
+    ensureCatalogVisibleForSpill({ exitBattle: needsSinglePhone });
+  }
   let demoBlockedByCooldown = false;
   const collectedCards = [];
 
@@ -1218,6 +1242,7 @@ async function processQueue() {
       : null;
 
     if (instantMatch?.clip) {
+      ensureCatalogVisibleForSpill();
       if (instantMatch.cardId) {
         const cards = loadFaqCards(FAQ_MD_PATH);
         const card = cards.find((c) => c.id === instantMatch.cardId);
@@ -1346,6 +1371,12 @@ async function processQueue() {
         recentHistory: state.recentHistory,
       });
     }
+
+    // Pastikan layar HP & kartu FAQ kembali tampil saat host menerangkan/menjawab pertanyaan (keluar dari Mode Asyik / War jika perlu)
+    const needsSinglePhone = Array.isArray(aiResult.actions) && aiResult.actions.some(
+      (a) => a.type === 'show_demo' || a.type === 'show_theme_choices' || a.type === 'control_demo',
+    );
+    ensureCatalogVisibleForSpill({ exitBattle: needsSinglePhone });
 
     // Apply demo switch / theme choices / control actions / info cards
     let demoBlockedByCooldown = false;
@@ -2366,6 +2397,7 @@ function switchManualDemo(themeId, { source = 'manual', speak = true } = {}) {
   const theme = catalog.find((t) => t.id === themeId);
   if (!theme) return null;
 
+  ensureCatalogVisibleForSpill({ exitBattle: true });
   state.activeChoices = null;
   stopActivePromoVideo();
   state.currentTheme = theme;
