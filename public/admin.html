@@ -2247,17 +2247,22 @@
 
       const useGemTts = Boolean(defaultVoiceState.useGeminiTts);
       const useBrowserTts = Boolean(defaultVoiceState.allowBrowserTts);
-      voiceGeminiTtsToggleBtn.textContent = `Suara Komentar Gemini: ${useGemTts ? 'Aktif' : 'Nonaktif'}`;
-      voiceGeminiTtsToggleBtn.classList.toggle('join', useGemTts);
+      const quotaOut = Boolean(defaultVoiceState.ttsQuotaExceeded);
+      voiceGeminiTtsToggleBtn.textContent = `Suara Komentar Gemini: ${useGemTts ? (quotaOut ? 'Limit Habis' : 'Aktif') : 'Nonaktif'}`;
+      voiceGeminiTtsToggleBtn.classList.toggle('join', useGemTts && !quotaOut);
       voiceBrowserTtsToggleBtn.textContent = `Suara Browser: ${useBrowserTts ? 'Aktif' : 'Nonaktif'}`;
       voiceBrowserTtsToggleBtn.classList.toggle('join', useBrowserTts);
 
-      if (useGemTts && geminiConfiguredState) {
+      if (useGemTts && geminiConfiguredState && !quotaOut) {
         ttsStatusBtn.className = 'status-pill ok';
-        ttsStatusBtn.innerHTML = '<span class="status-dot"></span><span>TTS Komentar: Gemini</span>';
+        const mLabel = defaultVoiceState.ttsActiveModel === 'gemini-3.8-flash-tts' ? 'Gemini Cadangan' : 'Gemini';
+        ttsStatusBtn.innerHTML = `<span class="status-dot"></span><span>TTS Komentar: ${mLabel}</span>`;
       } else if (useBrowserTts) {
-        ttsStatusBtn.className = 'status-pill ok';
-        ttsStatusBtn.innerHTML = '<span class="status-dot"></span><span>TTS Komentar: Browser</span>';
+        ttsStatusBtn.className = quotaOut ? 'status-pill warn' : 'status-pill ok';
+        ttsStatusBtn.innerHTML = `<span class="status-dot"></span><span>${quotaOut ? 'TTS Gemini Limit → Browser' : 'TTS Komentar: Browser'}</span>`;
+      } else if (useGemTts && quotaOut) {
+        ttsStatusBtn.className = 'status-pill warn';
+        ttsStatusBtn.innerHTML = '<span class="status-dot"></span><span>TTS: Limit Habis (Klik Suara Browser)</span>';
       } else {
         ttsStatusBtn.className = 'status-pill warn';
         ttsStatusBtn.innerHTML = '<span class="status-dot"></span><span>TTS Komentar: Mati (Klik Aktifkan)</span>';
@@ -2298,7 +2303,9 @@
     voiceGeminiTtsToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ useGeminiTts: !defaultVoiceState.useGeminiTts }));
     voiceBrowserTtsToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ allowBrowserTts: !defaultVoiceState.allowBrowserTts }));
     ttsStatusBtn.addEventListener('click', async () => {
-      if (geminiConfiguredState) {
+      if (defaultVoiceState.ttsQuotaExceeded) {
+        await sendDefaultVoiceConfig({ allowBrowserTts: !defaultVoiceState.allowBrowserTts });
+      } else if (geminiConfiguredState) {
         await sendDefaultVoiceConfig({ useGeminiTts: !defaultVoiceState.useGeminiTts });
       } else {
         await sendDefaultVoiceConfig({ allowBrowserTts: !defaultVoiceState.allowBrowserTts });

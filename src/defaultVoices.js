@@ -818,6 +818,9 @@ export class DefaultVoiceManager {
         } catch (err) {
           errors.push(`${item.id}: ${err.message}`);
           if (onProgress) onProgress({ id: item.id, status: 'error', error: err.message });
+          if (err?.isQuota || /\b429\b|rate limit|quota/i.test(String(err?.message || ''))) {
+            break;
+          }
         }
       }
     } finally {

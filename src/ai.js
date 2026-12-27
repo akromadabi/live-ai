@@ -262,11 +262,19 @@ const HOST_TOOLS = [
   },
 ];
 
+function isQuotaOrRateLimitError(err) {
+  const msg = String(err?.message || err || '');
+  return Number(err?.status) === 429 || /\b429\b|rate limit|quota|resource_exhausted|too many requests/i.test(msg);
+}
+
 export class LiveHostAI {
   constructor(config) {
     this.apiKey = config.apiKey;
     this.textModel = config.textModel || 'gemini-helium';
     this.ttsModel = config.ttsModel || 'gemini-3.8-flash-lite-tts';
+    this.ttsCooldownUntil = new Map();
+    this.lastTtsUsedModel = this.ttsModel;
+    this.lastTtsQuotaError = '';
     this.ttsVoice = config.ttsVoice || 'Kore';
     this.brandName = config.brandName || 'Siapp.in Undangan Digital';
     this.sellingChannel = config.sellingChannel || 'bio';
@@ -362,100 +370,126 @@ export class LiveHostAI {
     const prompt = `Penonton bernama akun "${viewerName}" (sapa dengan "${callName}")${returningCue} berkomentar di live: "${comment}"`;
     const actions = [];
 
-    let interaction = await this.aiText.interactions.create({
-      model: this.textModel,
-      input: prompt,
-      system_instruction: systemInstruction,
-      tools: HOST_TOOLS,
-    });
-
-    // Handle up to 3 rounds of tool calls
-    for (let round = 0; round < 3; round++) {
-      const steps = interaction.steps || [];
-      const toolCalls = steps.filter((s) => s.type === 'function_call');
-      if (toolCalls.length === 0) break;
-
-      const toolResults = [];
-      for (const call of toolCalls) {
-        const args = call.arguments || {};
-        if (call.name === 'show_demo') {
-          const theme = catalog.find((t) => t.id === args.theme_id) || catalog[0];
-          actions.push({
-            type: 'show_demo',
-            theme,
-            highlight_note: args.highlight_note || theme.category,
-          });
-          toolResults.push({
-            type: 'function_result',
-            name: call.name,
-            call_id: call.id,
-            result: JSON.stringify({
-              ok: true,
-              displayed_theme: theme.name,
-              promo_price: theme.promo_price,
-            }),
-          });
-        } else if (call.name === 'control_demo') {
-          actions.push({
-            type: 'control_demo',
-            action: args.action,
-            section: args.section || null,
-          });
-          toolResults.push({
-            type: 'function_result',
-            name: call.name,
-            call_id: call.id,
-            result: JSON.stringify({
-              ok: true,
-              action_executed: args.action,
-              section: args.section || null,
-            }),
-          });
-        } else if (call.name === 'show_theme_choices') {
-          const ids = Array.isArray(args.theme_ids) ? args.theme_ids : [];
-          const themes = ids
-            .map((id) => catalog.find((t) => t.id === id))
-            .filter(Boolean)
-            .slice(0, 12);
-          if (themes.length > 0) {
-            actions.push({
-              type: 'show_theme_choices',
-              title: String(args.title || 'Pilihan Tema').trim(),
-              familySummary: String(args.family_summary || '').trim(),
-              themes,
-            });
-          }
-          toolResults.push({
-            type: 'function_result',
-            name: call.name,
-            call_id: call.id,
-            result: JSON.stringify({
-              ok: themes.length > 0,
-              displayed_count: themes.length,
-              title: args.title || 'Pilihan Tema',
-            }),
-          });
-        } else if (call.name === 'show_info_card') {
-          const card = faqCards.find((c) => c.id === args.card_id) || faqCards[0];
-          if (card) {
-            actions.push({ type: 'show_info_card', card });
-          }
-          toolResults.push({
-            type: 'function_result',
-            name: call.name,
-            call_id: call.id,
-            result: JSON.stringify({ ok: Boolean(card), displayed_card: card?.title || null }),
-          });
-        }
-      }
-
+    let interaction;
+    try {
       interaction = await this.aiText.interactions.create({
         model: this.textModel,
-        previous_interaction_id: interaction.id,
-        input: toolResults,
+        input: prompt,
         system_instruction: systemInstruction,
         tools: HOST_TOOLS,
+      }, { maxRetries: 0, timeout: 12000 });
+
+      // Handle up to 3 rounds of tool calls
+      for (let round = 0; round < 3; round++) {
+        const steps = interaction.steps || [];
+        const toolCalls = steps.filter((s) => s.type === 'function_call');
+        if (toolCalls.length === 0) break;
+
+        const toolResults = [];
+        for (const call of toolCalls) {
+          const args = call.arguments || {};
+          if (call.name === 'show_demo') {
+            const theme = catalog.find((t) => t.id === args.theme_id) || catalog[0];
+            actions.push({
+              type: 'show_demo',
+              theme,
+              highlight_note: args.highlight_note || theme.category,
+            });
+            toolResults.push({
+              type: 'function_result',
+              name: call.name,
+              call_id: call.id,
+              result: JSON.stringify({
+                ok: true,
+                displayed_theme: theme.name,
+                promo_price: theme.promo_price,
+              }),
+            });
+          } else if (call.name === 'control_demo') {
+            actions.push({
+              type: 'control_demo',
+              action: args.action,
+              section: args.section || null,
+            });
+            toolResults.push({
+              type: 'function_result',
+              name: call.name,
+              call_id: call.id,
+              result: JSON.stringify({
+                ok: true,
+                action_executed: args.action,
+                section: args.section || null,
+              }),
+            });
+          } else if (call.name === 'show_theme_choices') {
+            const ids = Array.isArray(args.theme_ids) ? args.theme_ids : [];
+            const themes = ids
+              .map((id) => catalog.find((t) => t.id === id))
+              .filter(Boolean)
+              .slice(0, 12);
+            if (themes.length > 0) {
+              actions.push({
+                type: 'show_theme_choices',
+                title: String(args.title || 'Pilihan Tema').trim(),
+                familySummary: String(args.family_summary || '').trim(),
+                themes,
+              });
+            }
+            toolResults.push({
+              type: 'function_result',
+              name: call.name,
+              call_id: call.id,
+              result: JSON.stringify({
+                ok: themes.length > 0,
+                displayed_count: themes.length,
+                title: args.title || 'Pilihan Tema',
+              }),
+            });
+          } else if (call.name === 'show_info_card') {
+            const card = faqCards.find((c) => c.id === args.card_id) || faqCards[0];
+            if (card) {
+              actions.push({ type: 'show_info_card', card });
+            }
+            toolResults.push({
+              type: 'function_result',
+              name: call.name,
+              call_id: call.id,
+              result: JSON.stringify({ ok: Boolean(card), displayed_card: card?.title || null }),
+            });
+          }
+        }
+
+        interaction = await this.aiText.interactions.create({
+          model: this.textModel,
+          previous_interaction_id: interaction.id,
+          input: toolResults,
+          system_instruction: systemInstruction,
+          tools: HOST_TOOLS,
+        }, { maxRetries: 0, timeout: 12000 });
+      }
+    } catch (err) {
+      const offline = this.#mockOfflineReply({
+        viewerName,
+        spokenName: callName,
+        isReturningVisitor,
+        visitCount,
+        mentionCount,
+        comment,
+        catalog,
+        currentThemeId,
+        activeChoices,
+        faqCards,
       });
+      return {
+        ...offline,
+        mode: isQuotaOrRateLimitError(err) ? 'local-quota-fallback' : 'local-error-fallback',
+        quotaExceeded: isQuotaOrRateLimitError(err),
+        fallbackReason: err?.message || 'Gemini error',
+        replyText: sanitizeReplyForTikTokLive(offline.replyText, {
+          sellingChannel: this.sellingChannel,
+          safeMode: this.safeMode,
+        }),
+      };
     }
 
     const rawReplyText = (interaction.output_text || '').trim() ||
@@ -476,55 +510,96 @@ export class LiveHostAI {
     };
   }
 
+  getTtsCandidates() {
+    const knownFallbacks = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'];
+    const all = [this.ttsModel, ...knownFallbacks.filter((m) => m !== this.ttsModel)];
+    const now = Date.now();
+    const ready = all.filter((m) => (this.ttsCooldownUntil.get(m) || 0) <= now);
+    return ready.length > 0 ? ready : all;
+  }
+
+  hasAvailableTtsQuota() {
+    const knownFallbacks = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'];
+    const all = [this.ttsModel, ...knownFallbacks.filter((m) => m !== this.ttsModel)];
+    const now = Date.now();
+    return all.some((m) => (this.ttsCooldownUntil.get(m) || 0) <= now);
+  }
+
   /**
-   * Generate spoken audio using Gemini 3.8 Flash-Lite TTS and write directly to a WAV file path.
+   * Generate spoken audio using Gemini TTS (with automatic fallback model on 429 rate limit) and write to WAV file.
    */
   async synthesizeSpeechToFile(text, filePath, { style } = {}) {
     if (!this.isConfigured()) {
       throw new Error('GEMINI_API_KEY belum terpasang.');
     }
 
-    const interaction = await this.aiTts.interactions.create({
-      model: this.ttsModel,
-      input: [
-        {
-          type: 'user_input',
-          content: [
+    const candidates = this.getTtsCandidates();
+    let lastErr = null;
+
+    for (const modelName of candidates) {
+      try {
+        const interaction = await this.aiTts.interactions.create({
+          model: modelName,
+          input: [
             {
-              type: 'text',
-              text,
-              annotations: [
+              type: 'user_input',
+              content: [
                 {
-                  type: 'speech_metadata',
-                  style: style || 'friendly, energetic, warm Indonesian female live stream host',
+                  type: 'text',
+                  text,
+                  annotations: [
+                    {
+                      type: 'speech_metadata',
+                      style: style || 'friendly, energetic, warm Indonesian female live stream host',
+                    },
+                  ],
                 },
               ],
             },
           ],
-        },
-      ],
-      response_format: { type: 'audio' },
-      generation_config: {
-        speech_config: [{ voice: this.ttsVoice }],
-      },
-    });
+          response_format: { type: 'audio' },
+          generation_config: {
+            speech_config: [{ voice: this.ttsVoice }],
+          },
+        }, { maxRetries: 0, timeout: 15000 });
 
-    const audioData = interaction.output_audio?.data;
-    if (!audioData) {
-      throw new Error('Gemini TTS tidak mengembalikan data audio.');
+        const audioData = interaction.output_audio?.data;
+        if (!audioData) {
+          throw new Error('Gemini TTS tidak mengembalikan data audio.');
+        }
+
+        fs.mkdirSync(path.dirname(filePath), { recursive: true });
+        fs.writeFileSync(filePath, Buffer.from(audioData, 'base64'));
+        this.lastTtsUsedModel = modelName;
+        this.lastTtsQuotaError = '';
+
+        return {
+          filePath,
+          mimeType: interaction.output_audio?.mime_type || 'audio/wav',
+          model: modelName,
+        };
+      } catch (err) {
+        lastErr = err;
+        if (isQuotaOrRateLimitError(err)) {
+          // Put exhausted model into 15-minute cooldown and try fallback TTS model
+          this.ttsCooldownUntil.set(modelName, Date.now() + 15 * 60 * 1000);
+          err.isQuota = true;
+          this.lastTtsQuotaError = err.message || '429 Rate limit exceeded';
+          continue;
+        }
+        throw err;
+      }
     }
 
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    fs.writeFileSync(filePath, Buffer.from(audioData, 'base64'));
-
-    return {
-      filePath,
-      mimeType: interaction.output_audio?.mime_type || 'audio/wav',
-    };
+    if (lastErr) {
+      lastErr.isQuota = isQuotaOrRateLimitError(lastErr);
+      throw lastErr;
+    }
+    throw new Error('Semua model TTS Gemini gagal.');
   }
 
   /**
-   * Generate spoken audio using Gemini 3.8 Flash-Lite TTS and save as WAV.
+   * Generate spoken audio using Gemini TTS and save as WAV.
    */
   async synthesizeSpeech(text) {
     if (!this.isConfigured()) {
@@ -541,6 +616,7 @@ export class LiveHostAI {
     return {
       audioUrl: `/audio/${filename}`,
       mimeType: result.mimeType,
+      model: result.model,
     };
   }
 

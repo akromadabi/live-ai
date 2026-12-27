@@ -179,6 +179,9 @@ const state = {
     videoPromoEnabled: false,
     videoAudioMode: 'video',
     videoPool: 'mixed',
+    ttsQuotaExceeded: false,
+    ttsQuotaMessage: '',
+    ttsActiveModel: process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-lite-tts',
   },
   lastSpeechEndedAt: Date.now(),
   lastIdleClipId: '',
@@ -1084,13 +1087,37 @@ async function processQueue() {
       });
     }
 
+    if (aiResult.quotaExceeded) {
+      addLog({
+        level: 'warn',
+        text: `Kuota teks Gemini kena limit, memakai jawaban lokal otomatis (${aiResult.fallbackReason || '429'}).`,
+      });
+    }
+
     // Generate TTS speech (hanya jika state.defaultVoice.useGeminiTts=true)
     let tts = { audioUrl: null, fallback: 'none' };
     if (state.defaultVoice.useGeminiTts && ai.isConfigured()) {
       try {
         tts = await ai.synthesizeSpeech(aiResult.replyText);
+        if (state.defaultVoice.ttsQuotaExceeded || (tts.model && tts.model !== state.defaultVoice.ttsActiveModel)) {
+          state.defaultVoice.ttsQuotaExceeded = false;
+          state.defaultVoice.ttsQuotaMessage = '';
+          if (tts.model) state.defaultVoice.ttsActiveModel = tts.model;
+          broadcast({ type: 'default_voice_config', defaultVoice: state.defaultVoice });
+        }
       } catch (ttsErr) {
-        addLog({ level: 'warn', text: `TTS Gemini gagal (${ttsErr.message}).` });
+        const isQuota = Boolean(ttsErr?.isQuota || /\b429\b|rate limit|quota/i.test(String(ttsErr?.message || '')));
+        if (isQuota) {
+          state.defaultVoice.ttsQuotaExceeded = true;
+          state.defaultVoice.ttsQuotaMessage = ttsErr.message;
+          broadcast({ type: 'default_voice_config', defaultVoice: state.defaultVoice });
+          addLog({
+            level: 'warn',
+            text: `Kuota TTS Gemini habis (limit harian Tier 1 tercapai). ${state.defaultVoice.allowBrowserTts ? 'Memakai Suara Browser sementara.' : 'Klik tombol merah "TTS: Limit Habis" di atas untuk aktifkan Suara Browser sementara.'}`,
+          });
+        } else {
+          addLog({ level: 'warn', text: `TTS Gemini gagal (${ttsErr.message}).` });
+        }
       }
     } else if (!state.defaultVoice.useGeminiTts && !state.defaultVoice.allowBrowserTts) {
       addLog({
@@ -1249,8 +1276,10 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
       /[a-zA-Z]{2,}/.test(viewerInfo.spokenName);
 
     const canPersonalNameTts =
-      USE_GEMINI_TTS &&
+      !state.defaultVoice.tokenSaverMode &&
+      state.defaultVoice.useGeminiTts &&
       ai.isConfigured() &&
+      ai.hasAvailableTtsQuota() &&
       hasPronounceableName &&
       (source === 'sim' || Date.now() - state.lastPersonalGreetAt >= 12000);
 
