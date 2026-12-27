@@ -789,7 +789,24 @@ export class LiveHostAI {
     };
 
     // 4. Cari kecocokan tema spesifik vs grup/keluarga tema jika belum tertangani follow-up
-    if (!matchedSingle && !matchedGroup) {
+    const asksFamilyComparison =
+      hasAny(['bedanya', 'beda', 'dibanding', 'lebih bagus mana', 'mending']) &&
+      [
+        hasAny(['diorama', '3d']),
+        hasAny(['room', 'kamar']),
+        hasAny(['story canvas', 'canvas']),
+        hasWord('ig story'),
+        hasAny(['lux', 'minimalis']),
+        hasWord('royal'),
+        hasAny(['social', 'sosmed']),
+        hasAny(['adat', 'traditional']),
+      ].filter(Boolean).length >= 2;
+
+    const asksHeavy3d =
+      hasAny(['3d', 'diorama', 'room', 'canvas']) &&
+      hasAny(['berat', 'lemot', 'lag', 'patah', 'kentang', 'ram', 'kuat']);
+
+    if (!matchedSingle && !matchedGroup && !asksFamilyComparison && !asksHeavy3d) {
       if (asksCurrentThemeFamily && currentTheme) {
         const famInfo = THEME_FAMILIES[currentTheme.category] || { summary: 'tema pilihan Siapp.in' };
         const siblings = pickAll([currentTheme.id], (t) => t.category === currentTheme.category);
@@ -1137,6 +1154,7 @@ export class LiveHostAI {
           'potongan', 'uang', 'masuk', 'rekening', 'pribadi', 'perantara', 'sesi', 'hadir',
           'kepada', 'layar', 'sapa', 'scan', 'ucapan', 'moderasi', 'partikel', 'animasi',
           'mulai', 'bulan', 'depan', 'nyicil', 'promonya', 'berikutnya', 'lanjut', 'sepil',
+          'keunggulan', 'kelebihan', 'dibanding', 'mending', 'berat', 'lemot', 'kentang', 'kuat',
         ]);
         const words = q.split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !stopWords.has(w));
         const allowFallbackCatalogSearch = !sensitive.isOffPlatformBait || hasAny(['tema', 'sepil', 'lihat', 'demo']);
@@ -1405,6 +1423,31 @@ export class LiveHostAI {
       parts.push(`Tarif promo katalog saat ini: Silver Rp 40rb (60 hari), Gold promo Rp 79rb dari normal 100rb (90 hari, galeri & tema social), dan Platinum 3D promo Rp 149rb dari normal 200rb (180 hari, Diorama 3D & QR Check-in) kak ${viewerName}.`);
       priceAlreadyCovered = true;
       handledCardIds.add('harga-paket');
+    }
+
+    if (asksFamilyComparison) {
+      if (hasAny(['diorama', '3d']) && hasAny(['room', 'kamar'])) {
+        parts.push(`Bedanya kak ${viewerName}: Diorama 3D menampilkan dunia miniatur 3D terbuka yang bisa diputar 360 derajat (seperti Roblox atau Joglo), sedangkan Interactive Room membawa tamu masuk ke interior ruangan 3D lengkap sakelar lampu dan sudut kamera. Keduanya masuk paket Platinum 149rb (180 hari, 500 tamu, QR Check-in).`);
+        priceAlreadyCovered = true;
+      } else if (hasAny(['diorama', '3d', 'room']) && hasAny(['story canvas', 'canvas'])) {
+        parts.push(`Bedanya kak ${viewerName}: Diorama 3D & Interactive Room fokus ke objek atau ruangan 3D interaktif yang bisa diputar bebas oleh tamu, sedangkan Story Canvas tampil sinematik seperti film pendek di mana kamera meluncur otomatis antar adegan 3D.`);
+        priceAlreadyCovered = true;
+      } else {
+        parts.push(`Setiap keluarga tema punya karakter beda kak ${viewerName}: Lux Series fokus minimalis hemat 40rb (cocok Mode Tanpa Foto), IG Story model tap-swipe layar penuh, Social & Platform parodi aplikasi viral, Royal/Adat bernuansa formal & budaya, dan seri 3D/Room/Canvas paling interaktif di Platinum.`);
+        priceAlreadyCovered = true;
+      }
+      handledCardIds.add('katalog-tema');
+    }
+
+    if (asksHeavy3d) {
+      parts.push(`Ringan banget dibuka di HP biasa maupun iPhone kak ${viewerName}, karena tema 3D dioptimalkan langsung untuk browser mobile tanpa perlu download aplikasi apa pun, dan bisa Coba Gratis dulu buat tes kelancarannya.`);
+      handledCardIds.add('proses-mudah');
+      handledCardIds.add('coba-gratis');
+    }
+
+    if (hasAny(['kelebihan siappin', 'kelebihan groovy', 'kenapa harus', 'kelebihannya apa', 'keunggulannya apa']) && !asksFamilyComparison) {
+      parts.push(`Keunggulan utama di Groovy Media kak ${viewerName}: ada 100++ tema dari 13 keluarga unik termasuk 3D, bisa Coba Gratis dulu sebelum bayar, instan jadi hitungan detik, bebas revisi & ganti tema kapan saja, plus amplop 0% potongan langsung ke rekening pribadi.`);
+      handledCardIds.add('katalog-tema');
     }
 
     if (hasAny(['beda paket', 'bedanya paket', 'beda silver', 'bedanya silver', 'perbandingan paket']) ||

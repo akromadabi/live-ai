@@ -719,6 +719,7 @@ const THEME_OR_COMPLEX_WORDS = [
   'animasi', 'masa aktif', 'mulai aktif', 'bulan depan', '79', '149', '100', '200',
   'selain nikah', 'ulang tahun', 'aqiqah', 'khitan', 'wisuda', 'lamaran',
   'grand opening', 'cafe', 'bisnis', 'anak', 'berikutnya', 'lagi',
+  'keunggulan', 'kelebihan', 'dibanding', 'mending', 'berat', 'lemot', 'kentang',
 ];
 
 const FAQ_CLIP_BY_CARD_ID = {

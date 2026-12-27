@@ -17,7 +17,7 @@ import {
 import { sanitizeCommentForStage, sanitizeReplyForTikTokLive } from './safety.js';
 import { TikTokLiveBridge } from './tiktokBridge.js';
 import { KontenPromoManager } from './kontenSync.js';
-import { buildThemePitch } from './themePitch.js';
+import { buildThemePitch, buildBattleMatchupPitch } from './themePitch.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -190,6 +190,7 @@ const state = {
   lastBattleClipId: '',
   lastBridgeClipId: '',
   lastGreetClipId: '',
+  lastSpillClipId: '',
   lastPromoVideoId: '',
   lastAutoThemeId: '',
   idleCycleIndex: 0,
@@ -392,7 +393,7 @@ function startThemeBattle(leftId = '', rightId = '') {
   });
 
   if (!state.humanHost.enabled && !state.isProcessing) {
-    announceBattleStart(state.game.battle).catch(() => {});
+    announceBattleStart(state.game.battle, resolvedLeft, resolvedRight).catch(() => {});
   }
   return state.game.battle;
 }
@@ -400,34 +401,45 @@ function startThemeBattle(leftId = '', rightId = '') {
 async function speakBattleAnnouncement(text, { fallbackClipId = 'battle-hype-open', mode = 'battle-announce' } = {}) {
   if (state.humanHost.enabled || state.isProcessing) return;
   let audioUrl = null;
-  if (state.defaultVoice.useGeminiTts && ai.isConfigured()) {
+  let spokenText = text;
+  if (!state.defaultVoice.tokenSaverMode && state.defaultVoice.useGeminiTts && ai.isConfigured() && ai.hasAvailableTtsQuota()) {
     try {
       const tts = await ai.synthesizeSpeech(text);
-      audioUrl = tts?.audioUrl || null;
-    } catch {}
+      if (tts?.audioUrl) {
+        audioUrl = tts.audioUrl;
+      }
+      syncTtsQuotaBanner();
+    } catch {
+      syncTtsQuotaBanner();
+    }
   }
   if (!audioUrl && fallbackClipId) {
     const clip = defaultVoices.getClipById(fallbackClipId);
     if (clip?.audioUrl) {
       audioUrl = clip.audioUrl;
+      spokenText = clip.text;
     }
   }
   const speakId = `btl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-  waitForSpeechCompletion(speakId, text);
-  addLog({ level: 'ai', mode, text, audioUrl });
+  waitForSpeechCompletion(speakId, spokenText);
+  addLog({ level: 'ai', mode, text: spokenText, audioUrl });
   broadcast({
     type: 'host_idle',
     speakId,
     topic: 'battle',
     isBattleVoice: true,
-    replyText: text,
+    replyText: spokenText,
     audioUrl,
   });
 }
 
-async function announceBattleStart(b) {
+async function announceBattleStart(b, leftTheme = null, rightTheme = null) {
   if (!b?.active) return;
-  const text = `Perang tema dimulai kak! Nomor 1 ada tema ${b.leftLabel}, melawan nomor 2 tema ${b.rightLabel}. Bagusan tema mana nih? Langsung ketik 1 atau 2 di komentar sekarang!`;
+  const pitch = leftTheme && rightTheme ? buildBattleMatchupPitch(leftTheme, rightTheme) : '';
+  const text = pitch || `Perang tema dimulai kak! Nomor 1 ada tema ${b.leftLabel}, melawan nomor 2 tema ${b.rightLabel}. Bagusan tema mana nih? Langsung ketik 1 atau 2 di komentar sekarang!`;
+  if (pitch) {
+    addLog({ level: 'demo', text: `Battle duel: ${pitch}` });
+  }
   await speakBattleAnnouncement(text, { fallbackClipId: 'battle-hype-open', mode: 'battle-open' });
 }
 
@@ -1625,7 +1637,7 @@ app.post('/api/manual-demo', (req, res) => {
   state.activeChoices = null;
   stopActivePromoVideo();
   state.currentTheme = theme;
-  state.highlightNote = theme.category;
+  state.highlightNote = theme.promo_price ? `${theme.category} • ${theme.promo_price}` : theme.category;
   state.lastThemeSwitchAt = Date.now();
   broadcast({
     type: 'show_demo',
@@ -1856,10 +1868,34 @@ async function speakThemePitch(theme, { source = 'manual-katalog', isAutoSpill =
 
   if (!audioUrl) {
     const famClip = defaultVoices.getClipForThemeCategory(theme.category);
-    if (famClip?.audioUrl) {
-      audioUrl = famClip.audioUrl;
-      spokenText = famClip.text;
-      modeLabel = isAutoSpill ? `auto-${famClip.id}` : `manual-${famClip.id}`;
+    const altIdsByCategory = {
+      'Diorama 3D': ['idle-theme-3d-1', 'idle-rsvp-checkin-1', 'idle-product-tiers-1'],
+      'Interactive Room': ['idle-theme-3d-1', 'idle-rsvp-checkin-1', 'idle-custom-link-1'],
+      'Story Canvas': ['idle-theme-3d-1', 'idle-product-tiers-1', 'idle-edit-anytime-1'],
+      Traditional: ['idle-theme-traditional-1', 'idle-edit-anytime-1', 'idle-product-music-guest-1'],
+      'IG Story': ['idle-theme-igstory-1', 'idle-syari-nofoto-1', 'idle-custom-link-1'],
+      'Lux Series': ['idle-syari-nofoto-1', 'idle-product-tiers-1', 'idle-instant-qris-1'],
+      Playful: ['idle-nonwedding-1', 'idle-product-trial-1', 'idle-edit-anytime-1'],
+    };
+    const generalProductIds = [
+      'idle-product-overview-1', 'idle-product-features-2', 'idle-edit-anytime-1',
+      'idle-product-music-guest-1', 'idle-instant-qris-1', 'idle-custom-link-1', 'idle-product-trial-1',
+    ];
+    let chosenClip = famClip;
+    if (famClip?.audioUrl && famClip.id === state.lastSpillClipId) {
+      const altPool = [...(altIdsByCategory[theme.category] || []), ...generalProductIds]
+        .map((id) => defaultVoices.getClipById(id))
+        .filter((c) => c?.audioUrl && c.id !== state.lastSpillClipId);
+      if (altPool.length > 0) {
+        chosenClip = altPool[Math.floor(Math.random() * altPool.length)];
+      }
+    }
+    if (chosenClip?.audioUrl) {
+      audioUrl = chosenClip.audioUrl;
+      spokenText = chosenClip.text;
+      state.lastSpillClipId = chosenClip.id;
+      modeLabel = isAutoSpill ? `auto-${chosenClip.id}` : `manual-${chosenClip.id}`;
+      addLog({ level: 'demo', text: `Poin tema (${theme.name}): ${safePitch}` });
     } else if (isAutoSpill) {
       return triggerIdleClip({ topic: 'produk', manual: false }) || triggerIdleClip({ manual: false });
     } else if (!state.defaultVoice.allowBrowserTts) {
@@ -1910,7 +1946,7 @@ async function triggerAutoSpillDemo() {
     state.lastAutoThemeId = chosen.id;
     state.activeChoices = null;
     state.currentTheme = chosen;
-    state.highlightNote = chosen.category;
+    state.highlightNote = chosen.promo_price ? `${chosen.category} • ${chosen.promo_price}` : chosen.category;
     state.lastThemeSwitchAt = Date.now();
     broadcast({
       type: 'show_demo',
