@@ -2164,12 +2164,6 @@
         stageEl.style.width = `${STAGE_DESIGN_W}px`;
         stageEl.style.height = `${dynamicH}px`;
         currentStageScale = vw / STAGE_DESIGN_W;
-      } else if (aspect >= 0.95) {
-        // Fill slightly wider portrait/square containers edge-to-edge without side bars
-        const dynamicW = Math.max(STAGE_DESIGN_W, Math.round(STAGE_DESIGN_H / aspect));
-        stageEl.style.width = `${dynamicW}px`;
-        stageEl.style.height = `${STAGE_DESIGN_H}px`;
-        currentStageScale = vh / STAGE_DESIGN_H;
       } else {
         stageEl.style.width = `${STAGE_DESIGN_W}px`;
         stageEl.style.height = `${STAGE_DESIGN_H}px`;
