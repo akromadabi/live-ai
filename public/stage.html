@@ -874,6 +874,177 @@
       display: inline-flex;
     }
 
+    /* === IN-PHONE DUAL-THEME BATTLE ARENA OVERLAY (MODE PERANG 2 TEMA) === */
+    .stage.battle-active .phone-kiosk { width: 62.5%; }
+
+    .battle-arena-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 9;
+      display: none;
+      flex-direction: column;
+      background: linear-gradient(180deg, #fcf6e6 0%, #f3e6ca 100%);
+      padding: 20px 6px 10px;
+      gap: 5px;
+      overflow: hidden;
+    }
+    .stage.game-active.battle-active .battle-arena-overlay {
+      display: flex;
+      animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .battle-arena-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood-main) 100%);
+      border: 1.5px solid var(--wood-dark);
+      box-shadow: 0 2px 0 var(--wood-dark);
+      border-radius: 9px;
+      padding: 3px 7px;
+      color: #fff8e7;
+      flex-shrink: 0;
+    }
+    .battle-arena-title {
+      font-family: var(--font-display);
+      font-size: 8.6px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .battle-arena-hint {
+      background: var(--honey);
+      color: #4a260a;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 7.4px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .battle-slot {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: #fffdf8;
+      border: 2px solid var(--wood-main);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(42, 24, 8, 0.12);
+    }
+    .battle-slot.left { border-color: var(--sage-dark); }
+    .battle-slot.right { border-color: var(--rose-dark); }
+
+    .battle-slot-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 3px 6px;
+      font-size: 7.8px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .battle-slot.left .battle-slot-bar {
+      background: #eaf4da;
+      border-bottom: 1.5px solid #bfd39c;
+      color: var(--sage-dark);
+    }
+    .battle-slot.right .battle-slot-bar {
+      background: #fde8e7;
+      border-bottom: 1.5px solid #eab3b0;
+      color: var(--rose-dark);
+    }
+    .battle-slot-name {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      flex: 1;
+    }
+    .battle-num-badge {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-size: 8px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .battle-slot.left .battle-num-badge { background: var(--sage-dark); }
+    .battle-slot.right .battle-num-badge { background: var(--rose-dark); }
+
+    .battle-slot-title {
+      font-family: var(--font-display);
+      font-size: 8.3px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .battle-vote-pill {
+      background: #fff;
+      border: 1.5px solid currentColor;
+      border-radius: 999px;
+      padding: 0.5px 6px;
+      font-family: var(--font-display);
+      font-size: 8px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .battle-iframe-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .battle-iframe-wrap iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      border: none;
+      transform-origin: top left;
+      background: #ffffff;
+    }
+
+    .battle-vs-mid {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      padding: 0 2px;
+    }
+    .battle-vs-badge {
+      background: var(--honey);
+      border: 1.5px solid var(--wood-dark);
+      box-shadow: 0 1.5px 0 var(--wood-dark);
+      color: #4a260a;
+      font-family: var(--font-display);
+      font-size: 8px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .battle-vs-track {
+      flex: 1;
+      height: 7px;
+      border-radius: 999px;
+      background: #e9d9c0;
+      border: 1.5px solid var(--wood-dark);
+      overflow: hidden;
+      display: flex;
+    }
+    .battle-vs-fill-l { height: 100%; width: 50%; background: var(--sage); transition: width 0.3s ease; }
+    .battle-vs-fill-r { height: 100%; width: 50%; background: var(--rose); transition: width 0.3s ease; }
+
     /* === FULLSCREEN 9:16 STAGE PROMO VIDEO OVERLAY (TIDAK DI DALAM HP KATALOG) === */
     .stage-video-overlay {
       position: absolute;
@@ -1587,6 +1758,43 @@
               <div class="phone-oled">
                 <div class="phone-screen" id="phone-screen">
                   <iframe id="demo-iframe" src="about:blank"></iframe>
+                  <div class="battle-arena-overlay" id="battle-arena-overlay">
+                    <div class="battle-arena-head">
+                      <span class="battle-arena-title">PERANG 2 TEMA</span>
+                      <span class="battle-arena-hint">Komen 1 atau 2</span>
+                    </div>
+                    <div class="battle-slot left">
+                      <div class="battle-slot-bar">
+                        <span class="battle-slot-name">
+                          <span class="battle-num-badge">1</span>
+                          <span class="battle-slot-title" id="battle-slot-left-name">Tema #1</span>
+                        </span>
+                        <span class="battle-vote-pill" id="battle-slot-left-votes">0 suara</span>
+                      </div>
+                      <div class="battle-iframe-wrap" id="battle-left-wrap">
+                        <iframe id="battle-left-iframe" src="about:blank"></iframe>
+                      </div>
+                    </div>
+                    <div class="battle-vs-mid">
+                      <span class="battle-vs-badge">VS</span>
+                      <div class="battle-vs-track">
+                        <div class="battle-vs-fill-l" id="battle-arena-fill-l"></div>
+                        <div class="battle-vs-fill-r" id="battle-arena-fill-r"></div>
+                      </div>
+                    </div>
+                    <div class="battle-slot right">
+                      <div class="battle-slot-bar">
+                        <span class="battle-slot-name">
+                          <span class="battle-num-badge">2</span>
+                          <span class="battle-slot-title" id="battle-slot-right-name">Tema #2</span>
+                        </span>
+                        <span class="battle-vote-pill" id="battle-slot-right-votes">0 suara</span>
+                      </div>
+                      <div class="battle-iframe-wrap" id="battle-right-wrap">
+                        <iframe id="battle-right-iframe" src="about:blank"></iframe>
+                      </div>
+                    </div>
+                  </div>
                   <div class="phone-picker-overlay" id="phone-picker-overlay">
                     <div class="phone-picker-head">
                       <div class="phone-picker-top">
@@ -3176,15 +3384,54 @@
     let lastFrameMs = performance.now();
     const projVec = new THREE.Vector3();
 
+    const CAMERA_PRESETS = [
+      { id: 'hero-default', pos: [-1.15, 4.95, 11.7], look: [0.20, 0.05, 0.35], swayX: 0.12, swayY: 0.05 },
+      { id: 'right-orbit',  pos: [1.55, 4.30, 10.6],  look: [0.45, 0.18, 0.20], swayX: 0.14, swayY: 0.06 },
+      { id: 'booth-close',  pos: [-0.15, 3.35, 8.7],  look: [0.68, 0.36, 0.08], swayX: 0.10, swayY: 0.04 },
+      { id: 'high-garden',  pos: [-0.85, 6.60, 10.8], look: [0.25, -0.10, 0.72], swayX: 0.14, swayY: 0.05 },
+      { id: 'lounge-low',   pos: [0.55, 2.70, 10.9],  look: [0.35, 0.42, 0.18], swayX: 0.12, swayY: 0.04 },
+      { id: 'wide-meadow',  pos: [-2.05, 5.20, 12.6], look: [0.15, 0.06, 0.45], swayX: 0.15, swayY: 0.06 },
+    ];
+    let camAutoRandom = true;
+    let camTargetIdx = 0;
+    let nextCamSwitchMs = performance.now() + 11000;
+    const camCurrentPos = new THREE.Vector3(...CAMERA_PRESETS[0].pos);
+    const camCurrentLook = new THREE.Vector3(...CAMERA_PRESETS[0].look);
+    const camGoalPos = new THREE.Vector3(...CAMERA_PRESETS[0].pos);
+    const camGoalLook = new THREE.Vector3(...CAMERA_PRESETS[0].look);
+
+    function pickRandomCameraAngle(forceDifferent = true) {
+      let nextIdx = Math.floor(Math.random() * CAMERA_PRESETS.length);
+      if (forceDifferent && CAMERA_PRESETS.length > 1 && nextIdx === camTargetIdx) {
+        nextIdx = (camTargetIdx + 1 + Math.floor(Math.random() * (CAMERA_PRESETS.length - 1))) % CAMERA_PRESETS.length;
+      }
+      camTargetIdx = nextIdx;
+      nextCamSwitchMs = performance.now() + 10000 + Math.random() * 5000;
+    }
+
     function animate(nowMs) {
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, (nowMs - lastFrameMs) / 1000);
       lastFrameMs = nowMs;
       const t = nowMs * 0.001;
 
-      camera.position.x = -1.15 + Math.sin(t * 0.35) * 0.12;
-      camera.position.y = 4.95 + Math.sin(t * 0.5) * 0.05;
-      camera.lookAt(0.2, 0.05, 0.35);
+      if (camAutoRandom && nowMs >= nextCamSwitchMs) {
+        pickRandomCameraAngle(true);
+      } else if (!camAutoRandom && camTargetIdx !== 0) {
+        camTargetIdx = 0;
+      }
+      const camPreset = CAMERA_PRESETS[camTargetIdx] || CAMERA_PRESETS[0];
+      camGoalPos.set(
+        camPreset.pos[0] + Math.sin(t * 0.35) * camPreset.swayX,
+        camPreset.pos[1] + Math.sin(t * 0.5) * camPreset.swayY,
+        camPreset.pos[2],
+      );
+      camGoalLook.set(...camPreset.look);
+      const camEase = Math.min(1, dt * 1.55);
+      camCurrentPos.lerp(camGoalPos, camEase);
+      camCurrentLook.lerp(camGoalLook, camEase);
+      camera.position.copy(camCurrentPos);
+      camera.lookAt(camCurrentLook);
 
       if (doorTimer > 0) {
         doorTimer -= dt;
@@ -4281,6 +4528,19 @@
       }
     }
 
+    function resolveLocalDemoUrl(rawUrl) {
+      let target = String(rawUrl || '');
+      if (!target) return 'about:blank';
+      if (/^http:\/\/(127\.0\.0\.1|localhost):8787/i.test(target)) {
+        target = target.replace(/^http:\/\/(127\.0\.0\.1|localhost):8787/i, window.location.origin);
+      } else if (/^https?:\/\/app\.siapp\.in/i.test(target)) {
+        target = target.replace(/^https?:\/\/app\.siapp\.in/i, window.location.origin);
+      } else if (target.startsWith('/')) {
+        target = window.location.origin + target;
+      }
+      return target;
+    }
+
     function applyTheme(theme) {
       if (!theme) return;
       stopPromoVideo({ notifyServer: false });
@@ -4296,14 +4556,7 @@
       setTimeout(() => phoneFrame.classList.remove('switching'), 350);
 
       themeNameEl.textContent = theme.name;
-      let targetDemoUrl = theme.demo_url;
-      if (/^http:\/\/(127\.0\.0\.1|localhost):8787/i.test(targetDemoUrl)) {
-        targetDemoUrl = targetDemoUrl.replace(/^http:\/\/(127\.0\.0\.1|localhost):8787/i, window.location.origin);
-      } else if (/^https?:\/\/app\.siapp\.in/i.test(targetDemoUrl)) {
-        targetDemoUrl = targetDemoUrl.replace(/^https?:\/\/app\.siapp\.in/i, window.location.origin);
-      } else if (targetDemoUrl.startsWith('/')) {
-        targetDemoUrl = window.location.origin + targetDemoUrl;
-      }
+      const targetDemoUrl = resolveLocalDemoUrl(theme.demo_url);
       if (demoIframe.getAttribute('src') !== targetDemoUrl) {
         isDemoIframeLoading = true;
         pendingDemoControls = [];
@@ -4331,6 +4584,19 @@
     const battleRightCountEl = document.getElementById('battle-right-count');
     const battleFillLeftEl = document.getElementById('battle-fill-left');
     const battleFillRightEl = document.getElementById('battle-fill-right');
+    const battleSlotLeftNameEl = document.getElementById('battle-slot-left-name');
+    const battleSlotRightNameEl = document.getElementById('battle-slot-right-name');
+    const battleSlotLeftVotesEl = document.getElementById('battle-slot-left-votes');
+    const battleSlotRightVotesEl = document.getElementById('battle-slot-right-votes');
+    const battleArenaFillLeftEl = document.getElementById('battle-arena-fill-l');
+    const battleArenaFillRightEl = document.getElementById('battle-arena-fill-r');
+    const battleLeftWrapEl = document.getElementById('battle-left-wrap');
+    const battleRightWrapEl = document.getElementById('battle-right-wrap');
+    const battleLeftIframe = document.getElementById('battle-left-iframe');
+    const battleRightIframe = document.getElementById('battle-right-iframe');
+    let wasBattleActive = false;
+    let activeBattleLeftUrl = '';
+    let activeBattleRightUrl = '';
     const gameToastEl = document.getElementById('game-toast');
     const gameToastPillEl = document.getElementById('game-toast-pill');
     const gameToastIconEl = document.getElementById('game-toast-icon');
@@ -4371,9 +4637,89 @@
       });
     }
 
+    function muteNestedIframe(ifr) {
+      try {
+        const win = ifr?.contentWindow;
+        const doc = ifr?.contentDocument;
+        if (!win || !doc) return;
+        doc.querySelectorAll('audio, video').forEach((el) => {
+          el.muted = true;
+          el.volume = 0;
+          if (el.tagName === 'AUDIO' && !el.paused) el.pause();
+        });
+        win.postMessage({ type: 'LIVE_CONTROL', action: 'mute' }, '*');
+        win.postMessage({ type: 'MUTE_AUDIO' }, '*');
+      } catch {}
+    }
+
+    function fitBattleIframeSlot(wrapEl, ifr) {
+      if (!wrapEl || !ifr) return;
+      const w = wrapEl.clientWidth;
+      const h = wrapEl.clientHeight;
+      if (!w || !h) return;
+      const scale = w / TARGET_MOBILE_WIDTH;
+      ifr.style.width = `${TARGET_MOBILE_WIDTH}px`;
+      ifr.style.height = `${Math.ceil(h / scale)}px`;
+      if (typeof CSS !== 'undefined' && CSS.supports && CSS.supports('zoom', '1')) {
+        ifr.style.zoom = String(scale);
+        ifr.style.transform = 'none';
+      } else {
+        ifr.style.zoom = '';
+        ifr.style.transform = `scale(${scale})`;
+      }
+    }
+
+    function fitBattleViewports() {
+      fitBattleIframeSlot(battleLeftWrapEl, battleLeftIframe);
+      fitBattleIframeSlot(battleRightWrapEl, battleRightIframe);
+    }
+    battleLeftIframe?.addEventListener('load', () => muteNestedIframe(battleLeftIframe));
+    battleRightIframe?.addEventListener('load', () => muteNestedIframe(battleRightIframe));
+    if (battleLeftWrapEl) new ResizeObserver(fitBattleViewports).observe(battleLeftWrapEl);
+    if (battleRightWrapEl) new ResizeObserver(fitBattleViewports).observe(battleRightWrapEl);
+
+    function playBattleHorn() {
+      if (isPreviewMuted || !audioCtx || audioCtx.state !== 'running') return;
+      const notes = [392.0, 523.25, 659.25];
+      notes.forEach((freq, idx) => {
+        const start = audioCtx.currentTime + idx * 0.08;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, start);
+        g.gain.setValueAtTime(0.001, start);
+        g.gain.linearRampToValueAtTime(0.08, start + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + 0.3);
+      });
+    }
+
+    function playBattleVoteDing(side) {
+      if (isPreviewMuted || !audioCtx || audioCtx.state !== 'running') return;
+      const freq = side === 'left' ? 783.99 : 932.33;
+      const start = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, start);
+      g.gain.setValueAtTime(0.001, start);
+      g.gain.linearRampToValueAtTime(0.11, start + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, start + 0.2);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(start);
+      osc.stop(start + 0.22);
+    }
+
     function applyGameState(g) {
       if (!g) return;
       stageEl.classList.toggle('game-active', Boolean(g.enabled));
+      if (typeof g.cameraAutoRandom === 'boolean') {
+        camAutoRandom = g.cameraAutoRandom;
+      }
       gameLvlLabelEl.textContent = `LVL ${g.level || 1}`;
       gameLvlTitleEl.textContent = g.levelTitle || 'Taman Pembuka';
       const xp = Number(g.xp || 0);
@@ -4386,15 +4732,44 @@
       const battleOn = Boolean(g.enabled && b && b.active);
       stageEl.classList.toggle('battle-active', battleOn);
       if (battleOn) {
+        if (!wasBattleActive) {
+          playBattleHorn();
+          if (camAutoRandom) pickRandomCameraAngle(true);
+        }
+        themeNameEl.textContent = `${b.leftLabel} vs ${b.rightLabel}`;
         battleLeftLabelEl.textContent = `1. ${b.leftLabel}`;
         battleRightLabelEl.textContent = `2. ${b.rightLabel}`;
         battleLeftCountEl.textContent = String(b.leftVotes || 0);
         battleRightCountEl.textContent = String(b.rightVotes || 0);
+        battleSlotLeftNameEl.textContent = b.leftLabel || 'Tema #1';
+        battleSlotRightNameEl.textContent = b.rightLabel || 'Tema #2';
+        battleSlotLeftVotesEl.textContent = `${b.leftVotes || 0} suara`;
+        battleSlotRightVotesEl.textContent = `${b.rightVotes || 0} suara`;
         const total = (b.leftVotes || 0) + (b.rightVotes || 0);
         const leftPct = total > 0 ? Math.round(((b.leftVotes || 0) / total) * 100) : 50;
         battleFillLeftEl.style.width = `${leftPct}%`;
         battleFillRightEl.style.width = `${100 - leftPct}%`;
+        battleArenaFillLeftEl.style.width = `${leftPct}%`;
+        battleArenaFillRightEl.style.width = `${100 - leftPct}%`;
+
+        const nextLeftUrl = resolveLocalDemoUrl(b.leftDemoUrl);
+        const nextRightUrl = resolveLocalDemoUrl(b.rightDemoUrl);
+        if (nextLeftUrl && nextLeftUrl !== activeBattleLeftUrl) {
+          activeBattleLeftUrl = nextLeftUrl;
+          battleLeftIframe.src = nextLeftUrl;
+        }
+        if (nextRightUrl && nextRightUrl !== activeBattleRightUrl) {
+          activeBattleRightUrl = nextRightUrl;
+          battleRightIframe.src = nextRightUrl;
+        }
+        requestAnimationFrame(fitBattleViewports);
+      } else if (wasBattleActive) {
+        activeBattleLeftUrl = '';
+        activeBattleRightUrl = '';
+        battleLeftIframe.src = 'about:blank';
+        battleRightIframe.src = 'about:blank';
       }
+      wasBattleActive = battleOn;
     }
 
     function connectWebSocket() {
@@ -4487,6 +4862,12 @@
           leaveVisitor(msg.viewerName);
         } else if (msg.type === 'game_state') {
           applyGameState(msg.game);
+        } else if (msg.type === 'game_camera_angle') {
+          pickRandomCameraAngle(true);
+        } else if (msg.type === 'game_battle_vote_fx') {
+          playBattleVoteDing(msg.side);
+          const num = msg.side === 'left' ? '1' : '2';
+          showGameToast(msg.side === 'left' ? 'levelup' : 'follow', `@${msg.viewerName} dukung #${num}!`);
         } else if (msg.type === 'game_avatar_action') {
           triggerVisitorGameAction(msg.viewerName, msg.avatarUrl, msg.action, msg.label);
         } else if (msg.type === 'game_level_up') {

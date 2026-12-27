@@ -161,6 +161,7 @@ const state = {
   },
   lastSpeechEndedAt: Date.now(),
   lastIdleClipId: '',
+  lastBattleClipId: '',
   lastBridgeClipId: '',
   lastGreetClipId: '',
   lastPromoVideoId: '',
@@ -197,6 +198,8 @@ const state = {
   lastHumanAutoRotateAt: 0,
   game: {
     enabled: true,
+    playMode: false,
+    cameraAutoRandom: true,
     level: 1,
     xp: 0,
     xpTarget: 100,
@@ -206,9 +209,15 @@ const state = {
       active: false,
       leftThemeId: '',
       leftLabel: '',
+      leftDemoUrl: '',
+      leftCategory: '',
+      leftPrice: '',
       leftVotes: 0,
       rightThemeId: '',
       rightLabel: '',
+      rightDemoUrl: '',
+      rightCategory: '',
+      rightPrice: '',
       rightVotes: 0,
       voters: [],
     },
@@ -233,6 +242,8 @@ function getGamePublicState() {
     .slice(0, 3);
   return {
     enabled: g.enabled,
+    playMode: Boolean(g.playMode),
+    cameraAutoRandom: Boolean(g.cameraAutoRandom),
     level: g.level,
     levelTitle: GAME_LEVEL_TITLES[(g.level - 1) % GAME_LEVEL_TITLES.length],
     xp: g.xp,
@@ -243,9 +254,15 @@ function getGamePublicState() {
       active: g.battle.active,
       leftThemeId: g.battle.leftThemeId,
       leftLabel: g.battle.leftLabel,
+      leftDemoUrl: g.battle.leftDemoUrl || '',
+      leftCategory: g.battle.leftCategory || '',
+      leftPrice: g.battle.leftPrice || '',
       leftVotes: g.battle.leftVotes,
       rightThemeId: g.battle.rightThemeId,
       rightLabel: g.battle.rightLabel,
+      rightDemoUrl: g.battle.rightDemoUrl || '',
+      rightCategory: g.battle.rightCategory || '',
+      rightPrice: g.battle.rightPrice || '',
       rightVotes: g.battle.rightVotes,
     },
     topSupporters,
@@ -312,28 +329,85 @@ function startThemeBattle(leftId = '', rightId = '') {
   let left = leftId ? catalog.find((t) => t.id === leftId) : null;
   let right = rightId ? catalog.find((t) => t.id === rightId) : null;
   if (!left) {
-    left = state.currentTheme || catalog[0];
+    const pool = right ? catalog.filter((t) => t.id !== right.id) : catalog;
+    left = (!right && state.currentTheme)
+      ? state.currentTheme
+      : pool[Math.floor(Math.random() * pool.length)];
   }
   if (!right || right.id === left.id) {
     const pool = catalog.filter((t) => t.id !== left.id);
     right = pool[Math.floor(Math.random() * pool.length)];
   }
+  const resolvedLeft = resolveDemoTheme(left);
+  const resolvedRight = resolveDemoTheme(right);
+  state.activeChoices = null;
   state.game.battle = {
     active: true,
-    leftThemeId: left.id,
-    leftLabel: left.name,
+    leftThemeId: resolvedLeft.id,
+    leftLabel: resolvedLeft.name,
+    leftDemoUrl: resolvedLeft.demo_url,
+    leftCategory: resolvedLeft.category,
+    leftPrice: resolvedLeft.promo_price || resolvedLeft.price || '',
     leftVotes: 0,
-    rightThemeId: right.id,
-    rightLabel: right.name,
+    rightThemeId: resolvedRight.id,
+    rightLabel: resolvedRight.name,
+    rightDemoUrl: resolvedRight.demo_url,
+    rightCategory: resolvedRight.category,
+    rightPrice: resolvedRight.promo_price || resolvedRight.price || '',
     rightVotes: 0,
     voters: [],
   };
   broadcast({ type: 'game_state', game: getGamePublicState() });
   addLog({
     level: 'demo',
-    text: `Mini-Game Battle dimulai: [1] ${left.name} vs [2] ${right.name}`,
+    text: `Mini-Game Battle dimulai: [1] ${resolvedLeft.name} vs [2] ${resolvedRight.name}`,
   });
+
+  if (!state.humanHost.enabled && !state.isProcessing) {
+    announceBattleStart(state.game.battle).catch(() => {});
+  }
   return state.game.battle;
+}
+
+async function speakBattleAnnouncement(text, { fallbackClipId = 'battle-hype-open', mode = 'battle-announce' } = {}) {
+  if (state.humanHost.enabled || state.isProcessing) return;
+  let audioUrl = null;
+  if (state.defaultVoice.useGeminiTts && ai.isConfigured()) {
+    try {
+      const tts = await ai.synthesizeSpeech(text);
+      audioUrl = tts?.audioUrl || null;
+    } catch {}
+  }
+  if (!audioUrl && fallbackClipId) {
+    const clip = defaultVoices.getClipById(fallbackClipId);
+    if (clip?.audioUrl) {
+      audioUrl = clip.audioUrl;
+    }
+  }
+  const speakId = `btl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  waitForSpeechCompletion(speakId, text);
+  addLog({ level: 'ai', mode, text, audioUrl });
+  broadcast({
+    type: 'host_idle',
+    speakId,
+    topic: 'battle',
+    isBattleVoice: true,
+    replyText: text,
+    audioUrl,
+  });
+}
+
+async function announceBattleStart(b) {
+  if (!b?.active) return;
+  const text = `Perang tema dimulai kak! Nomor 1 ada tema ${b.leftLabel}, melawan nomor 2 tema ${b.rightLabel}. Bagusan tema mana nih? Langsung ketik 1 atau 2 di komentar sekarang!`;
+  await speakBattleAnnouncement(text, { fallbackClipId: 'battle-hype-open', mode: 'battle-open' });
+}
+
+async function announceBattleWinner(winner, b) {
+  if (!winner) return;
+  const scoreNote = b ? ` dengan skor ${Math.max(b.leftVotes || 0, b.rightVotes || 0)} suara` : '';
+  const text = `Waktu perang tema selesai! Pemenangnya adalah tema ${winner.name}${scoreNote}! Yuk kita lihat tampilan penuh temanya di layar HP ya kak!`;
+  await speakBattleAnnouncement(text, { fallbackClipId: 'battle-hype-promo', mode: 'battle-winner' });
 }
 
 function parseGameChatCommand(rawComment) {
@@ -351,6 +425,12 @@ function parseGameChatCommand(rawComment) {
   }
   if (/^(!?(hati|love|loveit|suka|keren)|❤️+|💖+)$/.test(text)) {
     return { kind: 'avatar_action', action: 'heart', label: 'Kasih Hati!' };
+  }
+  if (/^(!?(dadah|wave|salam|halo|hai))$/.test(text)) {
+    return { kind: 'avatar_action', action: 'wave', label: 'Dadah!' };
+  }
+  if (/^(!?(hore|semangat|cheer|tepuk))$/.test(text)) {
+    return { kind: 'avatar_action', action: 'cheer', label: 'Hore!' };
   }
   if (/^(!?(siang|pagi)|mode siang)$/.test(text)) {
     return { kind: 'mood', mood: 'day', label: 'Mode Siang' };
@@ -1286,6 +1366,12 @@ function handleViewerComment({ viewerName, avatarUrl, comment, forceSwitch = fal
         action: 'jump',
         label: `Vote #${gameCmd.side === 'left' ? '1' : '2'}!`,
       });
+      broadcast({
+        type: 'game_battle_vote_fx',
+        viewerName: cleanName,
+        side: gameCmd.side,
+        themeLabel: gameCmd.side === 'left' ? b.leftLabel : b.rightLabel,
+      });
       addGameProgress({ viewerName: cleanName, avatarUrl: resolvedAvatar, xpGain: 12, scoreGain: 15, source });
     }
     return { status: 200, ok: true, instantGameCommand: true, queued: state.queue.length };
@@ -1529,6 +1615,36 @@ app.post('/api/bgm-control', (req, res) => {
   return res.json({ ok: true, bgm: state.bgm });
 });
 
+function triggerBattleClip({ clipId = null, manual = false } = {}) {
+  const clip = clipId
+    ? defaultVoices.getClipById(clipId)
+    : defaultVoices.pickNextClip('battle', state.lastBattleClipId);
+
+  if (!clip) return null;
+  if (!clip.audioUrl && !manual && !state.defaultVoice.allowBrowserTts) return null;
+
+  state.lastBattleClipId = clip.id;
+  const speakId = `btl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  waitForSpeechCompletion(speakId, clip.text);
+
+  addLog({
+    level: 'ai',
+    mode: manual ? 'manual-battle' : 'auto-battle',
+    text: clip.text,
+    audioUrl: clip.audioUrl,
+  });
+  broadcast({
+    type: 'host_idle',
+    speakId,
+    clipId: clip.id,
+    topic: 'battle',
+    isBattleVoice: true,
+    replyText: clip.text,
+    audioUrl: clip.audioUrl,
+  });
+  return clip;
+}
+
 function triggerIdleClip({ clipId = null, topic = null, manual = false } = {}) {
   const clip = clipId
     ? defaultVoices.getClipById(clipId)
@@ -1699,6 +1815,36 @@ setInterval(async () => {
 
   idleTickBusy = true;
   try {
+    // Saat mode Perang 2 Tema (Battle) aktif: putar suara khusus MC Battle & jangan auto-spill tema lain!
+    if (state.game.enabled && state.game.battle.active) {
+      if (state.defaultVoice.idleEnabled) {
+        triggerBattleClip({ manual: false });
+      }
+      return;
+    }
+
+    // Saat Mode Asyik (tanpa katalog) aktif: jangan auto-spill katalog HP, fokus ajak main & tap layar!
+    if (state.game.enabled && state.game.playMode) {
+      if (waitingPromoVideo) {
+        stopActivePromoVideo();
+      }
+      if (state.defaultVoice.idleEnabled) {
+        const playClipIds = [
+          'idle-game-commands-1',
+          'idle-game-levelup-1',
+          'idle-tap-like-2',
+          'idle-greet-ask-1',
+        ].filter((id) => defaultVoices.getClipById(id)?.audioUrl);
+        const candidates = playClipIds.filter((id) => id !== state.lastIdleClipId);
+        const pickList = candidates.length > 0 ? candidates : playClipIds;
+        const chosenId = pickList.length > 0
+          ? pickList[Math.floor(Math.random() * pickList.length)]
+          : null;
+        triggerIdleClip({ clipId: chosenId, manual: false });
+      }
+      return;
+    }
+
     const cycle = state.idleCycleIndex;
     state.idleCycleIndex = (state.idleCycleIndex + 1) % 6;
 
@@ -1844,7 +1990,9 @@ app.post('/api/default-voices/play', (req, res) => {
   }
   const clipId = req.body?.clipId ? String(req.body.clipId) : null;
   const topic = req.body?.topic ? String(req.body.topic) : null;
-  const clip = triggerIdleClip({ clipId, topic, manual: true });
+  const clip = topic === 'battle'
+    ? triggerBattleClip({ clipId, manual: true })
+    : triggerIdleClip({ clipId, topic, manual: true });
   if (!clip) {
     return res.status(404).json({ error: 'Klip suara AI default tidak ditemukan.' });
   }
@@ -1874,6 +2022,24 @@ app.post('/api/game/config', (req, res) => {
   const b = req.body || {};
   const g = state.game;
   if (typeof b.enabled === 'boolean') g.enabled = b.enabled;
+  if (typeof b.playMode === 'boolean') {
+    g.playMode = b.playMode;
+    if (g.playMode) {
+      g.enabled = true;
+      state.activeChoices = null;
+      if (waitingPromoVideo) stopActivePromoVideo();
+      addLog({
+        level: 'demo',
+        text: 'Mode Asyik (Tanpa Katalog) aktif — fokus arena taman 3D & interaksi penonton!',
+      });
+    } else {
+      addLog({
+        level: 'demo',
+        text: 'Mode Katalog aktif — layar HP katalog ditampilkan kembali.',
+      });
+    }
+  }
+  if (typeof b.cameraAutoRandom === 'boolean') g.cameraAutoRandom = b.cameraAutoRandom;
   if (typeof b.worldMood === 'string' && GAME_MOODS.includes(b.worldMood)) {
     g.worldMood = b.worldMood;
   }
@@ -1892,6 +2058,10 @@ app.post('/api/game/action', (req, res) => {
   const action = String(req.body?.action || '');
   const g = state.game;
 
+  if (action === 'random_camera') {
+    broadcast({ type: 'game_camera_angle', random: true });
+    return res.json({ ok: true, game: getGamePublicState() });
+  }
   if (action === 'party') {
     broadcast({ type: 'game_party', triggeredBy: 'Host' });
     return res.json({ ok: true, game: getGamePublicState() });
@@ -1914,12 +2084,16 @@ app.post('/api/game/action', (req, res) => {
       const catalog = getResolvedCatalog();
       const winner = catalog.find((t) => t.id === winnerThemeId);
       if (winner) {
+        const snapshot = { ...b };
         state.activeChoices = null;
         state.currentTheme = winner;
         state.highlightNote = `Pemenang Battle! ${winner.category}`;
         broadcast({ type: 'show_demo', theme: winner, highlightNote: state.highlightNote });
         broadcast({ type: 'game_party', triggeredBy: winner.name });
         addLog({ level: 'demo', text: `Battle selesai! Tema pemenang "${winner.name}" ditampilkan di HP.` });
+        if (!state.humanHost.enabled && !state.isProcessing) {
+          announceBattleWinner(winner, snapshot).catch(() => {});
+        }
       }
       broadcast({ type: 'game_state', game: getGamePublicState() });
     }

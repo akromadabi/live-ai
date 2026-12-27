@@ -504,6 +504,70 @@ export const DEFAULT_VOICE_SCRIPTS = [
     spokenText:
       'Makasih banyak ya kak! Jangan lupa bantu tap-tap layar dan like live nya, kalau mau lihat tema lain atau tanya fitur undangan tinggal tulis di komentar aja ya.',
   },
+  // === BATTLE MODE CLIPS (7 variasi suara khusus saat Perang 2 Tema) ===
+  {
+    id: 'battle-hype-open',
+    category: 'battle',
+    topic: 'battle',
+    topicLabel: 'Battle: Pembuka Perang 2 Tema',
+    text: 'Perang tema dimulai kak! Lihat dua tema di layar HP atas dan bawah, bagusan nomor 1 atau nomor 2 nih? Langsung komen angka 1 atau 2 sekarang!',
+    spokenText:
+      'Perang tema dimulai kak! Lihat dua tema di layar H P atas dan bawah, bagusan nomor satu atau nomor dua nih? Langsung komen angka satu atau dua sekarang!',
+  },
+  {
+    id: 'battle-hype-vote',
+    category: 'battle',
+    topic: 'battle',
+    topicLabel: 'Battle: Ajak Vote 1 atau 2',
+    text: 'Ayo dukung tema favorit kamu kak! Ketik angka 1 untuk tema atas, atau angka 2 untuk tema bawah di kolom komentar, sambil tap-tap layarnya biar tim kamu menang!',
+    spokenText:
+      'Ayo dukung tema favorit kamu kak! Ketik angka satu untuk tema atas, atau angka dua untuk tema bawah di kolom komentar, sambil tap-tap layarnya biar tim kamu menang!',
+  },
+  {
+    id: 'battle-hype-compare',
+    category: 'battle',
+    topic: 'battle',
+    topicLabel: 'Battle: Bandingkan Desain',
+    text: 'Skor battle lagi seru banget nih! Coba bandingin warna, desain, dan animasi tema nomor 1 di atas versus nomor 2 di bawah, mana yang paling cocok buat acaramu kak?',
+    spokenText:
+      'Skor battle lagi seru banget nih! Coba bandingin warna, desain, dan animasi tema nomor satu di atas versus nomor dua di bawah, mana yang paling cocok buat acaramu kak?',
+  },
+  {
+    id: 'battle-hype-newcomer',
+    category: 'battle',
+    topic: 'battle',
+    topicLabel: 'Battle: Ajak Penonton Baru Vote',
+    text: 'Yang baru masuk live merapat yuk! Kita lagi adu dua tema undangan digital di layar HP, tinggal tulis angka 1 atau 2 di komentar buat vote tema paling keren!',
+    spokenText:
+      'Yang baru masuk live merapat yuk! Kita lagi adu dua tema undangan digital di layar H P, tinggal tulis angka satu atau dua di komentar buat vote tema paling keren!',
+  },
+  {
+    id: 'battle-hype-neck',
+    category: 'battle',
+    topic: 'battle',
+    topicLabel: 'Battle: Skor Kejar-Kejaran',
+    text: 'Wah poinnya kejar-kejaran banget nih kak! Satu komentar kamu menentukan juara battle hari ini, buruan ketik 1 atau 2 sebelum battle-nya ditutup!',
+    spokenText:
+      'Wah poinnya kejar-kejaran banget nih kak! Satu komentar kamu menentukan juara battle hari ini, buruan ketik satu atau dua sebelum battle nya ditutup!',
+  },
+  {
+    id: 'battle-hype-tap',
+    category: 'battle',
+    topic: 'battle',
+    topicLabel: 'Battle: Hype & Tap Layar',
+    text: 'Sambil vote tim 1 atau tim 2 di komentar, yuk bantu tap-tap layar dan kasih love-nya kak biar suasana perang tema di panggung makin rame dan meriah!',
+    spokenText:
+      'Sambil vote tim satu atau tim dua di komentar, yuk bantu tap-tap layar dan kasih love nya kak biar suasana perang tema di panggung makin rame dan meriah!',
+  },
+  {
+    id: 'battle-hype-promo',
+    category: 'battle',
+    topic: 'battle',
+    topicLabel: 'Battle: Dua-Duanya Bisa Coba Gratis',
+    text: 'Dua-duanya kece banget ya kak, undangan digital mulai 40 ribuan dan bisa dicoba gratis dulu! Tapi hari ini harus ada juaranya: tim 1 atau tim 2 nih? Komen yuk!',
+    spokenText:
+      'Dua-duanya kece banget ya kak, undangan digital mulai empat puluh ribuan dan bisa dicoba gratis dulu! Tapi hari ini harus ada juaranya: tim satu atau tim dua nih? Komen yuk!',
+  },
 ];
 
 function computeScriptHash(item, { voice, sellingChannel }) {
