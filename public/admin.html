@@ -1212,6 +1212,171 @@
     .btn-settings-trigger:hover { opacity: 0.9; }
     .btn-settings-trigger:active { transform: scale(0.97); }
 
+    .btn-camera-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+    .btn-camera-trigger:hover { background: var(--bg-hover); border-color: var(--accent); }
+    .btn-camera-trigger:active { transform: scale(0.97); }
+    .btn-camera-trigger.open {
+      border-color: var(--emerald);
+      background: var(--emerald-soft);
+      color: var(--ok-text);
+    }
+    .cam-pill-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1.5px 6px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      max-width: 118px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .btn-camera-trigger.open .cam-pill-tag {
+      border-color: rgba(16, 185, 129, 0.35);
+      color: var(--ok-text);
+    }
+
+    /* Non-blocking Floating Camera Picker (anchored away from right Monitor OBS preview) */
+    .camera-popover {
+      position: fixed;
+      top: 68px;
+      right: calc(410px + max(0px, (100vw - 1400px) / 2) + 14px);
+      width: min(460px, calc(100vw - 450px));
+      max-height: calc(100vh - 92px);
+      z-index: 115;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.36);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .camera-popover.open { display: flex; }
+    @media (max-width: 1040px) {
+      .camera-popover {
+        right: auto;
+        left: 14px;
+        width: min(420px, calc(100vw - 28px));
+        max-height: 62vh;
+      }
+    }
+    .camera-pop-head {
+      padding: 12px 15px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .camera-pop-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .camera-pop-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .camera-pop-controls {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--bg-canvas);
+    }
+    .camera-angles-grid {
+      padding: 12px 14px 14px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      overflow-y: auto;
+    }
+    @media (max-width: 560px) {
+      .camera-angles-grid { grid-template-columns: 1fr; }
+    }
+    .cam-angle-btn {
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+    }
+    .cam-angle-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+    .cam-angle-btn:active { transform: scale(0.98); }
+    .cam-angle-btn.active {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      color: var(--ok-text);
+    }
+    .cam-angle-name {
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .cam-angle-tag {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .cam-angle-btn.active .cam-angle-tag {
+      border-color: rgba(16, 185, 129, 0.4);
+      color: var(--ok-text);
+    }
+    .cam-angle-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+    .cam-angle-btn.active .cam-angle-desc {
+      color: var(--ok-text);
+      opacity: 0.88;
+    }
+
     /* Settings Popup Modal */
     .settings-backdrop {
       position: fixed;
@@ -1523,6 +1688,11 @@
         <button type="button" class="status-pill warn clickable" id="tts-status" style="border:none;font-family:inherit;" title="Klik untuk aktif/nonaktifkan suara TTS saat menjawab komentar"><span class="status-dot"></span><span>TTS: Cek...</span></button>
         <button type="button" class="status-pill clickable" id="topbar-tiktok-pill" style="font-family:inherit;" title="Klik untuk mengatur akun TikTok Live di Pengaturan"><span class="status-dot"></span><span>TikTok: Belum Terhubung</span></button>
         <span class="status-pill" id="queue-status">Antrean: 0</span>
+        <button type="button" class="btn-camera-trigger" id="open-camera-btn" title="Pilih sudut kamera 3D secara langsung tanpa menutup preview">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Kamera</span>
+          <span class="cam-pill-tag" id="topbar-cam-tag">Auto</span>
+        </button>
         <button type="button" class="btn-settings-trigger" id="open-settings-btn">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span>Pengaturan</span>
@@ -1729,6 +1899,25 @@
       </div>
     </aside>
   </main>
+
+  <!-- POPUP NON-BLOCKING PILIH SUDUT KAMERA 3D (PREVIEW TETAP TERLIHAT) -->
+  <section class="camera-popover" id="camera-popover" role="dialog" aria-label="Pilih Sudut Kamera 3D">
+    <div class="camera-pop-head">
+      <div>
+        <div class="camera-pop-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Pilih Sudut Kamera 3D</span>
+        </div>
+        <div class="camera-pop-sub" id="cam-pop-mode-label">Mode Katalog • Klik langsung untuk lihat di preview</div>
+      </div>
+      <button type="button" class="settings-close-btn" id="close-camera-btn" aria-label="Tutup Pilihan Kamera">&times;</button>
+    </div>
+    <div class="camera-pop-controls">
+      <button type="button" class="btn-action join" id="cam-pop-auto-btn">Auto Random: Aktif</button>
+      <button type="button" class="btn-action" id="cam-pop-random-btn">Acak Sudut Sekarang</button>
+    </div>
+    <div class="camera-angles-grid" id="cam-angles-grid"></div>
+  </section>
 
   <!-- POPUP PENGATURAN LENGKAP (AKUN TIKTOK, SUASANA, LATAR, SUARA & TES) -->
   <div class="settings-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
@@ -3409,7 +3598,140 @@
       });
     });
 
-    let gameState = { enabled: true, playMode: false, cameraAutoRandom: true, level: 1, xp: 0, xpTarget: 100, totalLikes: 0, worldMood: 'day', battle: { active: false } };
+    let gameState = { enabled: true, playMode: false, cameraAutoRandom: true, cameraPresetId: '', level: 1, xp: 0, xpTarget: 100, totalLikes: 0, worldMood: 'day', battle: { active: false } };
+    const CAMERA_ANGLES_CATALOG = [
+      { id: 'hero-wide',         tag: 'Wide',     name: 'Utama (Gerai Penuh)',    desc: 'Sudut standar seimbang' },
+      { id: 'host-closeup',      tag: 'Close-up', name: 'Close-up Host & Kasir',  desc: 'Sorot host & meja kasir' },
+      { id: 'diag-left-sweep',   tag: 'Kiri',     name: 'Samping Kiri Menyapu',   desc: 'Sudut diagonal dari kiri' },
+      { id: 'diag-right-corner', tag: 'Kanan',    name: 'Pojok Kanan Dalam',      desc: 'Lihat jendela & lounge' },
+      { id: 'lounge-low-hero',   tag: 'Low',      name: 'Sudut Rendah Hero',      desc: 'Dari lantai menatap atas' },
+      { id: 'high-isometric',    tag: 'Atas',     name: 'Tampak Atas Isometrik',  desc: 'Lihat seluruh ruangan' },
+      { id: 'door-welcome',      tag: 'Pintu',    name: 'Arah Pintu Masuk',       desc: 'Pantau tamu yang datang' },
+      { id: 'meadow-panorama',   tag: 'Jauh',     name: 'Panorama Taman Luas',    desc: 'Tarik jauh taman & gerai' },
+      { id: 'overflow-cozy',     tag: 'Lounge',   name: 'Area Kursi Bawah',       desc: 'Fokus tamu duduk & host' },
+    ];
+    const CAMERA_ANGLES_PLAY = [
+      { id: 'play-hero',          tag: 'Utama',    name: 'Utama Arena',            desc: 'Posisi seimbang depan' },
+      { id: 'play-stage-closeup', tag: 'Close-up', name: 'Close-up Panggung Joget', desc: 'Dekat lantai dansa' },
+      { id: 'play-left-flank',    tag: 'Kiri',     name: 'Samping Kiri Arena',     desc: 'Sudut serong kiri' },
+      { id: 'play-right-flank',   tag: 'Kanan',    name: 'Samping Kanan Arena',    desc: 'Sudut serong kanan' },
+      { id: 'play-low-hypeman',   tag: 'Low',      name: 'Sudut Rendah Pesta',     desc: 'Dari bawah panggung' },
+      { id: 'play-birdseye',      tag: 'Atas',     name: 'Tampak Atas Penuh',      desc: 'Bird-eye arena 3D' },
+      { id: 'play-counter-back',  tag: 'Host',     name: 'Arah Host & Papan Nama', desc: 'Menghadap ke kasir' },
+      { id: 'play-wide-orbit',    tag: 'Lebar',    name: 'Orbit Lebar Kanan',      desc: 'Sudut luas dari kanan' },
+    ];
+    const openCameraBtn = document.getElementById('open-camera-btn');
+    const closeCameraBtn = document.getElementById('close-camera-btn');
+    const cameraPopoverEl = document.getElementById('camera-popover');
+    const topbarCamTagEl = document.getElementById('topbar-cam-tag');
+    const camPopModeLabelEl = document.getElementById('cam-pop-mode-label');
+    const camPopAutoBtn = document.getElementById('cam-pop-auto-btn');
+    const camPopRandomBtn = document.getElementById('cam-pop-random-btn');
+    const camAnglesGridEl = document.getElementById('cam-angles-grid');
+
+    function getActiveCameraAngleList() {
+      return (gameState.enabled && gameState.playMode) ? CAMERA_ANGLES_PLAY : CAMERA_ANGLES_CATALOG;
+    }
+
+    function renderCameraAnglesGrid() {
+      if (!camAnglesGridEl) return;
+      const list = getActiveCameraAngleList();
+      const isPlay = Boolean(gameState.enabled && gameState.playMode);
+      const selectedId = gameState.cameraPresetId || '';
+      const camAuto = gameState.cameraAutoRandom !== false;
+
+      if (camPopModeLabelEl) {
+        camPopModeLabelEl.textContent = `${isPlay ? 'Mode Asyik' : 'Mode Katalog'} • Klik langsung untuk lihat di preview`;
+      }
+      if (camPopAutoBtn) {
+        camPopAutoBtn.textContent = camAuto ? 'Auto Random: Aktif' : 'Auto Random: Terkunci';
+        camPopAutoBtn.classList.toggle('join', camAuto);
+      }
+      if (topbarCamTagEl) {
+        const activeMeta = list.find((a) => a.id === selectedId);
+        topbarCamTagEl.textContent = !camAuto && activeMeta ? activeMeta.name : (camAuto ? 'Auto' : 'Terkunci');
+      }
+
+      camAnglesGridEl.innerHTML = '';
+      for (const item of list) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `cam-angle-btn${selectedId === item.id ? ' active' : ''}`;
+        btn.innerHTML = `
+          <div class="cam-angle-name">
+            <span>${item.name}</span>
+            <span class="cam-angle-tag">${item.tag}</span>
+          </div>
+          <div class="cam-angle-desc">${item.desc}</div>
+        `;
+        btn.addEventListener('click', async () => {
+          const data = await apiPost('/api/game/action', {
+            action: 'set_camera',
+            presetId: item.id,
+            lock: true,
+          }, { btn, successText: `Kamera: ${item.name}` });
+          if (data?.game) syncGameUi(data.game);
+        });
+        camAnglesGridEl.appendChild(btn);
+      }
+    }
+
+    function positionCameraPopover() {
+      if (!cameraPopoverEl || !cameraPopoverEl.classList.contains('open')) return;
+      const topbarEl = document.querySelector('.topbar');
+      const monitorEl = document.querySelector('.monitor');
+      const topbarBottom = topbarEl ? topbarEl.getBoundingClientRect().bottom : 64;
+      const topPx = Math.max(12, Math.round(topbarBottom + 8));
+      cameraPopoverEl.style.top = `${topPx}px`;
+      cameraPopoverEl.style.maxHeight = `${Math.max(260, window.innerHeight - topPx - 16)}px`;
+
+      if (window.innerWidth > 1040 && monitorEl) {
+        const monRect = monitorEl.getBoundingClientRect();
+        const availLeft = Math.max(280, monRect.left - 16);
+        const popW = Math.min(460, availLeft - 14);
+        cameraPopoverEl.style.width = `${Math.max(260, popW)}px`;
+        cameraPopoverEl.style.left = `${Math.max(12, monRect.left - Math.max(260, popW) - 14)}px`;
+        cameraPopoverEl.style.right = 'auto';
+      } else {
+        cameraPopoverEl.style.width = '';
+        cameraPopoverEl.style.left = '';
+        cameraPopoverEl.style.right = '';
+      }
+    }
+
+    function toggleCameraPopover(forceOpen) {
+      if (!cameraPopoverEl) return;
+      const next = typeof forceOpen === 'boolean' ? forceOpen : !cameraPopoverEl.classList.contains('open');
+      cameraPopoverEl.classList.toggle('open', next);
+      openCameraBtn?.classList.toggle('open', next);
+      if (next) {
+        renderCameraAnglesGrid();
+        positionCameraPopover();
+      }
+    }
+    window.addEventListener('resize', positionCameraPopover);
+
+    openCameraBtn?.addEventListener('click', () => toggleCameraPopover());
+    closeCameraBtn?.addEventListener('click', () => toggleCameraPopover(false));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && cameraPopoverEl?.classList.contains('open')) toggleCameraPopover(false);
+    });
+    camPopAutoBtn?.addEventListener('click', async () => {
+      const next = gameState.cameraAutoRandom === false;
+      const data = await apiPost('/api/game/config', { cameraAutoRandom: next }, {
+        btn: camPopAutoBtn,
+        successText: next ? 'Kamera 3D Auto Random diaktifkan' : 'Sudut kamera dikunci',
+      });
+      if (data?.game) syncGameUi(data.game);
+    });
+    camPopRandomBtn?.addEventListener('click', async (e) => {
+      const data = await apiPost('/api/game/action', { action: 'random_camera' }, {
+        btn: e.currentTarget,
+        successText: 'Sudut kamera 3D diacak!',
+      });
+      if (data?.game) syncGameUi(data.game);
+    });
+    renderCameraAnglesGrid();
     const gameStatusPill = document.getElementById('game-status-pill');
     const gameStatusText = document.getElementById('game-status-text');
     const gamePlayModeBtn = document.getElementById('game-playmode-btn');
@@ -3598,6 +3920,7 @@
       const camAuto = gameState.cameraAutoRandom !== false;
       gameCameraAutoBtn.textContent = `Kamera 3D: ${camAuto ? 'Auto Random' : 'Diam'}`;
       gameCameraAutoBtn.classList.toggle('join', camAuto);
+      renderCameraAnglesGrid();
 
       const mood = gameState.worldMood || 'day';
       gameMoodBadge.textContent = `Aktif: ${MOOD_LABELS[mood] || 'Siang'}`;

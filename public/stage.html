@@ -3889,6 +3889,17 @@
       nextCamSwitchMs = performance.now() + 8000 + Math.random() * 4000;
     }
 
+    function selectCameraPresetById(presetId) {
+      if (!presetId) return false;
+      const presets = isPlayMode ? PLAY_CAMERA_PRESETS : CAMERA_PRESETS;
+      const idx = presets.findIndex((p) => p.id === presetId);
+      if (idx === -1) return false;
+      camTargetIdx = idx;
+      camLastGroup = presets[idx]?.group || '';
+      nextCamSwitchMs = performance.now() + 9000;
+      return true;
+    }
+
     function animate(nowMs) {
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, (nowMs - lastFrameMs) / 1000);
@@ -5700,15 +5711,17 @@
     function applyGameState(g) {
       if (!g) return;
       stageEl.classList.toggle('game-active', Boolean(g.enabled));
-      if (typeof g.cameraAutoRandom === 'boolean') {
-        if (camAutoRandom && !g.cameraAutoRandom) {
-          camTargetIdx = 0;
-        }
-        camAutoRandom = g.cameraAutoRandom;
-      }
       const nextPlayMode = Boolean(g.enabled && g.playMode);
       const playModeChanged = nextPlayMode !== isPlayMode;
       isPlayMode = nextPlayMode;
+      if (typeof g.cameraAutoRandom === 'boolean') {
+        camAutoRandom = g.cameraAutoRandom;
+      }
+      if (g.cameraPresetId) {
+        selectCameraPresetById(g.cameraPresetId);
+      } else if (typeof g.cameraAutoRandom === 'boolean' && !g.cameraAutoRandom && !g.cameraPresetId) {
+        // Keep current angle if locked without specific id
+      }
       stageEl.classList.toggle('play-mode', isPlayMode);
       playArenaGroup.visible = isPlayMode;
 
@@ -5913,7 +5926,11 @@
         } else if (msg.type === 'game_state') {
           applyGameState(msg.game);
         } else if (msg.type === 'game_camera_angle') {
-          pickRandomCameraAngle(true);
+          if (msg.presetId) {
+            selectCameraPresetById(msg.presetId);
+          } else {
+            pickRandomCameraAngle(true);
+          }
         } else if (msg.type === 'game_battle_vote_fx') {
           playBattleVoteDing(msg.side);
           const num = msg.side === 'left' ? '1' : '2';

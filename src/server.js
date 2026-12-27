@@ -224,6 +224,7 @@ const state = {
     enabled: true,
     playMode: false,
     cameraAutoRandom: true,
+    cameraPresetId: '',
     level: 1,
     xp: 0,
     xpTarget: 100,
@@ -268,6 +269,7 @@ function getGamePublicState() {
     enabled: g.enabled,
     playMode: Boolean(g.playMode),
     cameraAutoRandom: Boolean(g.cameraAutoRandom),
+    cameraPresetId: String(g.cameraPresetId || ''),
     level: g.level,
     levelTitle: GAME_LEVEL_TITLES[(g.level - 1) % GAME_LEVEL_TITLES.length],
     xp: g.xp,
@@ -2122,7 +2124,16 @@ app.post('/api/game/config', (req, res) => {
       });
     }
   }
-  if (typeof b.cameraAutoRandom === 'boolean') g.cameraAutoRandom = b.cameraAutoRandom;
+  if (typeof b.cameraAutoRandom === 'boolean') {
+    g.cameraAutoRandom = b.cameraAutoRandom;
+    if (b.cameraAutoRandom) g.cameraPresetId = '';
+  }
+  if (typeof b.cameraPresetId === 'string') {
+    g.cameraPresetId = b.cameraPresetId.trim().slice(0, 60);
+    if (g.cameraPresetId) {
+      broadcast({ type: 'game_camera_angle', random: false, presetId: g.cameraPresetId });
+    }
+  }
   if (typeof b.worldMood === 'string' && GAME_MOODS.includes(b.worldMood)) {
     g.worldMood = b.worldMood;
   }
@@ -2142,7 +2153,22 @@ app.post('/api/game/action', (req, res) => {
   const g = state.game;
 
   if (action === 'random_camera') {
+    g.cameraPresetId = '';
     broadcast({ type: 'game_camera_angle', random: true });
+    broadcast({ type: 'game_state', game: getGamePublicState() });
+    return res.json({ ok: true, game: getGamePublicState() });
+  }
+  if (action === 'set_camera') {
+    const presetId = String(req.body?.presetId || '').trim().slice(0, 60);
+    if (!presetId) {
+      return res.status(400).json({ error: 'presetId kamera wajib diisi.' });
+    }
+    g.cameraPresetId = presetId;
+    if (req.body?.lock !== false) {
+      g.cameraAutoRandom = false;
+    }
+    broadcast({ type: 'game_camera_angle', random: false, presetId });
+    broadcast({ type: 'game_state', game: getGamePublicState() });
     return res.json({ ok: true, game: getGamePublicState() });
   }
   if (action === 'party') {
