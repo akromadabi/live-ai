@@ -1573,6 +1573,84 @@
     .battle-pick-chip:hover { background: var(--bg-hover); border-color: var(--border-strong); }
     .battle-pick-chip small { font-size: 10.5px; color: var(--text-muted); font-weight: 500; }
 
+    .battle-primary-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 8px 10px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+    .btn-battle-main {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-battle-main:active:not(:disabled) { transform: scale(0.97); }
+    .btn-battle-main:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+    .btn-battle-start {
+      background: var(--emerald);
+      color: #ffffff;
+      border-color: rgba(16, 185, 129, 0.7);
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.25);
+    }
+    .btn-battle-start:hover:not(:disabled) { background: #059669; }
+    .btn-battle-start.is-running {
+      background: var(--bg-elevated);
+      color: var(--ok-text);
+      border-color: rgba(16, 185, 129, 0.4);
+      box-shadow: none;
+    }
+    .btn-battle-stop {
+      background: var(--rose);
+      color: #ffffff;
+      border-color: rgba(239, 68, 68, 0.75);
+      box-shadow: 0 2px 10px rgba(239, 68, 68, 0.28);
+    }
+    .btn-battle-stop:hover:not(:disabled) { background: #dc2626; }
+    .btn-battle-stop:disabled {
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      border-color: var(--border);
+      box-shadow: none;
+    }
+    .btn-battle-finish {
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--warn-text);
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+    .btn-battle-finish:hover:not(:disabled) { background: rgba(245, 158, 11, 0.28); }
+    .battle-state-badge {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .battle-state-badge.is-live {
+      background: rgba(239, 68, 68, 0.14);
+      color: var(--danger-text);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
     /* Upgraded Theme Card + VS quick buttons */
     .theme-search-row {
       display: flex;
@@ -1764,15 +1842,28 @@
           <span style="color:var(--ok-text);" id="game-battle-live-tag">Sedang Berlangsung</span>
         </div>
 
+        <div class="battle-primary-controls">
+          <button type="button" class="btn-battle-main btn-battle-start" id="game-battle-start">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span id="game-battle-start-label">Mulai Battle</span>
+          </button>
+          <button type="button" class="btn-battle-main btn-battle-stop" id="game-battle-stop" disabled title="Hentikan dan tutup arena Battle 2 Tema">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+            <span>Berhenti Battle</span>
+          </button>
+          <button type="button" class="btn-battle-main btn-battle-finish" id="game-battle-finish" disabled title="Hitung vote dan tampilkan pemenang Battle">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            <span>Umumkan Pemenang</span>
+          </button>
+          <span class="battle-state-badge" id="battle-state-badge">Siap Dimulai</span>
+        </div>
+
         <div class="game-btn-row">
-          <button type="button" class="btn-action join" id="game-battle-start">Mulai Battle 2 Tema</button>
           <button type="button" class="btn-action" id="battle-use-current-btn">Tema Aktif → #1</button>
           <button type="button" class="btn-action" id="battle-randomize-pair">Acak 2 Tema</button>
           <button type="button" class="btn-action" data-quick-duel="netflix|spotify">Duel: Wedflix vs Spotify</button>
           <button type="button" class="btn-action" data-quick-duel="adat-jawa-emas|room-bali">Duel: Jawa vs Bali</button>
           <button type="button" class="btn-action voice-topic-btn" data-topic="battle" id="battle-play-voice-btn">Putar Suara Battle</button>
-          <button type="button" class="btn-action" id="game-battle-finish" style="display:none;">Umumkan Pemenang</button>
-          <button type="button" class="btn-action leave" id="game-battle-stop" style="display:none;">Batalkan</button>
         </div>
       </section>
 
@@ -3749,8 +3840,10 @@
     const gameBattleStatusEl = document.getElementById('game-battle-status');
     const gameBattleMatchupEl = document.getElementById('game-battle-matchup');
     const gameBattleStartBtn = document.getElementById('game-battle-start');
+    const gameBattleStartLabel = document.getElementById('game-battle-start-label');
     const gameBattleFinishBtn = document.getElementById('game-battle-finish');
     const gameBattleStopBtn = document.getElementById('game-battle-stop');
+    const battleStateBadgeEl = document.getElementById('battle-state-badge');
     const MOOD_LABELS = { day: 'Siang', golden: 'Senja', evening: 'Malam' };
 
     const battleCard1 = document.getElementById('battle-card-1');
@@ -3945,9 +4038,16 @@
         }
         syncBattleCardsUi();
       }
-      gameBattleStartBtn.textContent = battleOn ? 'Mulai / Ganti Battle' : 'Mulai Battle 2 Tema';
-      gameBattleFinishBtn.style.display = battleOn ? 'inline-flex' : 'none';
-      gameBattleStopBtn.style.display = battleOn ? 'inline-flex' : 'none';
+      if (gameBattleStartLabel) {
+        gameBattleStartLabel.textContent = battleOn ? 'Ganti Pasangan Battle' : 'Mulai Battle';
+      }
+      gameBattleStartBtn.classList.toggle('is-running', battleOn);
+      gameBattleStopBtn.disabled = !battleOn;
+      gameBattleFinishBtn.disabled = !battleOn;
+      if (battleStateBadgeEl) {
+        battleStateBadgeEl.textContent = battleOn ? 'Battle Sedang Jalan' : 'Siap Dimulai';
+        battleStateBadgeEl.classList.toggle('is-live', battleOn);
+      }
     }
 
     if (gamePlayModeBtn) {
@@ -4028,7 +4128,8 @@
       if (data?.game) syncGameUi(data.game);
     });
     gameBattleStopBtn.addEventListener('click', async () => {
-      const data = await apiPost('/api/game/action', { action: 'stop_battle' }, { btn: gameBattleStopBtn, successText: 'Battle dibatalkan.' });
+      if (gameBattleStopBtn.disabled) return;
+      const data = await apiPost('/api/game/action', { action: 'stop_battle' }, { btn: gameBattleStopBtn, successText: 'Battle dihentikan.' });
       if (data?.game) syncGameUi(data.game);
     });
     document.getElementById('game-sim-like').addEventListener('click', async (e) => {
