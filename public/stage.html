@@ -500,6 +500,29 @@
       position: relative;
       flex: 1;
       min-height: 0;
+      transition: opacity 0.3s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.3s;
+    }
+
+    .stage.play-mode .kiosk-wrap {
+      opacity: 0;
+      transform: translateX(-26px) scale(0.9);
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    .stage.play-mode .phone-kiosk,
+    .stage.play-mode .phone-kiosk * {
+      pointer-events: none !important;
+    }
+
+    .stage.play-mode .theme-ribbon,
+    .stage.play-mode .price-stamp,
+    .stage.play-mode .floating-faq-stack {
+      display: none !important;
+    }
+
+    .stage.play-mode .idle-plaque-tag {
+      background: var(--rose);
     }
 
     .phone-kiosk {
@@ -874,21 +897,36 @@
       display: inline-flex;
     }
 
-    /* === IN-PHONE DUAL-THEME BATTLE ARENA OVERLAY (MODE PERANG 2 TEMA) === */
-    .stage.battle-active .phone-kiosk { width: 62.5%; }
+    /* === DUAL-PHONE BATTLE ARENA (2 HP KATALOG BERDAMPINGAN) === */
+    .stage.game-active.battle-active:not(.play-mode) .phone-kiosk,
+    .stage.game-active.battle-active:not(.play-mode) .theme-ribbon,
+    .stage.game-active.battle-active:not(.play-mode) .game-battle-card,
+    .stage.game-active.battle-active:not(.play-mode) .price-stamp {
+      display: none !important;
+    }
 
-    .battle-arena-overlay {
+    .stage.game-active.battle-active:not(.play-mode) .top-header {
+      width: 54%;
+    }
+
+    .stage.game-active.battle-active:not(.play-mode) .upper-right-sky {
+      top: 3.4%;
+      right: 8px;
+      width: 41.5%;
+    }
+
+    .battle-dual-stage {
       position: absolute;
       inset: 0;
       z-index: 9;
       display: none;
       flex-direction: column;
-      background: linear-gradient(180deg, #fcf6e6 0%, #f3e6ca 100%);
-      padding: 20px 6px 10px;
-      gap: 5px;
-      overflow: hidden;
+      justify-content: flex-start;
+      gap: 6px;
+      padding: 8px 0 2px;
+      pointer-events: auto;
     }
-    .stage.game-active.battle-active .battle-arena-overlay {
+    .stage.game-active.battle-active:not(.play-mode) .battle-dual-stage {
       display: flex;
       animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -897,18 +935,18 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 4px;
+      gap: 6px;
       background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood-main) 100%);
-      border: 1.5px solid var(--wood-dark);
-      box-shadow: 0 2px 0 var(--wood-dark);
-      border-radius: 9px;
-      padding: 3px 7px;
+      border: 2px solid var(--wood-dark);
+      box-shadow: 0 2.5px 0 var(--wood-dark), 0 4px 10px rgba(42, 24, 8, 0.22);
+      border-radius: 11px;
+      padding: 4px 9px;
       color: #fff8e7;
       flex-shrink: 0;
     }
     .battle-arena-title {
       font-family: var(--font-display);
-      font-size: 8.6px;
+      font-size: 9.6px;
       font-weight: 700;
       letter-spacing: 0.03em;
       white-space: nowrap;
@@ -917,45 +955,50 @@
       background: var(--honey);
       color: #4a260a;
       border-radius: 999px;
-      padding: 1px 6px;
-      font-size: 7.4px;
+      padding: 1.5px 8px;
+      font-size: 8px;
       font-weight: 800;
       white-space: nowrap;
     }
 
-    .battle-slot {
-      position: relative;
+    .battle-phones-grid {
       flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .battle-phone-col {
+      min-width: 0;
       min-height: 0;
       display: flex;
       flex-direction: column;
-      background: #fffdf8;
-      border: 2px solid var(--wood-main);
-      border-radius: 10px;
-      overflow: hidden;
-      box-shadow: 0 2px 6px rgba(42, 24, 8, 0.12);
+      gap: 5px;
     }
-    .battle-slot.left { border-color: var(--sage-dark); }
-    .battle-slot.right { border-color: var(--rose-dark); }
 
     .battle-slot-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 4px;
-      padding: 3px 6px;
-      font-size: 7.8px;
+      padding: 3.5px 6px;
+      border-radius: 999px;
+      border: 2px solid var(--wood-main);
+      box-shadow: 0 2px 0 var(--wood-dark);
+      font-size: 8px;
       font-weight: 800;
       flex-shrink: 0;
     }
-    .battle-slot.left .battle-slot-bar {
+    .battle-phone-col.left .battle-slot-bar {
       background: #eaf4da;
-      border-bottom: 1.5px solid #bfd39c;
+      border-color: var(--sage-dark);
       color: var(--sage-dark);
     }
-    .battle-slot.right .battle-slot-bar {
+    .battle-phone-col.right .battle-slot-bar {
       background: #fde8e7;
-      border-bottom: 1.5px solid #eab3b0;
+      border-color: var(--rose-dark);
       color: var(--rose-dark);
     }
     .battle-slot-name {
@@ -966,22 +1009,22 @@
       flex: 1;
     }
     .battle-num-badge {
-      width: 14px;
-      height: 14px;
+      width: 15px;
+      height: 15px;
       border-radius: 50%;
       display: inline-grid;
       place-items: center;
       font-family: var(--font-display);
-      font-size: 8px;
+      font-size: 8.4px;
       color: #fff;
       flex-shrink: 0;
     }
-    .battle-slot.left .battle-num-badge { background: var(--sage-dark); }
-    .battle-slot.right .battle-num-badge { background: var(--rose-dark); }
+    .battle-phone-col.left .battle-num-badge { background: var(--sage-dark); }
+    .battle-phone-col.right .battle-num-badge { background: var(--rose-dark); }
 
     .battle-slot-title {
       font-family: var(--font-display);
-      font-size: 8.3px;
+      font-size: 8.5px;
       color: var(--ink);
       white-space: nowrap;
       overflow: hidden;
@@ -998,10 +1041,31 @@
       flex-shrink: 0;
     }
 
-    .battle-iframe-wrap {
-      position: relative;
+    .battle-phone-frame-box {
       flex: 1;
       min-height: 0;
+      container-type: size;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .battle-phone-device {
+      position: relative;
+      width: min(100cqw, calc(100cqh * 9 / 18.2));
+      height: auto;
+      aspect-ratio: 9 / 18.2;
+      max-width: 100%;
+      max-height: 100%;
+    }
+    .battle-phone-device .phone-titanium { padding: 2%; border-radius: 14.5% / 7%; }
+    .battle-phone-device .phone-oled { padding: 2%; border-radius: 13% / 6.3%; }
+    .battle-phone-device .phone-screen { border-radius: 11.5% / 5.6%; background: #ffffff; }
+
+    .battle-iframe-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
       overflow: hidden;
       background: #ffffff;
     }
@@ -1017,33 +1081,182 @@
     .battle-vs-mid {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 7px;
       flex-shrink: 0;
-      padding: 0 2px;
+      padding: 2px 3px 3px;
     }
-    .battle-vs-badge {
-      background: var(--honey);
-      border: 1.5px solid var(--wood-dark);
-      box-shadow: 0 1.5px 0 var(--wood-dark);
-      color: #4a260a;
+    .battle-vs-pct {
+      min-width: 34px;
+      text-align: center;
       font-family: var(--font-display);
-      font-size: 8px;
+      font-size: 8.5px;
       font-weight: 700;
-      padding: 1px 6px;
+      line-height: 1;
+      padding: 3.5px 6px;
       border-radius: 999px;
+      border: 1.8px solid var(--wood-dark);
+      box-shadow: 0 2px 0 var(--wood-dark);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease;
       flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2.5px;
+    }
+    .battle-vs-pct.left {
+      background: #eaf4da;
+      color: var(--sage-dark);
+      border-color: var(--sage-dark);
+      box-shadow: 0 2px 0 var(--sage-dark);
+    }
+    .battle-vs-pct.right {
+      background: #fde8e7;
+      color: var(--rose-dark);
+      border-color: var(--rose-dark);
+      box-shadow: 0 2px 0 var(--rose-dark);
+    }
+    .battle-vs-mid.lead-left .battle-vs-pct.left,
+    .battle-vs-mid.lead-right .battle-vs-pct.right {
+      background: linear-gradient(180deg, #ffe896 0%, var(--honey) 100%);
+      color: #4a260a;
+      border-color: var(--wood-dark);
+      box-shadow: 0 2px 0 var(--wood-dark);
+      transform: translateY(-1px) scale(1.04);
+    }
+    .battle-vs-pct .lead-dot {
+      display: none;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+    .battle-vs-mid.lead-left .battle-vs-pct.left .lead-dot,
+    .battle-vs-mid.lead-right .battle-vs-pct.right .lead-dot {
+      display: inline-block;
+    }
+    .battle-vs-track-wrap {
+      position: relative;
+      flex: 1;
+      height: 15px;
+      display: flex;
+      align-items: center;
+      min-width: 0;
     }
     .battle-vs-track {
-      flex: 1;
-      height: 7px;
+      position: relative;
+      width: 100%;
+      height: 13px;
       border-radius: 999px;
-      background: #e9d9c0;
-      border: 1.5px solid var(--wood-dark);
+      background: linear-gradient(180deg, #dfd0b4 0%, #f3e8d2 100%);
+      border: 2px solid var(--wood-dark);
+      box-shadow: 0 2.5px 0 var(--wood-dark), inset 0 1.5px 2px rgba(64, 34, 12, 0.22);
       overflow: hidden;
       display: flex;
     }
-    .battle-vs-fill-l { height: 100%; width: 50%; background: var(--sage); transition: width 0.3s ease; }
-    .battle-vs-fill-r { height: 100%; width: 50%; background: var(--rose); transition: width 0.3s ease; }
+    .battle-vs-track::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, transparent calc(25% - 0.5px), rgba(74, 38, 10, 0.16) calc(25% - 0.5px), rgba(74, 38, 10, 0.16) calc(25% + 0.5px), transparent calc(25% + 0.5px)),
+        linear-gradient(90deg, transparent calc(50% - 0.5px), rgba(74, 38, 10, 0.22) calc(50% - 0.5px), rgba(74, 38, 10, 0.22) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+        linear-gradient(90deg, transparent calc(75% - 0.5px), rgba(74, 38, 10, 0.16) calc(75% - 0.5px), rgba(74, 38, 10, 0.16) calc(75% + 0.5px), transparent calc(75% + 0.5px)),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.08) 44%, transparent 48%, rgba(42, 22, 8, 0.12) 100%);
+      z-index: 2;
+    }
+    .battle-vs-fill-l {
+      position: relative;
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(180deg, #98bf5b 0%, var(--sage) 55%, #556e2f 100%);
+      box-shadow: inset -1.5px 0 0 rgba(255, 250, 225, 0.55);
+      transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+    .battle-vs-fill-r {
+      position: relative;
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(180deg, #efa7a3 0%, var(--rose) 55%, #b35955 100%);
+      box-shadow: inset 1.5px 0 0 rgba(255, 250, 225, 0.45);
+      transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+    .battle-vs-fill-l::before,
+    .battle-vs-fill-r::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0.24;
+      background-size: 14px 14px;
+    }
+    .battle-vs-fill-l::before {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.48) 0px,
+        rgba(255, 255, 255, 0.48) 3.5px,
+        transparent 3.5px,
+        transparent 7px
+      );
+      animation: battleStripeMoveR 1.4s linear infinite;
+    }
+    .battle-vs-fill-r::before {
+      background-image: repeating-linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.48) 0px,
+        rgba(255, 255, 255, 0.48) 3.5px,
+        transparent 3.5px,
+        transparent 7px
+      );
+      animation: battleStripeMoveL 1.4s linear infinite;
+    }
+    @keyframes battleStripeMoveR {
+      from { background-position: 0 0; }
+      to { background-position: 14px 0; }
+    }
+    @keyframes battleStripeMoveL {
+      from { background-position: 14px 0; }
+      to { background-position: 0 0; }
+    }
+    .battle-vs-crest {
+      position: absolute;
+      top: 50%;
+      left: clamp(20px, var(--battle-split, 50%), calc(100% - 20px));
+      transform: translate(-50%, -50%);
+      z-index: 4;
+      display: inline-flex;
+      align-items: center;
+      gap: 2.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffeba1 0%, var(--honey) 58%, #e2a732 100%);
+      border: 2px solid var(--wood-dark);
+      box-shadow: 0 2px 0 var(--wood-dark), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+      color: #4a260a;
+      font-family: var(--font-display);
+      font-size: 8.4px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      white-space: nowrap;
+      transition: left 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .battle-vs-crest svg {
+      width: 9px;
+      height: 9px;
+      flex-shrink: 0;
+    }
+    .battle-vs-mid.clash-pop .battle-vs-crest {
+      animation: battleCrestPop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes battleCrestPop {
+      0% { transform: translate(-50%, -50%) scale(1); }
+      45% { transform: translate(-50%, -50%) scale(1.22) rotate(-4deg); }
+      100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+    }
 
     /* === FULLSCREEN 9:16 STAGE PROMO VIDEO OVERLAY (TIDAK DI DALAM HP KATALOG) === */
     .stage-video-overlay {
@@ -1542,28 +1755,40 @@
     }
 
     .game-battle-bar {
+      position: relative;
       width: 100%;
-      height: 6px;
+      height: 8px;
       margin-top: 4px;
       border-radius: 999px;
       background: #e9d9c0;
-      border: 1px solid var(--wood-dark);
+      border: 1.5px solid var(--wood-dark);
+      box-shadow: 0 1.5px 0 var(--wood-dark);
       overflow: hidden;
       display: flex;
+    }
+
+    .game-battle-bar::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, transparent 55%, rgba(42, 22, 8, 0.12) 100%);
     }
 
     .game-battle-fill-l {
       height: 100%;
       width: 50%;
-      background: var(--sage);
-      transition: width 0.3s ease;
+      background: linear-gradient(180deg, #98bf5b 0%, var(--sage) 60%, #556e2f 100%);
+      box-shadow: inset -1px 0 0 rgba(255, 250, 225, 0.6);
+      transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .game-battle-fill-r {
       height: 100%;
       width: 50%;
-      background: var(--rose);
-      transition: width 0.3s ease;
+      background: linear-gradient(180deg, #efa7a3 0%, var(--rose) 60%, #b35955 100%);
+      box-shadow: inset 1px 0 0 rgba(255, 250, 225, 0.5);
+      transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* Game Toast (Level Up / Gift / Follow) */
@@ -1705,8 +1930,8 @@
           <div class="idle-ropes"><span></span><span></span></div>
           <div class="idle-plaque-board">
             <div class="idle-plaque-inner">
-              <div class="idle-plaque-tag">COBA GRATIS</div>
-              <div class="idle-plaque-title">100++ Tema Undangan</div>
+              <div class="idle-plaque-tag" id="idle-plaque-tag">COBA GRATIS</div>
+              <div class="idle-plaque-title" id="idle-plaque-title">100++ Tema Undangan</div>
               <div class="idle-plaque-sub" id="idle-plaque-sub">Tanya tema atau !joget</div>
             </div>
           </div>
@@ -1747,6 +1972,89 @@
       </div>
 
       <div class="kiosk-wrap">
+        <div class="battle-dual-stage" id="battle-arena-overlay">
+          <div class="battle-arena-head">
+            <span class="battle-arena-title">PERANG 2 TEMA KATALOG</span>
+            <span class="battle-arena-hint">Ketik 1 atau 2 di komentar</span>
+          </div>
+          <div class="battle-phones-grid">
+            <div class="battle-phone-col left">
+              <div class="battle-slot-bar">
+                <span class="battle-slot-name">
+                  <span class="battle-num-badge">1</span>
+                  <span class="battle-slot-title" id="battle-slot-left-name">Tema #1</span>
+                </span>
+                <span class="battle-vote-pill" id="battle-slot-left-votes">0</span>
+              </div>
+              <div class="battle-phone-frame-box">
+                <div class="phone-device-3d battle-phone-device">
+                  <div class="phone-extrusion"></div>
+                  <div class="phone-titanium">
+                    <div class="phone-oled">
+                      <div class="phone-screen">
+                        <div class="battle-iframe-wrap" id="battle-left-wrap">
+                          <iframe id="battle-left-iframe" src="about:blank"></iframe>
+                        </div>
+                        <div class="phone-island"><div class="phone-lens"></div></div>
+                        <div class="phone-glass-glare"></div>
+                        <div class="phone-home-bar"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="battle-phone-col right">
+              <div class="battle-slot-bar">
+                <span class="battle-slot-name">
+                  <span class="battle-num-badge">2</span>
+                  <span class="battle-slot-title" id="battle-slot-right-name">Tema #2</span>
+                </span>
+                <span class="battle-vote-pill" id="battle-slot-right-votes">0</span>
+              </div>
+              <div class="battle-phone-frame-box">
+                <div class="phone-device-3d battle-phone-device">
+                  <div class="phone-extrusion"></div>
+                  <div class="phone-titanium">
+                    <div class="phone-oled">
+                      <div class="phone-screen">
+                        <div class="battle-iframe-wrap" id="battle-right-wrap">
+                          <iframe id="battle-right-iframe" src="about:blank"></iframe>
+                        </div>
+                        <div class="phone-island"><div class="phone-lens"></div></div>
+                        <div class="phone-glass-glare"></div>
+                        <div class="phone-home-bar"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="battle-vs-mid" id="battle-vs-mid">
+            <span class="battle-vs-pct left" id="battle-arena-pct-l"><span class="lead-dot"></span><span>50%</span></span>
+            <div class="battle-vs-track-wrap">
+              <div class="battle-vs-track">
+                <div class="battle-vs-fill-l" id="battle-arena-fill-l"></div>
+                <div class="battle-vs-fill-r" id="battle-arena-fill-r"></div>
+              </div>
+              <span class="battle-vs-crest" id="battle-vs-crest">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14.5 17.5 3 6V3h3l11.5 11.5"/>
+                  <path d="M13 19l6-6"/>
+                  <path d="M16 16l4 4"/>
+                  <path d="M19 21l2-2"/>
+                  <path d="M9.5 17.5 21 6V3h-3L6.5 14.5"/>
+                  <path d="M11 19l-6-6"/>
+                  <path d="M8 16l-4 4"/>
+                  <path d="M5 21l-2-2"/>
+                </svg>
+                <span>VS</span>
+              </span>
+            </div>
+            <span class="battle-vs-pct right" id="battle-arena-pct-r"><span>50%</span><span class="lead-dot"></span></span>
+          </div>
+        </div>
         <div class="phone-kiosk">
           <div class="phone-device-3d" id="phone-frame">
             <div class="phone-extrusion"></div>
@@ -1758,43 +2066,6 @@
               <div class="phone-oled">
                 <div class="phone-screen" id="phone-screen">
                   <iframe id="demo-iframe" src="about:blank"></iframe>
-                  <div class="battle-arena-overlay" id="battle-arena-overlay">
-                    <div class="battle-arena-head">
-                      <span class="battle-arena-title">PERANG 2 TEMA</span>
-                      <span class="battle-arena-hint">Komen 1 atau 2</span>
-                    </div>
-                    <div class="battle-slot left">
-                      <div class="battle-slot-bar">
-                        <span class="battle-slot-name">
-                          <span class="battle-num-badge">1</span>
-                          <span class="battle-slot-title" id="battle-slot-left-name">Tema #1</span>
-                        </span>
-                        <span class="battle-vote-pill" id="battle-slot-left-votes">0 suara</span>
-                      </div>
-                      <div class="battle-iframe-wrap" id="battle-left-wrap">
-                        <iframe id="battle-left-iframe" src="about:blank"></iframe>
-                      </div>
-                    </div>
-                    <div class="battle-vs-mid">
-                      <span class="battle-vs-badge">VS</span>
-                      <div class="battle-vs-track">
-                        <div class="battle-vs-fill-l" id="battle-arena-fill-l"></div>
-                        <div class="battle-vs-fill-r" id="battle-arena-fill-r"></div>
-                      </div>
-                    </div>
-                    <div class="battle-slot right">
-                      <div class="battle-slot-bar">
-                        <span class="battle-slot-name">
-                          <span class="battle-num-badge">2</span>
-                          <span class="battle-slot-title" id="battle-slot-right-name">Tema #2</span>
-                        </span>
-                        <span class="battle-vote-pill" id="battle-slot-right-votes">0 suara</span>
-                      </div>
-                      <div class="battle-iframe-wrap" id="battle-right-wrap">
-                        <iframe id="battle-right-iframe" src="about:blank"></iframe>
-                      </div>
-                    </div>
-                  </div>
                   <div class="phone-picker-overlay" id="phone-picker-overlay">
                     <div class="phone-picker-head">
                       <div class="phone-picker-top">
@@ -1982,7 +2253,7 @@
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(2.4, 3.8);
+      tex.repeat.set(4.5, 5.8);
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
@@ -2039,7 +2310,7 @@
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(2.5, 1.5);
+      tex.repeat.set(4.6, 2.4);
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
@@ -2180,43 +2451,35 @@
     const glassMat = new THREE.MeshStandardMaterial({ color: 0xd8f3ff, transparent: true, opacity: 0.55, roughness: 0.1 });
     const fenceMat = new THREE.MeshStandardMaterial({ color: 0xfdf9ee, roughness: 0.6 });
 
-    // Lush Sunlit Meadow Island Ground surrounding the Wooden Boutique
-    const meadowLawn = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.9, 0.6, 48), grassMat);
-    meadowLawn.position.set(-0.1, -0.42, 0.3);
+    // Lush Sunlit Meadow Island Ground surrounding the Expanded Wooden Boutique
+    const meadowLawn = new THREE.Mesh(new THREE.CylinderGeometry(14.5, 15.5, 0.8, 48), grassMat);
+    meadowLawn.position.set(-0.5, -0.52, 2.2);
     meadowLawn.receiveShadow = true;
     world.add(meadowLawn);
 
-    // Stepping Stones leading up to the Right Entrance Door
+    // Stepping Stones leading up to the Right Entrance Door (at x = 3.55)
     const stoneMat = new THREE.MeshStandardMaterial({ color: 0xe6dac3, roughness: 0.85 });
     [
-      [2.95, 0.78],
-      [3.45, 0.92],
-      [3.95, 1.05],
+      [4.10, 0.78],
+      [4.62, 0.92],
+      [5.12, 1.05],
     ].forEach(([sx, sz]) => {
-      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.06, 12), stoneMat);
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.28, 0.06, 12), stoneMat);
       st.position.set(sx, -0.09, sz);
       st.receiveShadow = true;
       world.add(st);
     });
 
-    // Boutique Wooden Platform & Full-Length Parquet Floor (extends all the way down the 9:16 frame!)
-    const baseRim = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.28, 8.2), woodMainMat);
-    baseRim.position.set(0, -0.1, 2.2);
+    // Expanded Boutique Wooden Platform & Full-Length Parquet Floor (wide & deep for all camera angles!)
+    const baseRim = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.28, 13.0), woodMainMat);
+    baseRim.position.set(-0.6, -0.1, 3.2);
     baseRim.receiveShadow = true;
     world.add(baseRim);
 
-    const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(5.36, 0.08, 8.0), floorMat);
-    floorMesh.position.set(0, 0.04, 2.2);
+    const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.08, 12.6), floorMat);
+    floorMesh.position.set(-0.6, 0.04, 3.2);
     floorMesh.receiveShadow = true;
     world.add(floorMesh);
-
-    // Cozy Low Wooden Wainscot Rail extending along right lounge edge down to bottom of screen
-    const rightLoungeRail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 3.98), wainscotMat);
-    rightLoungeRail.position.set(2.42, 0.42, 4.21);
-    rightLoungeRail.receiveShadow = true;
-    const rightLoungeCap = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.07, 4.02), woodWarmMat);
-    rightLoungeCap.position.set(2.42, 0.8, 4.22);
-    world.add(rightLoungeRail, rightLoungeCap);
 
     const rug = new THREE.Mesh(
       new THREE.CylinderGeometry(1.14, 1.14, 0.025, 40),
@@ -2226,34 +2489,109 @@
     rug.receiveShadow = true;
     world.add(rug);
 
-    // Back Wall & Carved Wooden Signboard
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(5.0, 2.75, 0.16), wallCreamMat);
-    backWall.position.set(0, 1.42, -1.78);
+    // === COMPLETE 3-WALL ENCLOSURE (TALL & WIDE SO CAMERA NEVER SEES CUT-OFF EDGES) ===
+    const ROOM_WALL_H = 5.8;
+    const ROOM_WALL_Y = 2.86;
+    const BACK_Z = -2.25;
+    const LEFT_X = -5.45;
+    const RIGHT_X = 3.55;
+
+    // Helper: Cozy Framed Pastoral Window with Sky Light & Mullions
+    function makeBoutiqueWindow(w = 1.65, h = 1.45) {
+      const g = new THREE.Group();
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, h + 0.16, 0.08), woodMainMat);
+      const innerRim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, h + 0.06, 0.09), wainscotMat);
+      const skyPane = new THREE.Mesh(
+        new THREE.BoxGeometry(w - 0.06, h - 0.06, 0.06),
+        new THREE.MeshBasicMaterial({ color: 0xcbeeff }),
+      );
+      skyPane.position.z = 0.02;
+      const barV = new THREE.Mesh(new THREE.BoxGeometry(0.05, h, 0.1), wainscotMat);
+      const barH = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, 0.1), wainscotMat);
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(w + 0.26, 0.08, 0.22), woodWarmMat);
+      sill.position.set(0, -h / 2 - 0.06, 0.08);
+      g.add(frame, innerRim, skyPane, barV, barH, sill);
+      return g;
+    }
+
+    // Helper: Cozy Framed Wall Art
+    function makeFramedArt(w = 0.9, h = 0.68, accentHex = 0xde8c88) {
+      const g = new THREE.Group();
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, h + 0.08, 0.05), woodMainMat);
+      const matBoard = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), marbleMat);
+      const art = new THREE.Mesh(
+        new THREE.BoxGeometry(w * 0.72, h * 0.68, 0.068),
+        new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.7 }),
+      );
+      g.add(frame, matBoard, art);
+      return g;
+    }
+
+    // 1. Full Back Wall (z = -2.25, spans x = -5.6 to +4.6)
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(10.2, ROOM_WALL_H, 0.18), wallCreamMat);
+    backWall.position.set(-0.5, ROOM_WALL_Y, BACK_Z);
     backWall.receiveShadow = true;
     world.add(backWall);
 
-    const backTrim = new THREE.Mesh(new THREE.BoxGeometry(4.96, 0.72, 0.2), wainscotMat);
-    backTrim.position.set(0, 0.42, -1.76);
-    const backMold = new THREE.Mesh(new THREE.BoxGeometry(5.02, 0.07, 0.24), woodWarmMat);
-    backMold.position.set(0, 0.8, -1.75);
-    const crownMold = new THREE.Mesh(new THREE.BoxGeometry(5.1, 0.12, 0.26), woodDarkMat);
-    crownMold.position.set(0, 2.8, -1.75);
+    const backTrim = new THREE.Mesh(new THREE.BoxGeometry(10.1, 0.76, 0.22), wainscotMat);
+    backTrim.position.set(-0.5, 0.42, BACK_Z + 0.02);
+    const backMold = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.08, 0.26), woodWarmMat);
+    backMold.position.set(-0.5, 0.82, BACK_Z + 0.03);
+    const crownMold = new THREE.Mesh(new THREE.BoxGeometry(10.3, 0.14, 0.28), woodDarkMat);
+    crownMold.position.set(-0.5, 5.68, BACK_Z + 0.04);
     world.add(backTrim, backMold, crownMold);
 
     const signBoard = new THREE.Mesh(
       new THREE.BoxGeometry(1.94, 0.72, 0.09),
       new THREE.MeshStandardMaterial({ map: makeGroovySignTexture('/assets/groovy-logo.png'), roughness: 0.42 }),
     );
-    signBoard.position.set(1.12, 2.12, -1.66);
+    signBoard.position.set(1.12, 2.15, BACK_Z + 0.13);
     signBoard.castShadow = true;
     world.add(signBoard);
 
-    // Decorative wooden wall wainscot slats on Back Wall for richer depth
-    for (let sx = -2.1; sx <= 2.1; sx += 0.35) {
-      const wSlat = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.64, 0.03), woodWarmMat);
-      wSlat.position.set(sx, 0.42, -1.65);
+    for (let sx = -5.1; sx <= 3.3; sx += 0.36) {
+      const wSlat = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.66, 0.03), woodWarmMat);
+      wSlat.position.set(sx, 0.42, BACK_Z + 0.12);
       world.add(wSlat);
     }
+
+    // Back Wall Left Decor: Sunlit Arched Window + Framed Invitation Gallery
+    const backWindowLeft = makeBoutiqueWindow(1.75, 1.5);
+    backWindowLeft.position.set(-2.35, 2.08, BACK_Z + 0.11);
+    const backArtCenter = makeFramedArt(0.88, 0.66, 0x739144);
+    backArtCenter.position.set(-0.55, 2.12, BACK_Z + 0.11);
+    const backArtFarLeft = makeFramedArt(0.82, 0.64, 0xde8c88);
+    backArtFarLeft.position.set(-4.15, 2.12, BACK_Z + 0.11);
+    world.add(backWindowLeft, backArtCenter, backArtFarLeft);
+
+    // 2. Full Left Wall (x = -5.45, spans z = -2.35 to +9.65)
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.18, ROOM_WALL_H, 12.0), wallCreamMat);
+    leftWall.position.set(LEFT_X, ROOM_WALL_Y, 3.65);
+    leftWall.receiveShadow = true;
+    const leftTrim = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.76, 11.9), wainscotMat);
+    leftTrim.position.set(LEFT_X + 0.02, 0.42, 3.65);
+    const leftMold = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 12.0), woodWarmMat);
+    leftMold.position.set(LEFT_X + 0.03, 0.82, 3.65);
+    const leftCrown = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 12.1), woodDarkMat);
+    leftCrown.position.set(LEFT_X + 0.04, 5.68, 3.65);
+    world.add(leftWall, leftTrim, leftMold, leftCrown);
+
+    for (let sz = -1.9; sz <= 8.8; sz += 0.45) {
+      const lSlat = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.66, 0.05), woodWarmMat);
+      lSlat.position.set(LEFT_X + 0.12, 0.42, sz);
+      world.add(lSlat);
+    }
+
+    const leftWindow = makeBoutiqueWindow(1.85, 1.5);
+    leftWindow.rotation.y = Math.PI / 2;
+    leftWindow.position.set(LEFT_X + 0.11, 2.08, 1.15);
+    const leftArt1 = makeFramedArt(0.95, 0.7, 0x63aecb);
+    leftArt1.rotation.y = Math.PI / 2;
+    leftArt1.position.set(LEFT_X + 0.11, 2.1, -0.85);
+    const leftArt2 = makeFramedArt(0.95, 0.7, 0xe5985b);
+    leftArt2.rotation.y = Math.PI / 2;
+    leftArt2.position.set(LEFT_X + 0.11, 2.1, 3.35);
+    world.add(leftWindow, leftArt1, leftArt2);
 
     // Hanging Warm Cozy Pendant Lamps cleanly flanking outside the Signboard
     function makePendantLamp(x, z) {
@@ -2269,43 +2607,68 @@
       );
       bulb.position.y = -0.055;
       g.add(cord, shade, bulb);
-      g.position.set(x, 2.86, z);
+      g.position.set(x, 2.95, z);
       return g;
     }
-    world.add(makePendantLamp(0.05, -0.78), makePendantLamp(2.14, -0.78));
+    world.add(makePendantLamp(0.05, -0.78), makePendantLamp(2.14, -0.78), makePendantLamp(-2.15, -0.65));
 
-    // Right Wall & Space-Saving SLIDING Entrance Door with Sage/Cream Striped Awning
-    const rightWallBack = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.75, 2.0), wallCreamMat);
-    rightWallBack.position.set(2.42, 1.42, -0.82);
-    const rightWallFront = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.75, 0.85), wallCreamMat);
-    rightWallFront.position.set(2.42, 1.42, 1.8);
-    const rightWallTop = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 1.25), wallCreamMat);
-    rightWallTop.position.set(2.42, 2.43, 0.78);
-    world.add(rightWallBack, rightWallFront, rightWallTop);
+    // Exposed Cozy Wooden Ceiling Rafters (keeps top-of-frame finished across all camera angles)
+    for (const bz of [-1.2, 0.9, 3.0, 5.2]) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(9.3, 0.16, 0.2), woodMainMat);
+      beam.position.set(-0.95, 5.55, bz);
+      world.add(beam);
+    }
 
-    const doorFrameTop = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 1.2), woodDarkMat);
-    doorFrameTop.position.set(2.42, 2.06, 0.78);
+    // 3. Full Right Wall (x = 3.55, spans z = -2.35 to +9.65) + Sliding Entrance Door
+    const rightWallBack = new THREE.Mesh(new THREE.BoxGeometry(0.18, ROOM_WALL_H, 2.55), wallCreamMat);
+    rightWallBack.position.set(RIGHT_X, ROOM_WALL_Y, -1.02);
+    const rightWallFront = new THREE.Mesh(new THREE.BoxGeometry(0.18, ROOM_WALL_H, 8.3), wallCreamMat);
+    rightWallFront.position.set(RIGHT_X, ROOM_WALL_Y, 5.5);
+    const rightWallTop = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.68, 1.3), wallCreamMat);
+    rightWallTop.position.set(RIGHT_X, 3.92, 0.78);
+    const rightCrown = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 12.1), woodDarkMat);
+    rightCrown.position.set(RIGHT_X - 0.04, 5.68, 3.65);
+    const rightBackTrim = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.76, 2.48), wainscotMat);
+    rightBackTrim.position.set(RIGHT_X - 0.02, 0.42, -1.04);
+    const rightBackMold = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 2.52), woodWarmMat);
+    rightBackMold.position.set(RIGHT_X - 0.03, 0.82, -1.02);
+    const rightFrontTrim = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.76, 8.22), wainscotMat);
+    rightFrontTrim.position.set(RIGHT_X - 0.02, 0.42, 5.52);
+    const rightFrontMold = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 8.28), woodWarmMat);
+    rightFrontMold.position.set(RIGHT_X - 0.03, 0.82, 5.5);
+    world.add(
+      rightWallBack, rightWallFront, rightWallTop, rightCrown,
+      rightBackTrim, rightBackMold, rightFrontTrim, rightFrontMold,
+    );
+
+    const rightWindow = makeBoutiqueWindow(1.9, 1.5);
+    rightWindow.rotation.y = -Math.PI / 2;
+    rightWindow.position.set(RIGHT_X - 0.11, 2.08, 2.85);
+    world.add(rightWindow);
+
+    const doorFrameTop = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 1.24), woodDarkMat);
+    doorFrameTop.position.set(RIGHT_X, 2.06, 0.78);
     const doorPostL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.0, 0.1), woodDarkMat);
-    doorPostL.position.set(2.42, 1.06, 0.2);
+    doorPostL.position.set(RIGHT_X, 1.06, 0.2);
     const doorPostR = doorPostL.clone();
     doorPostR.position.z = 1.36;
     // Rel Sliding Pintu Geser di sisi dalam dinding kanan
     const slidingRail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 2.35), woodDarkMat);
-    slidingRail.position.set(2.3, 2.06, 0.22);
+    slidingRail.position.set(RIGHT_X - 0.12, 2.06, 0.22);
     world.add(doorFrameTop, doorPostL, doorPostR, slidingRail);
 
     const awning = new THREE.Mesh(
       new THREE.BoxGeometry(0.55, 0.08, 1.4),
       new THREE.MeshStandardMaterial({ map: makeAwningTexture(), roughness: 0.6 }),
     );
-    awning.position.set(2.16, 2.16, 0.78);
+    awning.position.set(RIGHT_X - 0.26, 2.16, 0.78);
     awning.rotation.z = 0.35;
     awning.castShadow = true;
     world.add(awning);
 
     // Pintu Sliding (bergeser sepanjang sumbu Z tanpa memakan ruang dalam gerai)
     const doorPivot = new THREE.Group();
-    doorPivot.position.set(2.3, 0.08, 0.25);
+    doorPivot.position.set(RIGHT_X - 0.12, 0.08, 0.25);
     const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.94, 1.08), woodMainMat);
     doorPanel.position.set(0, 0.97, 0.54);
     doorPanel.castShadow = true;
@@ -2324,7 +2687,7 @@
       new THREE.BoxGeometry(0.62, 0.02, 0.98),
       new THREE.MeshStandardMaterial({ color: 0xb07d56, roughness: 0.95 }),
     );
-    welcomeMat.position.set(1.95, 0.09, 0.78);
+    welcomeMat.position.set(RIGHT_X - 0.48, 0.09, 0.78);
     world.add(welcomeMat);
 
     // === COZY PASTORAL BOUTIQUE COUNTER (Shifted cleanly to the right!) ===
@@ -2394,8 +2757,10 @@
       return g;
     }
     world.add(
-      makeLushPlant(2.08, 3.05, 0.92, true),
-      makeLushPlant(-2.05, 1.72, 1.05, true),
+      makeLushPlant(2.98, 3.15, 0.95, true),
+      makeLushPlant(-4.45, 1.72, 1.08, true),
+      makeLushPlant(-4.45, -1.45, 1.0, false),
+      makeLushPlant(2.95, -1.45, 0.92, true),
     );
 
     // === COZY COFFEE LOUNGE SET (4 Kursi Utama + 4 Kursi Tambahan di Area Bawah saat Penuh) ===
@@ -2513,6 +2878,67 @@
     for (const chairCfg of BOUTIQUE_CHAIRS) {
       world.add(makeLoungeChair(chairCfg));
     }
+
+    // === 3B. MODE ASYIK (OPEN PLAYGROUND / DANCE ARENA) ===
+    function makeDanceRugTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fcf6e6';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.strokeStyle = '#de8c88';
+      ctx.lineWidth = 24;
+      ctx.beginPath();
+      ctx.arc(256, 256, 224, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffda73';
+      ctx.lineWidth = 12;
+      ctx.setLineDash([18, 14]);
+      ctx.beginPath();
+      ctx.arc(256, 256, 184, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#eef5e4';
+      ctx.beginPath();
+      ctx.arc(256, 256, 138, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8d882';
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? 74 : 34;
+        const a = (i * Math.PI) / 5 - Math.PI / 2;
+        const px = 256 + Math.cos(a) * r;
+        const py = 256 + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const playArenaGroup = new THREE.Group();
+    playArenaGroup.position.set(-0.48, 0.085, 1.48);
+    const danceRug = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.18, 1.18, 0.025, 44),
+      new THREE.MeshStandardMaterial({ map: makeDanceRugTexture(), roughness: 0.88 }),
+    );
+    danceRug.receiveShadow = true;
+    const playArenaRingMat = new THREE.MeshBasicMaterial({
+      color: 0xffda73,
+      transparent: true,
+      opacity: 0.42,
+      side: THREE.DoubleSide,
+    });
+    const playArenaRing = new THREE.Mesh(new THREE.RingGeometry(1.16, 1.27, 48), playArenaRingMat);
+    playArenaRing.rotation.x = -Math.PI / 2;
+    playArenaRing.position.y = 0.016;
+    playArenaGroup.add(danceRug, playArenaRing);
+    playArenaGroup.visible = false;
+    world.add(playArenaGroup);
 
     // === 4. CHIBI COZY CHARACTERS ===
     const SKIN_TONES = [0xffdfc4, 0xf5cba7, 0xffe4cc, 0xe8be9e];
@@ -2925,6 +3351,7 @@
 
     // === 5. VISITOR MANAGER ===
     const visitors = new Map();
+    let isPlayMode = false;
     // Area berdiri cadangan saat semua kursi kopi sudah penuh (berada di lorong lapang antara pintu & lounge)
     const BROWSING_SPOTS = [
       { x: 0.92, z: 0.82, ry: -0.35 },
@@ -2932,7 +3359,24 @@
       { x: 1.88, z: 0.96, ry: -0.65 },
       { x: 1.46, z: 2.18, ry: Math.PI },
     ];
+    // Area panggung terbuka penuh untuk Mode Asyik (tanpa katalog HP, penonton bebas joget di tengah & kiri!)
+    const PLAY_MODE_SPOTS = [
+      { x: -1.35, z: 1.18, ry: 0.35 },
+      { x: -0.78, z: 0.85, ry: 0.18 },
+      { x: -0.22, z: 1.48, ry: 0.05 },
+      { x: -1.05, z: 2.02, ry: 0.42 },
+      { x: 0.42, z: 0.92, ry: -0.15 },
+      { x: 0.95, z: 0.84, ry: -0.30 },
+      { x: 0.35, z: 2.25, ry: -0.20 },
+      { x: -0.48, z: 2.65, ry: 0.25 },
+      { x: 1.45, z: 0.86, ry: -0.35 },
+      { x: -1.55, z: 2.58, ry: 0.45 },
+    ];
     const GERAI_ASK_SPOT = { x: 1.14, z: 0.14, ry: Math.PI };
+
+    function getActiveBrowsingSpots() {
+      return isPlayMode ? PLAY_MODE_SPOTS : BROWSING_SPOTS;
+    }
 
     function getChairFrontPoint(chair, dist = 0.34) {
       return {
@@ -3016,6 +3460,7 @@
     }
 
     function getFreeBrowsingSpotIndex(excludeKey = null) {
+      const spots = getActiveBrowsingSpots();
       const used = new Set();
       const occupiedPositions = [];
       for (const v of visitors.values()) {
@@ -3028,17 +3473,17 @@
         }
       }
       const free = [];
-      for (let i = 0; i < BROWSING_SPOTS.length; i++) {
+      for (let i = 0; i < spots.length; i++) {
         if (used.has(i)) continue;
-        const s = BROWSING_SPOTS[i];
+        const s = spots[i];
         const tooClose = occupiedPositions.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < 0.44);
         if (!tooClose) free.push(i);
       }
       if (free.length > 0) return free[Math.floor(Math.random() * free.length)];
-      for (let i = 0; i < BROWSING_SPOTS.length; i++) {
+      for (let i = 0; i < spots.length; i++) {
         if (!used.has(i)) return i;
       }
-      return Math.floor(Math.random() * BROWSING_SPOTS.length);
+      return Math.floor(Math.random() * spots.length);
     }
 
     function setVisitorHappy(v, duration = 2.4) {
@@ -3093,12 +3538,12 @@
         if (existing.state === 'leaving') {
           existing.overlay.pillEl.classList.remove('leaving');
           const spotIndex = getFreeBrowsingSpotIndex(key);
-          const spot = BROWSING_SPOTS[spotIndex];
+          const spot = getActiveBrowsingSpots()[spotIndex];
           existing.spotIndex = spotIndex;
           existing.state = 'entering';
           existing.justEntered = true;
           existing.waypoints = [
-            { x: 1.72, z: 0.86, celebrateHere: true },
+            { x: 2.72, z: 0.86, celebrateHere: true },
             { x: spot.x, z: spot.z, ry: spot.ry },
           ];
           openEntranceDoor();
@@ -3123,11 +3568,11 @@
         hairColor: HAIR_COLORS[(h >> 4) % HAIR_COLORS.length],
         hairStyle: (h >> 3) % 4,
       });
-      mesh.position.set(2.95, 0.08, 0.78);
+      mesh.position.set(4.10, 0.08, 0.78);
       world.add(mesh);
 
       const spotIndex = getFreeBrowsingSpotIndex(key);
-      const spot = BROWSING_SPOTS[spotIndex];
+      const spot = getActiveBrowsingSpots()[spotIndex];
       const overlay = createVisitorOverlay(viewerName, avatarUrl);
 
       const visitor = {
@@ -3139,7 +3584,7 @@
         chairIndex: null,
         hasAsked: false,
         waypoints: [
-          { x: 1.72, z: 0.96, celebrateHere: true },
+          { x: 2.72, z: 0.96, celebrateHere: true },
           { x: spot.x, z: spot.z, ry: spot.ry },
         ],
         state: 'entering',
@@ -3157,17 +3602,19 @@
 
     function sendVisitorToSeatOrBrowse(v) {
       if (!v || v.state === 'leaving') return;
-      const freeChairIdx = getFreeChairIndex(v.key);
-      if (freeChairIdx !== null) {
-        const chair = BOUTIQUE_CHAIRS[freeChairIdx];
-        v.chairIndex = freeChairIdx;
-        v.spotIndex = null;
-        v.state = 'going_to_seat';
-        v.waypoints = buildChairApproachWaypoints(chair, v.mesh.position.z);
-        return;
+      if (!isPlayMode) {
+        const freeChairIdx = getFreeChairIndex(v.key);
+        if (freeChairIdx !== null) {
+          const chair = BOUTIQUE_CHAIRS[freeChairIdx];
+          v.chairIndex = freeChairIdx;
+          v.spotIndex = null;
+          v.state = 'going_to_seat';
+          v.waypoints = buildChairApproachWaypoints(chair, v.mesh.position.z);
+          return;
+        }
       }
       const spotIndex = getFreeBrowsingSpotIndex(v.key);
-      const spot = BROWSING_SPOTS[spotIndex];
+      const spot = getActiveBrowsingSpots()[spotIndex];
       v.chairIndex = null;
       v.spotIndex = spotIndex;
       v.waypoints = [{ x: spot.x, z: spot.z, ry: spot.ry }];
@@ -3222,11 +3669,11 @@
         exitWaypoints.push({ x: 1.74, z: 3.85 }, { x: 2.02, z: 2.85 });
       }
       exitWaypoints.push(
-        { x: 1.85, z: 0.78, openDoorHere: true },
-        { x: 3.05, z: 0.78 },
+        { x: 2.95, z: 0.78, openDoorHere: true },
+        { x: 4.20, z: 0.78 },
       );
       target.waypoints = exitWaypoints;
-      if (target.mesh.position.x > 1.45) openEntranceDoor();
+      if (target.mesh.position.x > 2.45) openEntranceDoor();
     }
 
     function moveVisitorToGerai(viewerName, avatarUrl, comment, { skipIfLeft = false, alreadyLeft = false } = {}) {
@@ -3270,8 +3717,8 @@
       if (prevChairIdx !== null && BOUTIQUE_CHAIRS[prevChairIdx]) {
         const front = getChairFrontPoint(BOUTIQUE_CHAIRS[prevChairIdx], 0.34);
         askWaypoints.push({ x: front.x, z: front.z });
-      } else if (visitor.mesh.position.x > 2.1) {
-        askWaypoints.push({ x: 1.85, z: 0.78 });
+      } else if (visitor.mesh.position.x > 3.15) {
+        askWaypoints.push({ x: 2.95, z: 0.78 });
       }
       if (fromOverflowArea) {
         askWaypoints.push({ x: 1.74, z: 3.85 }, { x: 2.02, z: 2.85 });
@@ -3385,28 +3832,61 @@
     const projVec = new THREE.Vector3();
 
     const CAMERA_PRESETS = [
-      { id: 'hero-default', pos: [-1.15, 4.95, 11.7], look: [0.20, 0.05, 0.35], swayX: 0.12, swayY: 0.05 },
-      { id: 'right-orbit',  pos: [1.55, 4.30, 10.6],  look: [0.45, 0.18, 0.20], swayX: 0.14, swayY: 0.06 },
-      { id: 'booth-close',  pos: [-0.15, 3.35, 8.7],  look: [0.68, 0.36, 0.08], swayX: 0.10, swayY: 0.04 },
-      { id: 'high-garden',  pos: [-0.85, 6.60, 10.8], look: [0.25, -0.10, 0.72], swayX: 0.14, swayY: 0.05 },
-      { id: 'lounge-low',   pos: [0.55, 2.70, 10.9],  look: [0.35, 0.42, 0.18], swayX: 0.12, swayY: 0.04 },
-      { id: 'wide-meadow',  pos: [-2.05, 5.20, 12.6], look: [0.15, 0.06, 0.45], swayX: 0.15, swayY: 0.06 },
+      { id: 'hero-wide',         group: 'wide',    pos: [-1.25, 4.65, 11.5], look: [0.35, 0.05, 0.45],  fov: 36, swayX: 0.16, swayY: 0.06, swayZ: 0.08 },
+      { id: 'host-closeup',      group: 'closeup', pos: [0.35, 1.55, 4.5],   look: [1.28, 0.28, -0.85], fov: 30, swayX: 0.09, swayY: 0.04, swayZ: 0.05 },
+      { id: 'diag-left-sweep',   group: 'left',    pos: [-3.95, 2.85, 7.6],  look: [1.15, 0.15, 0.35],  fov: 35, swayX: 0.18, swayY: 0.06, swayZ: 0.10 },
+      { id: 'diag-right-corner', group: 'right',   pos: [2.15, 2.45, 5.4],   look: [-0.35, 0.12, 0.25], fov: 37, swayX: 0.14, swayY: 0.05, swayZ: 0.08 },
+      { id: 'lounge-low-hero',   group: 'low',     pos: [-0.35, 0.85, 6.4],  look: [1.05, 0.45, 0.15],  fov: 34, swayX: 0.12, swayY: 0.03, swayZ: 0.07 },
+      { id: 'high-isometric',    group: 'high',    pos: [-1.65, 5.45, 10.9], look: [0.45, -0.25, 1.65], fov: 38, swayX: 0.20, swayY: 0.06, swayZ: 0.09 },
+      { id: 'door-welcome',      group: 'left',    pos: [-1.85, 2.15, 5.1],  look: [1.65, 0.15, 1.05],  fov: 33, swayX: 0.13, swayY: 0.05, swayZ: 0.06 },
+      { id: 'meadow-panorama',   group: 'wide',    pos: [-3.10, 4.30, 12.6], look: [0.25, 0.10, 0.80],  fov: 39, swayX: 0.22, swayY: 0.07, swayZ: 0.10 },
+      { id: 'overflow-cozy',     group: 'low',     pos: [-2.15, 1.95, 8.6],  look: [0.45, -0.10, 2.45], fov: 33, swayX: 0.15, swayY: 0.05, swayZ: 0.08 },
+    ];
+    const PLAY_CAMERA_PRESETS = [
+      { id: 'play-hero',          group: 'wide',    pos: [-0.35, 4.20, 10.2], look: [-0.55, -0.15, 1.35], fov: 36, swayX: 0.18, swayY: 0.06, swayZ: 0.08 },
+      { id: 'play-stage-closeup', group: 'closeup', pos: [-0.15, 1.55, 5.2],  look: [-0.68, -0.15, 1.35], fov: 32, swayX: 0.11, swayY: 0.04, swayZ: 0.06 },
+      { id: 'play-left-flank',    group: 'left',    pos: [-3.85, 2.55, 5.8],  look: [-0.45, -0.10, 1.45], fov: 36, swayX: 0.16, swayY: 0.06, swayZ: 0.09 },
+      { id: 'play-right-flank',   group: 'right',   pos: [2.15, 2.40, 5.6],   look: [-0.85, -0.10, 1.35], fov: 36, swayX: 0.16, swayY: 0.06, swayZ: 0.09 },
+      { id: 'play-low-hypeman',   group: 'low',     pos: [-1.45, 0.75, 5.8],  look: [-0.45, 0.15, 1.25],  fov: 35, swayX: 0.14, swayY: 0.04, swayZ: 0.07 },
+      { id: 'play-birdseye',      group: 'high',    pos: [-0.75, 5.50, 9.8],  look: [-0.65, -0.45, 1.65], fov: 39, swayX: 0.20, swayY: 0.06, swayZ: 0.09 },
+      { id: 'play-counter-back',  group: 'closeup', pos: [-2.65, 1.85, 6.9],  look: [0.45, 0.15, -0.15],  fov: 34, swayX: 0.14, swayY: 0.05, swayZ: 0.07 },
+      { id: 'play-wide-orbit',    group: 'wide',    pos: [1.95, 4.45, 11.4],  look: [-0.55, -0.10, 1.30], fov: 38, swayX: 0.20, swayY: 0.07, swayZ: 0.10 },
     ];
     let camAutoRandom = true;
     let camTargetIdx = 0;
-    let nextCamSwitchMs = performance.now() + 11000;
+    let camBagOrder = [];
+    let camLastGroup = CAMERA_PRESETS[0].group;
+    let nextCamSwitchMs = performance.now() + 9000;
     const camCurrentPos = new THREE.Vector3(...CAMERA_PRESETS[0].pos);
     const camCurrentLook = new THREE.Vector3(...CAMERA_PRESETS[0].look);
     const camGoalPos = new THREE.Vector3(...CAMERA_PRESETS[0].pos);
     const camGoalLook = new THREE.Vector3(...CAMERA_PRESETS[0].look);
 
     function pickRandomCameraAngle(forceDifferent = true) {
-      let nextIdx = Math.floor(Math.random() * CAMERA_PRESETS.length);
-      if (forceDifferent && CAMERA_PRESETS.length > 1 && nextIdx === camTargetIdx) {
-        nextIdx = (camTargetIdx + 1 + Math.floor(Math.random() * (CAMERA_PRESETS.length - 1))) % CAMERA_PRESETS.length;
+      const presets = isPlayMode ? PLAY_CAMERA_PRESETS : CAMERA_PRESETS;
+      if (presets.length <= 1) {
+        camTargetIdx = 0;
+        return;
       }
+      if (camBagOrder.length === 0) {
+        camBagOrder = presets.map((_, i) => i);
+        for (let i = camBagOrder.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [camBagOrder[i], camBagOrder[j]] = [camBagOrder[j], camBagOrder[i]];
+        }
+      }
+      let pickPos = camBagOrder.findIndex((idx) => {
+        const p = presets[idx];
+        return p && idx !== camTargetIdx && (!forceDifferent || p.group !== camLastGroup);
+      });
+      if (pickPos === -1) {
+        pickPos = camBagOrder.findIndex((idx) => idx !== camTargetIdx);
+      }
+      if (pickPos === -1) pickPos = 0;
+      const nextIdx = camBagOrder.splice(pickPos, 1)[0];
       camTargetIdx = nextIdx;
-      nextCamSwitchMs = performance.now() + 10000 + Math.random() * 5000;
+      camLastGroup = presets[nextIdx]?.group || '';
+      nextCamSwitchMs = performance.now() + 8000 + Math.random() * 4000;
     }
 
     function animate(nowMs) {
@@ -3415,23 +3895,31 @@
       lastFrameMs = nowMs;
       const t = nowMs * 0.001;
 
+      const activePresets = isPlayMode ? PLAY_CAMERA_PRESETS : CAMERA_PRESETS;
       if (camAutoRandom && nowMs >= nextCamSwitchMs) {
         pickRandomCameraAngle(true);
-      } else if (!camAutoRandom && camTargetIdx !== 0) {
-        camTargetIdx = 0;
       }
-      const camPreset = CAMERA_PRESETS[camTargetIdx] || CAMERA_PRESETS[0];
+      const camPreset = activePresets[camTargetIdx] || activePresets[0];
       camGoalPos.set(
-        camPreset.pos[0] + Math.sin(t * 0.35) * camPreset.swayX,
-        camPreset.pos[1] + Math.sin(t * 0.5) * camPreset.swayY,
-        camPreset.pos[2],
+        camPreset.pos[0] + Math.sin(t * 0.42) * camPreset.swayX,
+        camPreset.pos[1] + Math.sin(t * 0.58 + 0.7) * camPreset.swayY,
+        camPreset.pos[2] + Math.cos(t * 0.34) * (camPreset.swayZ || 0.06),
       );
       camGoalLook.set(...camPreset.look);
-      const camEase = Math.min(1, dt * 1.55);
+      const camEase = 1 - Math.exp(-dt * 2.1);
       camCurrentPos.lerp(camGoalPos, camEase);
       camCurrentLook.lerp(camGoalLook, camEase);
+      const targetFov = camPreset.fov || 36;
+      if (Math.abs(camera.fov - targetFov) > 0.05) {
+        camera.fov += (targetFov - camera.fov) * camEase;
+        camera.updateProjectionMatrix();
+      }
       camera.position.copy(camCurrentPos);
       camera.lookAt(camCurrentLook);
+
+      if (playArenaGroup.visible) {
+        playArenaRingMat.opacity = 0.28 + Math.sin(t * 3.2) * 0.14;
+      }
 
       if (doorTimer > 0) {
         doorTimer -= dt;
@@ -3482,10 +3970,14 @@
             const nx = d > 0.001 ? dx / d : Math.cos(i * 1.7);
             const nz = d > 0.001 ? dz / d : Math.sin(i * 1.7);
             const push = (0.44 - d) * 0.5 * Math.min(1, dt * 6);
-            a.mesh.position.x = Math.max(0.84, Math.min(2.04, a.mesh.position.x + nx * push));
-            a.mesh.position.z = Math.max(0.66, Math.min(2.22, a.mesh.position.z + nz * push));
-            b.mesh.position.x = Math.max(0.84, Math.min(2.04, b.mesh.position.x - nx * push));
-            b.mesh.position.z = Math.max(0.66, Math.min(2.22, b.mesh.position.z - nz * push));
+            const minX = isPlayMode ? -1.85 : 0.84;
+            const maxX = 2.04;
+            const minZ = isPlayMode ? 0.35 : 0.66;
+            const maxZ = isPlayMode ? 3.15 : 2.22;
+            a.mesh.position.x = Math.max(minX, Math.min(maxX, a.mesh.position.x + nx * push));
+            a.mesh.position.z = Math.max(minZ, Math.min(maxZ, a.mesh.position.z + nz * push));
+            b.mesh.position.x = Math.max(minX, Math.min(maxX, b.mesh.position.x - nx * push));
+            b.mesh.position.z = Math.max(minZ, Math.min(maxZ, b.mesh.position.z - nz * push));
           }
         }
       }
@@ -3541,20 +4033,22 @@
             }
           }
         } else if (v.state === 'browsing') {
-          // Jika ada kursi kopi yang kosong, langsung duduk santai; jika penuh, jalan santai di area lorong
+          // Di Mode Asyik tetap di arena terbuka (tidak duduk di kursi); di Mode Katalog boleh duduk jika ada kursi kosong
           v.roamTimer = (v.roamTimer || 3.5) - dt;
           if (v.roamTimer <= 0) {
-            const freeChairIdx = getFreeChairIndex(v.key);
-            if (freeChairIdx !== null) {
-              const chair = BOUTIQUE_CHAIRS[freeChairIdx];
-              v.chairIndex = freeChairIdx;
-              v.spotIndex = null;
-              v.state = 'going_to_seat';
-              v.waypoints = buildChairApproachWaypoints(chair, v.mesh.position.z);
+            if (!isPlayMode) {
+              const freeChairIdx = getFreeChairIndex(v.key);
+              if (freeChairIdx !== null) {
+                const chair = BOUTIQUE_CHAIRS[freeChairIdx];
+                v.chairIndex = freeChairIdx;
+                v.spotIndex = null;
+                v.state = 'going_to_seat';
+                v.waypoints = buildChairApproachWaypoints(chair, v.mesh.position.z);
+              }
             }
             if (v.state === 'browsing') {
               const nextSpotIndex = getFreeBrowsingSpotIndex(v.key);
-              const nextSpot = BROWSING_SPOTS[nextSpotIndex];
+              const nextSpot = getActiveBrowsingSpots()[nextSpotIndex];
               v.spotIndex = nextSpotIndex;
               v.waypoints = [{
                 x: nextSpot.x,
@@ -3590,6 +4084,22 @@
             v.mesh.rotation.y += dt * 11.5;
             armL.rotation.z = -1.1;
             armR.rotation.z = 1.1;
+          } else if (v.gameAction === 'wave') {
+            v.mesh.position.y = 0.08 + Math.abs(Math.sin(gt * 0.7)) * 0.08;
+            v.mesh.rotation.z = Math.sin(gt * 0.5) * 0.07;
+            armL.rotation.x = -2.45 + Math.sin(gt * 1.3) * 0.45;
+            armL.rotation.z = -0.45;
+            armR.rotation.x = -0.25;
+            armR.rotation.z = 0.12;
+            headGroup.rotation.z = Math.sin(gt * 0.6) * 0.12;
+          } else if (v.gameAction === 'cheer') {
+            v.mesh.position.y = 0.08 + Math.abs(Math.sin(gt * 1.1)) * 0.24;
+            armL.rotation.x = -2.55 + Math.sin(gt * 1.4) * 0.25;
+            armR.rotation.x = -2.55 - Math.sin(gt * 1.4) * 0.25;
+            armL.rotation.z = -0.42;
+            armR.rotation.z = 0.42;
+            legL.rotation.x = Math.sin(gt) * 0.25;
+            legR.rotation.x = -Math.sin(gt) * 0.25;
           } else {
             // 'dance' or 'heart'
             v.mesh.position.y = 0.08 + Math.abs(Math.sin(gt)) * 0.16;
@@ -3743,7 +4253,11 @@
     let bgmBaseVolume = 0.28;
     let bgmTrack = 'upbeat-pop';
     let bgmAutoRotate = false;
-    const BGM_TRACK_ORDER = ['upbeat-pop', 'happy-acoustic', 'electro-groove'];
+    let bgmCustomUrl = '';
+    const bgmCustomEl = new Audio();
+    bgmCustomEl.loop = true;
+    bgmCustomEl.crossOrigin = 'anonymous';
+    const BGM_TRACK_ORDER = ['upbeat-pop', 'happy-acoustic', 'electro-groove', 'cozy-lofi', 'party-arcade'];
     const BGM_DUCK_RATIO = 0.16;
     const currentAudio = new Audio();
     currentAudio.crossOrigin = 'anonymous';
@@ -3810,6 +4324,46 @@
         snares: [0,0,0,0, 1,0,0,1, 0,0,0,0, 1,0,1,0],
         hats:   [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,1,1,1],
       },
+      'cozy-lofi': {
+        stepMs: 175, // ~86 BPM chill garden lo-fi
+        leadWave: 'sine',
+        bass: [130.81, 110.0, 87.31, 98.0], // C3, A2, F2, G2
+        chords: [
+          [261.63, 329.63, 392.0, 493.88], // Cmaj7
+          [220.0, 261.63, 329.63, 392.0],  // Am7
+          [174.61, 220.0, 261.63, 329.63], // Fmaj7
+          [196.0, 246.94, 293.66, 349.23], // G7
+        ],
+        lead: [
+          659.25, 0, 0, 587.33, 523.25, 0, 493.88, 0, 523.25, 0, 659.25, 0, 0, 0, 392.0, 0,
+          523.25, 0, 0, 493.88, 440.0, 0, 392.0, 0, 440.0, 0, 523.25, 0, 0, 0, 0, 0,
+          440.0, 0, 523.25, 0, 659.25, 0, 587.33, 0, 523.25, 0, 440.0, 0, 392.0, 0, 0, 0,
+          493.88, 0, 587.33, 0, 659.25, 0, 587.33, 0, 493.88, 0, 392.0, 0, 0, 0, 0, 0,
+        ],
+        kicks:  [1,0,0,0, 0,0,0,1, 0,0,1,0, 0,0,0,0],
+        snares: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+        hats:   [1,0,1,0, 1,0,1,1, 1,0,1,0, 1,0,1,0],
+      },
+      'party-arcade': {
+        stepMs: 112, // ~134 BPM playful dance party
+        leadWave: 'triangle',
+        bass: [130.81, 146.83, 164.81, 196.0], // C3, D3, E3, G3
+        chords: [
+          [261.63, 329.63, 392.0, 523.25], // C
+          [293.66, 349.23, 440.0, 587.33], // Dm
+          [329.63, 392.0, 493.88, 659.25], // Em
+          [196.0, 246.94, 293.66, 392.0],  // G
+        ],
+        lead: [
+          523.25, 659.25, 783.99, 0, 1046.5, 0, 783.99, 659.25, 523.25, 0, 659.25, 783.99, 0, 880.0, 783.99, 0,
+          587.33, 698.46, 880.0, 0, 783.99, 0, 698.46, 587.33, 659.25, 0, 587.33, 523.25, 0, 587.33, 659.25, 0,
+          659.25, 783.99, 987.77, 0, 1046.5, 0, 987.77, 783.99, 659.25, 0, 783.99, 880.0, 0, 987.77, 783.99, 0,
+          783.99, 0, 659.25, 587.33, 523.25, 0, 587.33, 659.25, 783.99, 0, 659.25, 0, 523.25, 0, 392.0, 0,
+        ],
+        kicks:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,1,0],
+        snares: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],
+        hats:   [1,1,1,0, 1,1,1,0, 1,1,1,0, 1,1,1,1],
+      },
     };
 
     function updateBgmGain() {
@@ -3825,6 +4379,7 @@
       isPreviewMuted = Boolean(muted);
       currentAudio.muted = isPreviewMuted;
       currentAudio.volume = isPreviewMuted ? 0 : 1;
+      bgmCustomEl.muted = isPreviewMuted;
       if (speechGainNode && audioCtx) {
         speechGainNode.gain.setTargetAtTime(isPreviewMuted ? 0 : 1, audioCtx.currentTime, 0.04);
       }
@@ -3965,7 +4520,7 @@
     function scheduleNextBgmStep() {
       const track = BGM_TRACKS[bgmTrack] || BGM_TRACKS['upbeat-pop'];
       bgmTimer = setTimeout(() => {
-        if (audioCtx && audioCtx.state === 'running' && bgmEnabled) {
+        if (audioCtx && audioCtx.state === 'running' && bgmEnabled && bgmTrack !== 'custom') {
           const step64 = bgmStepIndex % 64;
           const bar = Math.floor(step64 / 16);
           const step16 = step64 % 16;
@@ -4010,6 +4565,38 @@
       scheduleNextBgmStep();
     }
 
+    function syncCustomBgmPlayback() {
+      const shouldPlayCustom = bgmEnabled && bgmTrack === 'custom' && Boolean(bgmCustomUrl);
+      if (shouldPlayCustom) {
+        if (bgmCustomEl.getAttribute('src') !== bgmCustomUrl) {
+          bgmCustomEl.src = bgmCustomUrl;
+        }
+        bgmCustomEl.muted = isPreviewMuted;
+        if (audioCtx && audioCtx.state === 'running') {
+          bgmCustomEl.play().catch(() => {});
+        }
+      } else {
+        if (!bgmCustomEl.paused) bgmCustomEl.pause();
+      }
+    }
+
+    function applyBgmPayload(bgm) {
+      if (!bgm) return;
+      bgmEnabled = Boolean(bgm.enabled);
+      if (typeof bgm.volume === 'number') bgmBaseVolume = bgm.volume;
+      if (typeof bgm.customAudioUrl === 'string') bgmCustomUrl = bgm.customAudioUrl;
+      if (typeof bgm.track === 'string' && (BGM_TRACKS[bgm.track] || (bgm.track === 'custom' && bgmCustomUrl))) {
+        if (bgmTrack !== bgm.track) {
+          bgmTrack = bgm.track;
+          bgmStepIndex = 0;
+          bgmBarsPlayed = 0;
+        }
+      }
+      if (typeof bgm.autoRotate === 'boolean') bgmAutoRotate = bgm.autoRotate;
+      syncCustomBgmPlayback();
+      updateBgmGain();
+    }
+
     function ensureAudioContext() {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -4026,6 +4613,9 @@
         // Acoustic BGM bus with warm low-pass & subtle room delay
         bgmMasterGain = audioCtx.createGain();
         bgmMasterGain.gain.setValueAtTime((bgmEnabled && !isPreviewMuted) ? bgmBaseVolume : 0, audioCtx.currentTime);
+
+        const customBgmSrc = audioCtx.createMediaElementSource(bgmCustomEl);
+        customBgmSrc.connect(bgmMasterGain);
 
         bgmToneFilter = audioCtx.createBiquadFilter();
         bgmToneFilter.type = 'lowpass';
@@ -4053,6 +4643,7 @@
         audioCtx.resume().catch(() => {});
       }
       startAcousticBgm();
+      syncCustomBgmPlayback();
       updateBgmGain();
     }
 
@@ -4360,10 +4951,10 @@
       }
     });
 
-    function silenceDemoIframeMedia() {
+    function silenceIframeMedia(ifr) {
       try {
-        const win = demoIframe.contentWindow;
-        const doc = demoIframe.contentDocument;
+        const win = ifr?.contentWindow;
+        const doc = ifr?.contentDocument;
         if (!win || !doc) return;
 
         const muteElement = (el) => {
@@ -4424,6 +5015,233 @@
       }
     }
 
+    function silenceDemoIframeMedia() {
+      silenceIframeMedia(demoIframe);
+    }
+
+    const AUTO_OPEN_TEXT_RE = /buka\s*(surat\s*|buku\s*)?(undangan|kartu|sekarang|buku|cerita|story|jemputan|uleman)?|open\s*(invitation|card|book)?|lihat\s*(undangan|story)|play\s*invitation|masuk\s*ke\s*dalam|jelajah|mulai\s*tur|tap\s*to\s*view/i;
+    const AUTO_SKIP_BTN_RE = /audio|mute|suara|music|musik|save|simpan|lilin|candle|bahasa|english|indonesia|tutup|close|kembali|back|batal|cancel|play|off|auto-flip/i;
+    const autoDemoStates = new WeakMap();
+
+    function getAutoDemoState(ifr) {
+      let st = autoDemoStates.get(ifr);
+      if (!st) {
+        st = { manualHoldUntil: 0, lastScrollAt: 0, bottomTicks: 0, lastTabAt: 0, tabIdx: 0, crossStep: 0, lastUrl: '' };
+        autoDemoStates.set(ifr, st);
+      }
+      return st;
+    }
+
+    function isElVisibleInFrame(win, el) {
+      if (!el || !win) return false;
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 18 || rect.height < 14) return false;
+      const style = win.getComputedStyle(el);
+      return style.display !== 'none' && style.visibility !== 'hidden' && parseFloat(style.opacity || '1') > 0.08;
+    }
+
+    function findIframeScrollTarget(win, doc) {
+      const root = doc.scrollingElement || doc.documentElement;
+      if (root && root.scrollHeight - win.innerHeight > 80) return root;
+      let best = null;
+      let maxRange = 80;
+      const candidates = doc.querySelectorAll('main, [class*="scroll"], [class*="wrapper"], [class*="container"], #app > div');
+      for (const el of candidates) {
+        const st = win.getComputedStyle(el);
+        if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight - el.clientHeight > maxRange) {
+          maxRange = el.scrollHeight - el.clientHeight;
+          best = el;
+        }
+      }
+      return best;
+    }
+
+    function driveIframeAutoDemo(ifr) {
+      if (!ifr) return;
+      const src = ifr.getAttribute('src') || '';
+      if (!src || src === 'about:blank') return;
+
+      const st = getAutoDemoState(ifr);
+      if (st.lastUrl !== src) {
+        st.lastUrl = src;
+        st.bottomTicks = 0;
+        st.tabIdx = 0;
+        st.crossStep = 0;
+        st.lastScrollAt = 0;
+        st.lastTabAt = 0;
+      }
+
+      const now = Date.now();
+      if (now < st.manualHoldUntil) return;
+
+      try {
+        const win = ifr.contentWindow;
+        const doc = ifr.contentDocument;
+        if (!win || !doc || !doc.body) return;
+
+        silenceIframeMedia(ifr);
+
+        // Tunggu jika overlay loading tema masih menutupi layar penuh
+        const loaders = doc.querySelectorAll('[class*="loading" i], [class*="preloader" i], [class*="ThemeLoading" i]');
+        for (const ld of loaders) {
+          if (!isElVisibleInFrame(win, ld)) continue;
+          const r = ld.getBoundingClientRect();
+          if (r.width >= win.innerWidth * 0.75 && r.height >= win.innerHeight * 0.75) {
+            return;
+          }
+        }
+
+        // 1. Auto-buka Cover / Pintu / Buku / IG Story / Lentera jika belum terbuka
+        const directOpen = doc.querySelector('#tombol-buka');
+        if (directOpen && isElVisibleInFrame(win, directOpen)) {
+          directOpen.click();
+          return;
+        }
+
+        const bookCoverLeaf = doc.querySelector('.ib-cover-leaf');
+        if (bookCoverLeaf && !bookCoverLeaf.classList.contains('is-swung')) {
+          const claspBtn = doc.querySelector('.ib-open-clasp-btn');
+          const coverFace = doc.querySelector('.ib-cover-face--front');
+          if (claspBtn && isElVisibleInFrame(win, claspBtn)) {
+            claspBtn.click();
+            return;
+          }
+          if (coverFace && isElVisibleInFrame(win, coverFace)) {
+            coverFace.click();
+            return;
+          }
+        }
+
+        const igTapBtn = doc.querySelector('.igs-tap-btn');
+        if (igTapBtn && isElVisibleInFrame(win, igTapBtn)) {
+          igTapBtn.click();
+          return;
+        }
+
+        const allBtns = Array.from(
+          doc.querySelectorAll('button, a[role="button"], [role="button"], .btn-open, .open-btn, [class*="-primary-btn"]'),
+        ).filter((el) => isElVisibleInFrame(win, el) && !el.closest('[data-demo-plan-selector]'));
+
+        const openBtn = allBtns.find((el) => {
+          const txt = (el.innerText || el.textContent || '').trim();
+          return txt.length <= 60 && AUTO_OPEN_TEXT_RE.test(txt) && !AUTO_SKIP_BTN_RE.test(txt);
+        });
+        if (openBtn) {
+          openBtn.click();
+          return;
+        }
+
+        const coverBtn = Array.from(
+          doc.querySelectorAll('[class*="cover"] button, [id*="cover"] button, [class*="hero"] button, [class*="splash"] button'),
+        ).find((el) => {
+          if (!isElVisibleInFrame(win, el) || el.closest('[data-demo-plan-selector]')) return false;
+          const txt = (el.innerText || el.textContent || el.getAttribute('aria-label') || '').trim();
+          return !AUTO_SKIP_BTN_RE.test(txt);
+        });
+        if (coverBtn) {
+          coverBtn.click();
+          return;
+        }
+
+        // Untuk tema 3D 2-step (pilih karakter avatar jika masih di layar pilih karakter)
+        const charCard = doc.querySelector('.rx-char-card, .ch-char-card, [class*="-char-card"]');
+        if (charCard && isElVisibleInFrame(win, charCard)) {
+          charCard.click();
+          return;
+        }
+
+        // Untuk tema Room 2D/3D (Nyalakan Lentera / Lampu dulu jika masih ada prompt)
+        const lanternBtn = Array.from(
+          doc.querySelectorAll('button, [role="button"], [class*="lamp"], [class*="lantern"]'),
+        ).find((el) => {
+          if (!isElVisibleInFrame(win, el) || el.closest('[data-demo-plan-selector]')) return false;
+          const txt = (el.innerText || el.textContent || '').trim();
+          return /nyalakan|lentera|lampu/i.test(txt);
+        });
+        if (lanternBtn) {
+          lanternBtn.click();
+          return;
+        }
+
+        // 2. Pastikan animasi / auto-tour / auto-flip / auto-scroll berjalan otomatis
+        const roomAutoToggle = doc.querySelector('[data-autoscroll-toggle="true"]');
+        if (roomAutoToggle && isElVisibleInFrame(win, roomAutoToggle)) {
+          if (!roomAutoToggle.classList.contains('is-active')) {
+            roomAutoToggle.click();
+          }
+          return;
+        }
+
+        const bookHudPills = Array.from(doc.querySelectorAll('.ib-hud-pill')).filter((el) => isElVisibleInFrame(win, el));
+        if (bookHudPills.length > 0) {
+          const autoFlipBtn = bookHudPills.find((el) => /auto/i.test(`${el.title || ''} ${el.textContent || ''}`));
+          if (autoFlipBtn && !autoFlipBtn.classList.contains('is-active')) {
+            autoFlipBtn.click();
+          }
+          return;
+        }
+
+        if (doc.querySelector('.igs-progress-seg')) {
+          const pausedSeg = doc.querySelector('.igs-progress-seg.is-active.is-paused');
+          const resumeBtn = doc.querySelector('button[aria-label*="Putar" i], button[aria-label*="Resume" i], button[aria-label*="Play" i]');
+          if (pausedSeg && resumeBtn && isElVisibleInFrame(win, resumeBtn)) {
+            resumeBtn.click();
+          }
+          return;
+        }
+
+        // 3. Auto-scroll halus untuk tema vertikal (Lux, Adat, Royal, ViteTok, Spotify, Cozy 3D, dll)
+        const scrollEl = findIframeScrollTarget(win, doc);
+        if (scrollEl && now - st.lastScrollAt >= 2300) {
+          st.lastScrollAt = now;
+          const curTop = scrollEl.scrollTop || 0;
+          const maxTop = Math.max(0, scrollEl.scrollHeight - (scrollEl === doc.documentElement || scrollEl === doc.scrollingElement ? win.innerHeight : scrollEl.clientHeight));
+          if (maxTop > 40) {
+            if (curTop >= maxTop - 24) {
+              st.bottomTicks += 1;
+              if (st.bottomTicks >= 2) {
+                st.bottomTicks = 0;
+                scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            } else {
+              st.bottomTicks = 0;
+              scrollEl.scrollBy({ top: 210, behavior: 'smooth' });
+            }
+            return;
+          }
+        }
+
+        // 4. Fallback untuk tema tab/kamera interaktif tanpa scroll
+        const navTabs = Array.from(
+          doc.querySelectorAll('[class*="-camera-tab"], [class*="-dock__btn"], [class*="-nav"] button'),
+        ).filter((el) => isElVisibleInFrame(win, el) && !AUTO_SKIP_BTN_RE.test(`${el.innerText || ''} ${el.title || ''}`));
+        if (navTabs.length > 1 && now - st.lastTabAt >= 4800) {
+          st.lastTabAt = now;
+          st.tabIdx = (st.tabIdx + 1) % navTabs.length;
+          navTabs[st.tabIdx].click();
+        }
+      } catch {
+        // Cross-origin fallback via postMessage
+        if (now - st.lastScrollAt >= 2600 && ifr.contentWindow) {
+          st.lastScrollAt = now;
+          const step = st.crossStep % 7;
+          st.crossStep += 1;
+          const action = step === 0 ? 'open' : step === 6 ? 'scroll_top' : 'scroll_down';
+          ifr.contentWindow.postMessage({ type: 'LIVE_CONTROL', action, section: null }, '*');
+        }
+      }
+    }
+
+    setInterval(() => {
+      if (isPromoVideoPlaying) return;
+      if (wasBattleActive && !isPlayMode) {
+        driveIframeAutoDemo(battleLeftIframe);
+        driveIframeAutoDemo(battleRightIframe);
+      } else if (!isPlayMode) {
+        driveIframeAutoDemo(demoIframe);
+      }
+    }, 1400);
+
     demoIframe.addEventListener('load', () => {
       isDemoIframeLoading = false;
       silenceDemoIframeMedia();
@@ -4431,6 +5249,7 @@
         demoIframe.contentWindow.postMessage({ type: 'LIVE_CONTROL', action: 'mute' }, '*');
         demoIframe.contentWindow.postMessage({ type: 'MUTE_AUDIO' }, '*');
       }
+      setTimeout(() => driveIframeAutoDemo(demoIframe), 700);
       if (pendingDemoControls.length > 0) {
         const queued = pendingDemoControls.splice(0);
         setTimeout(() => {
@@ -4565,6 +5384,9 @@
     }
 
     function sendControlToDemo(action, section = null) {
+      if (action !== 'open') {
+        getAutoDemoState(demoIframe).manualHoldUntil = Date.now() + 7500;
+      }
       if (isDemoIframeLoading) {
         pendingDemoControls.push({ action, section });
         return;
@@ -4574,6 +5396,9 @@
       }
     }
 
+    const idlePlaqueTagEl = document.getElementById('idle-plaque-tag');
+    const idlePlaqueTitleEl = document.getElementById('idle-plaque-title');
+    const idlePlaqueSubEl = document.getElementById('idle-plaque-sub');
     const gameLvlLabelEl = document.getElementById('game-lvl-label');
     const gameLvlTitleEl = document.getElementById('game-lvl-title');
     const gameXpTextEl = document.getElementById('game-xp-text');
@@ -4590,6 +5415,10 @@
     const battleSlotRightVotesEl = document.getElementById('battle-slot-right-votes');
     const battleArenaFillLeftEl = document.getElementById('battle-arena-fill-l');
     const battleArenaFillRightEl = document.getElementById('battle-arena-fill-r');
+    const battleVsMidEl = document.getElementById('battle-vs-mid');
+    const battleArenaPctLeftEl = document.getElementById('battle-arena-pct-l');
+    const battleArenaPctRightEl = document.getElementById('battle-arena-pct-r');
+    let lastBattleTotalVotes = -1;
     const battleLeftWrapEl = document.getElementById('battle-left-wrap');
     const battleRightWrapEl = document.getElementById('battle-right-wrap');
     const battleLeftIframe = document.getElementById('battle-left-iframe');
@@ -4638,17 +5467,10 @@
     }
 
     function muteNestedIframe(ifr) {
+      silenceIframeMedia(ifr);
       try {
-        const win = ifr?.contentWindow;
-        const doc = ifr?.contentDocument;
-        if (!win || !doc) return;
-        doc.querySelectorAll('audio, video').forEach((el) => {
-          el.muted = true;
-          el.volume = 0;
-          if (el.tagName === 'AUDIO' && !el.paused) el.pause();
-        });
-        win.postMessage({ type: 'LIVE_CONTROL', action: 'mute' }, '*');
-        win.postMessage({ type: 'MUTE_AUDIO' }, '*');
+        ifr?.contentWindow?.postMessage({ type: 'LIVE_CONTROL', action: 'mute' }, '*');
+        ifr?.contentWindow?.postMessage({ type: 'MUTE_AUDIO' }, '*');
       } catch {}
     }
 
@@ -4673,8 +5495,14 @@
       fitBattleIframeSlot(battleLeftWrapEl, battleLeftIframe);
       fitBattleIframeSlot(battleRightWrapEl, battleRightIframe);
     }
-    battleLeftIframe?.addEventListener('load', () => muteNestedIframe(battleLeftIframe));
-    battleRightIframe?.addEventListener('load', () => muteNestedIframe(battleRightIframe));
+    battleLeftIframe?.addEventListener('load', () => {
+      muteNestedIframe(battleLeftIframe);
+      setTimeout(() => driveIframeAutoDemo(battleLeftIframe), 700);
+    });
+    battleRightIframe?.addEventListener('load', () => {
+      muteNestedIframe(battleRightIframe);
+      setTimeout(() => driveIframeAutoDemo(battleRightIframe), 700);
+    });
     if (battleLeftWrapEl) new ResizeObserver(fitBattleViewports).observe(battleLeftWrapEl);
     if (battleRightWrapEl) new ResizeObserver(fitBattleViewports).observe(battleRightWrapEl);
 
@@ -4718,8 +5546,70 @@
       if (!g) return;
       stageEl.classList.toggle('game-active', Boolean(g.enabled));
       if (typeof g.cameraAutoRandom === 'boolean') {
+        if (camAutoRandom && !g.cameraAutoRandom) {
+          camTargetIdx = 0;
+        }
         camAutoRandom = g.cameraAutoRandom;
       }
+      const nextPlayMode = Boolean(g.enabled && g.playMode);
+      const playModeChanged = nextPlayMode !== isPlayMode;
+      isPlayMode = nextPlayMode;
+      stageEl.classList.toggle('play-mode', isPlayMode);
+      playArenaGroup.visible = isPlayMode;
+
+      if (idlePlaqueTagEl && idlePlaqueTitleEl && idlePlaqueSubEl) {
+        if (isPlayMode) {
+          idlePlaqueTagEl.textContent = 'MODE ASYIK';
+          idlePlaqueTitleEl.textContent = 'Arena Taman 3D';
+          idlePlaqueSubEl.textContent = 'Ketik !joget !lompat !putar !hati';
+        } else {
+          idlePlaqueTagEl.textContent = 'COBA GRATIS';
+          idlePlaqueTitleEl.textContent = '100++ Tema Undangan';
+          idlePlaqueSubEl.textContent = 'Tanya tema atau !joget';
+        }
+      }
+
+      if (playModeChanged) {
+        camBagOrder = [];
+        camTargetIdx = 0;
+        if (isPlayMode) {
+          hideThemePicker({ keepReopenButton: false });
+          for (const v of visitors.values()) {
+            if (v.state === 'leaving' || v.state === 'asking') continue;
+            const wasOverflow = v.chairIndex !== null && BOUTIQUE_CHAIRS[v.chairIndex]?.tier === 'overflow';
+            const prevChairIdx = v.chairIndex;
+            v.chairIndex = null;
+            v.spotIndex = null;
+            const spotIndex = getFreeBrowsingSpotIndex(v.key);
+            const spot = PLAY_MODE_SPOTS[spotIndex];
+            v.spotIndex = spotIndex;
+            const wps = [];
+            if (prevChairIdx !== null && BOUTIQUE_CHAIRS[prevChairIdx]) {
+              const front = getChairFrontPoint(BOUTIQUE_CHAIRS[prevChairIdx], 0.34);
+              wps.push({ x: front.x, z: front.z });
+            }
+            if (wasOverflow || v.mesh.position.z > 2.6) {
+              wps.push({ x: 1.74, z: 3.85 }, { x: 2.02, z: 2.85 });
+            }
+            wps.push({ x: spot.x, z: spot.z, ry: spot.ry });
+            v.waypoints = wps;
+            v.state = 'browsing';
+            v.roamTimer = 3.2 + Math.random() * 2.5;
+          }
+          if (!isSpeaking && !currentAskerKey) {
+            aiTextEl.textContent = 'Mode Asyik aktif! Yuk main bareng di taman 3D: ketik !joget, !lompat, !putar, atau !hati di komentar!';
+          }
+        } else {
+          for (const v of visitors.values()) {
+            if (v.state === 'leaving' || v.state === 'asking') continue;
+            const destX = v.waypoints.length > 0 ? v.waypoints[v.waypoints.length - 1].x : v.mesh.position.x;
+            if (destX < 0.78 || v.mesh.position.x < 0.78) {
+              sendVisitorToSeatOrBrowse(v);
+            }
+          }
+        }
+      }
+
       gameLvlLabelEl.textContent = `LVL ${g.level || 1}`;
       gameLvlTitleEl.textContent = g.levelTitle || 'Taman Pembuka';
       const xp = Number(g.xp || 0);
@@ -4743,14 +5633,30 @@
         battleRightCountEl.textContent = String(b.rightVotes || 0);
         battleSlotLeftNameEl.textContent = b.leftLabel || 'Tema #1';
         battleSlotRightNameEl.textContent = b.rightLabel || 'Tema #2';
-        battleSlotLeftVotesEl.textContent = `${b.leftVotes || 0} suara`;
-        battleSlotRightVotesEl.textContent = `${b.rightVotes || 0} suara`;
-        const total = (b.leftVotes || 0) + (b.rightVotes || 0);
-        const leftPct = total > 0 ? Math.round(((b.leftVotes || 0) / total) * 100) : 50;
+        battleSlotLeftVotesEl.textContent = `${b.leftVotes || 0}`;
+        battleSlotRightVotesEl.textContent = `${b.rightVotes || 0}`;
+        const leftVotes = b.leftVotes || 0;
+        const rightVotes = b.rightVotes || 0;
+        const total = leftVotes + rightVotes;
+        const leftPct = total > 0 ? Math.round((leftVotes / total) * 100) : 50;
+        const rightPct = 100 - leftPct;
         battleFillLeftEl.style.width = `${leftPct}%`;
-        battleFillRightEl.style.width = `${100 - leftPct}%`;
+        battleFillRightEl.style.width = `${rightPct}%`;
         battleArenaFillLeftEl.style.width = `${leftPct}%`;
-        battleArenaFillRightEl.style.width = `${100 - leftPct}%`;
+        battleArenaFillRightEl.style.width = `${rightPct}%`;
+        if (battleVsMidEl) {
+          battleVsMidEl.style.setProperty('--battle-split', `${leftPct}%`);
+          battleVsMidEl.classList.toggle('lead-left', leftVotes > rightVotes);
+          battleVsMidEl.classList.toggle('lead-right', rightVotes > leftVotes);
+          if (lastBattleTotalVotes >= 0 && total !== lastBattleTotalVotes) {
+            battleVsMidEl.classList.remove('clash-pop');
+            void battleVsMidEl.offsetWidth;
+            battleVsMidEl.classList.add('clash-pop');
+          }
+          lastBattleTotalVotes = total;
+        }
+        if (battleArenaPctLeftEl) battleArenaPctLeftEl.querySelector('span:last-child').textContent = `${leftPct}%`;
+        if (battleArenaPctRightEl) battleArenaPctRightEl.querySelector('span:first-child').textContent = `${rightPct}%`;
 
         const nextLeftUrl = resolveLocalDemoUrl(b.leftDemoUrl);
         const nextRightUrl = resolveLocalDemoUrl(b.rightDemoUrl);
@@ -4766,6 +5672,7 @@
       } else if (wasBattleActive) {
         activeBattleLeftUrl = '';
         activeBattleRightUrl = '';
+        lastBattleTotalVotes = -1;
         battleLeftIframe.src = 'about:blank';
         battleRightIframe.src = 'about:blank';
       }
@@ -4810,11 +5717,7 @@
             showThemeChoicesOnPhone(msg.state.activeChoices);
           }
           if (msg.state.bgm) {
-            bgmEnabled = Boolean(msg.state.bgm.enabled);
-            if (typeof msg.state.bgm.volume === 'number') bgmBaseVolume = msg.state.bgm.volume;
-            if (typeof msg.state.bgm.track === 'string' && BGM_TRACKS[msg.state.bgm.track]) bgmTrack = msg.state.bgm.track;
-            bgmAutoRotate = Boolean(msg.state.bgm.autoRotate);
-            updateBgmGain();
+            applyBgmPayload(msg.state.bgm);
           }
           if (msg.state.defaultVoice) {
             allowBrowserTts = Boolean(msg.state.defaultVoice.allowBrowserTts);
@@ -4830,17 +5733,7 @@
         } else if (msg.type === 'default_voice_config' && msg.defaultVoice) {
           allowBrowserTts = Boolean(msg.defaultVoice.allowBrowserTts);
         } else if (msg.type === 'bgm_control' && msg.bgm) {
-          bgmEnabled = Boolean(msg.bgm.enabled);
-          if (typeof msg.bgm.volume === 'number') bgmBaseVolume = msg.bgm.volume;
-          if (typeof msg.bgm.track === 'string' && BGM_TRACKS[msg.bgm.track]) {
-            if (bgmTrack !== msg.bgm.track) {
-              bgmTrack = msg.bgm.track;
-              bgmStepIndex = 0;
-              bgmBarsPlayed = 0;
-            }
-          }
-          if (typeof msg.bgm.autoRotate === 'boolean') bgmAutoRotate = msg.bgm.autoRotate;
-          updateBgmGain();
+          applyBgmPayload(msg.bgm);
         } else if (msg.type === 'show_demo') {
           applyTheme(msg.theme);
         } else if (msg.type === 'play_promo_video') {

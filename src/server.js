@@ -23,6 +23,7 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 const AUDIO_DIR = path.join(PUBLIC_DIR, 'audio');
 const WALLPAPERS_DIR = path.join(PUBLIC_DIR, 'wallpapers');
+const BGM_DIR = path.join(PUBLIC_DIR, 'bgm');
 const DEFAULT_AUDIO_DIR = path.join(AUDIO_DIR, 'defaults');
 const CATALOG_PATH = path.join(ROOT_DIR, 'catalog.json');
 const FAQ_MD_PATH = path.join(ROOT_DIR, 'faq-popups.md');
@@ -34,6 +35,13 @@ const ALLOW_BROWSER_TTS = String(process.env.ALLOW_BROWSER_TTS || 'false').toLow
 const TOKEN_SAVER_MODE = String(process.env.TOKEN_SAVER_MODE || 'true').toLowerCase() !== 'false';
 const IDLE_SPEECH_INTERVAL_SECONDS = Math.max(6, Math.min(60, Number(process.env.IDLE_SPEECH_INTERVAL_SECONDS || 10)));
 const DEMO_BASE_URL = (process.env.DEMO_BASE_URL || '').trim().replace(/\/+$/, '');
+const DEMO_UPSTREAMS = Array.from(
+  new Set([
+    DEMO_BASE_URL,
+    'http://app.siapp.in.test',
+    'https://app.siapp.in',
+  ].filter(Boolean)),
+);
 const SELLING_CHANNEL = (process.env.SELLING_CHANNEL || 'bio').trim().toLowerCase();
 const TIKTOK_SAFE_MODE = String(process.env.TIKTOK_SAFE_MODE || 'true').toLowerCase() !== 'false';
 const TIKTOK_USERNAME = (process.env.TIKTOK_USERNAME || '').trim();
@@ -55,7 +63,7 @@ function appendMuteParams(rawUrl, { relativePath = false } = {}) {
 
 function resolveDemoTheme(theme) {
   if (!theme) return theme;
-  if (DEMO_BASE_URL) {
+  if (DEMO_UPSTREAMS.length > 0) {
     return {
       ...theme,
       demo_url: appendMuteParams(theme.demo_url, { relativePath: true }),
@@ -100,7 +108,7 @@ const kontenSync = new KontenPromoManager({
 });
 
 const app = express();
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '15mb' }));
 app.use(express.static(PUBLIC_DIR));
 // Serve local Three.js build so OBS Browser Source doesn't depend on external CDNs
 app.use('/vendor/three', express.static(path.join(ROOT_DIR, 'node_modules', 'three', 'build')));
@@ -146,6 +154,8 @@ const state = {
     volume: 0.28,
     track: 'upbeat-pop',
     autoRotate: false,
+    customAudioUrl: '',
+    customAudioName: '',
   },
   defaultVoice: {
     idleEnabled: true,
@@ -1594,7 +1604,7 @@ app.post('/api/show-card', (req, res) => {
 });
 
 app.post('/api/bgm-control', (req, res) => {
-  const validTracks = ['upbeat-pop', 'happy-acoustic', 'electro-groove'];
+  const validTracks = ['upbeat-pop', 'happy-acoustic', 'electro-groove', 'cozy-lofi', 'party-arcade', 'custom'];
   if (typeof req.body?.enabled === 'boolean') {
     state.bgm.enabled = req.body.enabled;
   }
@@ -1602,6 +1612,9 @@ app.post('/api/bgm-control', (req, res) => {
     state.bgm.volume = Math.max(0, Math.min(1, req.body.volume));
   }
   if (typeof req.body?.track === 'string' && validTracks.includes(req.body.track)) {
+    if (req.body.track === 'custom' && !state.bgm.customAudioUrl) {
+      return res.status(400).json({ error: 'Belum ada file musik custom yang diupload.' });
+    }
     state.bgm.track = req.body.track;
   }
   if (typeof req.body?.autoRotate === 'boolean') {
@@ -1612,6 +1625,35 @@ app.post('/api/bgm-control', (req, res) => {
     level: 'info',
     text: `Musik BGM: ${state.bgm.enabled ? 'Aktif' : 'Nonaktif'} | ${state.bgm.track} (${Math.round(state.bgm.volume * 100)}%)${state.bgm.autoRotate ? ' [Auto Ganti]' : ''}`,
   });
+  return res.json({ ok: true, bgm: state.bgm });
+});
+
+app.post('/api/bgm-upload', (req, res) => {
+  const dataUrl = String(req.body?.dataUrl || '');
+  const match = dataUrl.match(/^data:audio\/(mpeg|mp3|wav|x-wav|ogg|aac|mp4|x-m4a);base64,([A-Za-z0-9+/=]+)$/i);
+  if (!match) {
+    return res.status(400).json({ error: 'Format audio harus MP3, WAV, OGG, M4A, atau AAC.' });
+  }
+  const rawType = match[1].toLowerCase();
+  const extMap = { mpeg: 'mp3', mp3: 'mp3', wav: 'wav', 'x-wav': 'wav', ogg: 'ogg', aac: 'aac', mp4: 'm4a', 'x-m4a': 'm4a' };
+  const ext = extMap[rawType] || 'mp3';
+  const buf = Buffer.from(match[2], 'base64');
+  if (buf.length > 10 * 1024 * 1024) {
+    return res.status(400).json({ error: 'Ukuran audio maksimal 10 MB.' });
+  }
+
+  fs.mkdirSync(BGM_DIR, { recursive: true });
+  const filename = `custom-bgm.${ext}`;
+  fs.writeFileSync(path.join(BGM_DIR, filename), buf);
+
+  const fileNameLabel = String(req.body?.fileName || 'Musik Custom').trim().slice(0, 60) || 'Musik Custom';
+  state.bgm.customAudioUrl = `/bgm/${filename}?v=${Date.now()}`;
+  state.bgm.customAudioName = fileNameLabel;
+  state.bgm.track = 'custom';
+  state.bgm.enabled = true;
+  state.bgm.autoRotate = false;
+  broadcast({ type: 'bgm_control', bgm: state.bgm });
+  addLog({ level: 'info', text: `Musik latar custom "${fileNameLabel}" dipasang (${Math.round(state.bgm.volume * 100)}%).` });
   return res.json({ ok: true, bgm: state.bgm });
 });
 
@@ -2320,72 +2362,94 @@ app.get('/', (_req, res) => {
   res.redirect('/admin');
 });
 
-// Proxy demo lokal (DEMO_BASE_URL) agar demo berjalan satu origin (same-origin) untuk HTTPS tunnel & kontrol mute OBS
-if (DEMO_BASE_URL) {
-  const demoUpstreamHost = new URL(DEMO_BASE_URL).host;
-  const escapedDemoBaseUrl = DEMO_BASE_URL.replace(/\//g, '\\/');
+// Proxy demo lokal/upstream (DEMO_BASE_URL + fallback Laragon/Production) agar demo berjalan satu origin (same-origin)
+if (DEMO_UPSTREAMS.length > 0) {
   app.use((req, res, next) => {
     const allowedPrefix = /^\/(demo|build|storage|themes|images|music|fonts|css|js|assets|audio|vendor|favicon\.ico)/i.test(req.path);
     if (!allowedPrefix || (req.method !== 'GET' && req.method !== 'HEAD')) {
       return next();
     }
     const isDemoHtmlReq = req.path.startsWith('/demo');
-    const targetUrl = `${DEMO_BASE_URL}${req.originalUrl}`;
-    const lib = targetUrl.startsWith('https:') ? https : http;
-    const reqHeaders = {
-      ...req.headers,
-      host: demoUpstreamHost,
-      referer: `${DEMO_BASE_URL}/`,
-    };
-    delete reqHeaders.origin;
-    delete reqHeaders['x-forwarded-host'];
-    delete reqHeaders['x-forwarded-proto'];
-    if (isDemoHtmlReq) {
-      reqHeaders['accept-encoding'] = 'identity';
-    }
-    const proxyReq = lib.request(
-      targetUrl,
-      {
-        method: req.method,
-        headers: reqHeaders,
-      },
-      (proxyRes) => {
-        const headers = { ...proxyRes.headers };
-        delete headers['x-frame-options'];
-        delete headers['content-security-policy'];
-        const contentType = String(headers['content-type'] || '');
-        if (isDemoHtmlReq && contentType.includes('text/html') && req.method === 'GET') {
-          const chunks = [];
-          proxyRes.on('data', (chunk) => chunks.push(chunk));
-          proxyRes.on('end', () => {
-            let html = Buffer.concat(chunks).toString('utf-8');
-            html = html.split(DEMO_BASE_URL).join('');
-            html = html.split(escapedDemoBaseUrl).join('');
-            if (req.query.mute === '1' || req.query.muted === '1') {
-              html = html.replace(/music_autoplay(&quot;|"):\s*true/gi, 'music_autoplay$1:false');
-              const muteGuardScript = `<script>(function(){try{var p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.muted=true;this.volume=0;if(this.tagName==='AUDIO'){try{this.pause();}catch(e){}return Promise.resolve();}return p.apply(this,arguments);};var A=window.Audio;if(typeof A==='function'){window.Audio=function(){var i=new A(...arguments);i.muted=true;i.volume=0;i.play=function(){return Promise.resolve();};return i;};}var C=window.AudioContext||window.webkitAudioContext;if(typeof C==='function'){C.prototype.resume=function(){return Promise.resolve();};}}catch(e){}})();</script>`;
-              if (/<head[^>]*>/i.test(html)) {
-                html = html.replace(/<head[^>]*>/i, (m) => `${m}${muteGuardScript}`);
-              } else {
-                html = muteGuardScript + html;
+
+    const tryUpstream = (idx) => {
+      if (idx >= DEMO_UPSTREAMS.length) {
+        return next();
+      }
+      const upstreamBase = DEMO_UPSTREAMS[idx];
+      const upstreamHost = new URL(upstreamBase).host;
+      const targetUrl = `${upstreamBase}${req.originalUrl}`;
+      const lib = targetUrl.startsWith('https:') ? https : http;
+      const reqHeaders = {
+        ...req.headers,
+        host: upstreamHost,
+        referer: `${upstreamBase}/`,
+      };
+      delete reqHeaders.origin;
+      delete reqHeaders['x-forwarded-host'];
+      delete reqHeaders['x-forwarded-proto'];
+      if (isDemoHtmlReq) {
+        reqHeaders['accept-encoding'] = 'identity';
+      }
+
+      const proxyReq = lib.request(
+        targetUrl,
+        {
+          method: req.method,
+          headers: reqHeaders,
+          timeout: 6000,
+        },
+        (proxyRes) => {
+          if ((proxyRes.statusCode || 500) >= 502 && idx + 1 < DEMO_UPSTREAMS.length) {
+            proxyRes.resume();
+            return tryUpstream(idx + 1);
+          }
+          const headers = { ...proxyRes.headers };
+          delete headers['x-frame-options'];
+          delete headers['content-security-policy'];
+          const contentType = String(headers['content-type'] || '');
+          if (isDemoHtmlReq && contentType.includes('text/html') && req.method === 'GET') {
+            const chunks = [];
+            proxyRes.on('data', (chunk) => chunks.push(chunk));
+            proxyRes.on('end', () => {
+              let html = Buffer.concat(chunks).toString('utf-8');
+              for (const base of DEMO_UPSTREAMS) {
+                const escaped = base.replace(/\//g, '\\/');
+                html = html.split(base).join('');
+                html = html.split(escaped).join('');
               }
-            }
-            const outBuf = Buffer.from(html, 'utf-8');
-            delete headers['content-encoding'];
-            delete headers['transfer-encoding'];
-            delete headers['connection'];
-            headers['content-length'] = String(outBuf.length);
-            res.writeHead(proxyRes.statusCode || 200, headers);
-            res.end(outBuf);
-          });
-          return;
-        }
-        res.writeHead(proxyRes.statusCode || 200, headers);
-        proxyRes.pipe(res);
-      },
-    );
-    proxyReq.on('error', () => next());
-    proxyReq.end();
+              if (req.query.mute === '1' || req.query.muted === '1') {
+                html = html.replace(/music_autoplay(&quot;|"):\s*true/gi, 'music_autoplay$1:false');
+                const muteGuardScript = `<script>(function(){try{var p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.muted=true;this.volume=0;if(this.tagName==='AUDIO'){try{this.pause();}catch(e){}return Promise.resolve();}return p.apply(this,arguments);};var A=window.Audio;if(typeof A==='function'){window.Audio=function(){var i=new A(...arguments);i.muted=true;i.volume=0;i.play=function(){return Promise.resolve();};return i;};}var C=window.AudioContext||window.webkitAudioContext;if(typeof C==='function'){C.prototype.resume=function(){return Promise.resolve();};}}catch(e){}})();</script>`;
+                if (/<head[^>]*>/i.test(html)) {
+                  html = html.replace(/<head[^>]*>/i, (m) => `${m}${muteGuardScript}`);
+                } else {
+                  html = muteGuardScript + html;
+                }
+              }
+              const outBuf = Buffer.from(html, 'utf-8');
+              delete headers['content-encoding'];
+              delete headers['transfer-encoding'];
+              delete headers['connection'];
+              headers['content-length'] = String(outBuf.length);
+              res.writeHead(proxyRes.statusCode || 200, headers);
+              res.end(outBuf);
+            });
+            return;
+          }
+          res.writeHead(proxyRes.statusCode || 200, headers);
+          proxyRes.pipe(res);
+        },
+      );
+      proxyReq.on('timeout', () => {
+        proxyReq.destroy();
+      });
+      proxyReq.on('error', () => {
+        if (!res.headersSent) tryUpstream(idx + 1);
+      });
+      proxyReq.end();
+    };
+
+    tryUpstream(0);
   });
 }
 

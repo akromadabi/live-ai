@@ -677,45 +677,117 @@
     }
     .phone-reopen-picker.visible { display: inline-flex; }
 
-    /* Dual-Theme Battle Arena Overlay (Mode Perang 2 Tema) */
-    .stage.battle-active .phone-kiosk { width: 62.5%; }
-    .battle-arena-overlay {
-      position: absolute; inset: 0; z-index: 9; display: none; flex-direction: column;
-      background: linear-gradient(180deg, #fcf6e6 0%, #f3e6ca 100%);
-      padding: 20px 6px 10px; gap: 5px; overflow: hidden;
+    /* Dual-Phone Battle Stage (Mode Perang 2 Tema — 2 HP Berdampingan) */
+    .stage.game-active.battle-active .phone-kiosk,
+    .stage.game-active.battle-active .theme-ribbon,
+    .stage.game-active.battle-active .idle-sky-plaque,
+    .stage.game-active.battle-active .price-stamp {
+      display: none !important;
     }
-    .stage.game-active.battle-active .battle-arena-overlay { display: flex; animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+    .stage.game-active.battle-active .top-header { width: 55%; }
+    .battle-dual-stage {
+      position: absolute; top: 6px; left: 0; bottom: 0; width: 65%; z-index: 9; display: none; flex-direction: column;
+      justify-content: flex-start; gap: 5px; pointer-events: auto;
+    }
+    .stage.layout-host-focus .battle-dual-stage { width: 58%; }
+    .stage.game-active.battle-active .battle-dual-stage { display: flex; animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
     .battle-arena-head {
       display: flex; align-items: center; justify-content: space-between; gap: 4px;
       background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood-main) 100%);
       border: 1.5px solid var(--wood-dark); box-shadow: 0 2px 0 var(--wood-dark);
-      border-radius: 9px; padding: 3px 7px; color: #fff8e7; flex-shrink: 0;
+      border-radius: 10px; padding: 3px 7px; color: #fff8e7; flex-shrink: 0;
     }
     .battle-arena-title { font-family: var(--font-display); font-size: 8.6px; font-weight: 700; white-space: nowrap; }
     .battle-arena-hint { background: var(--honey); color: #4a260a; border-radius: 999px; padding: 1px 6px; font-size: 7.4px; font-weight: 800; white-space: nowrap; }
-    .battle-slot {
-      position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column;
-      background: #fffdf8; border: 2px solid var(--wood-main); border-radius: 10px; overflow: hidden;
-      box-shadow: 0 2px 6px rgba(42, 24, 8, 0.12);
+    .battle-phones-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: stretch; }
+    .battle-phone-col { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+    .battle-slot-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 3px; padding: 3px 5px;
+      border-radius: 999px; border: 1.8px solid var(--wood-main); box-shadow: 0 1.5px 0 var(--wood-dark);
+      font-size: 7.6px; font-weight: 800; flex-shrink: 0;
     }
-    .battle-slot.left { border-color: var(--sage-dark); }
-    .battle-slot.right { border-color: var(--rose-dark); }
-    .battle-slot-bar { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 3px 6px; font-size: 7.8px; font-weight: 800; flex-shrink: 0; }
-    .battle-slot.left .battle-slot-bar { background: #eaf4da; border-bottom: 1.5px solid #bfd39c; color: var(--sage-dark); }
-    .battle-slot.right .battle-slot-bar { background: #fde8e7; border-bottom: 1.5px solid #eab3b0; color: var(--rose-dark); }
-    .battle-slot-name { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1; }
-    .battle-num-badge { width: 14px; height: 14px; border-radius: 50%; display: inline-grid; place-items: center; font-family: var(--font-display); font-size: 8px; color: #fff; flex-shrink: 0; }
-    .battle-slot.left .battle-num-badge { background: var(--sage-dark); }
-    .battle-slot.right .battle-num-badge { background: var(--rose-dark); }
-    .battle-slot-title { font-family: var(--font-display); font-size: 8.3px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .battle-vote-pill { background: #fff; border: 1.5px solid currentColor; border-radius: 999px; padding: 0.5px 6px; font-family: var(--font-display); font-size: 8px; font-weight: 700; flex-shrink: 0; }
-    .battle-iframe-wrap { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #ffffff; }
+    .battle-phone-col.left .battle-slot-bar { background: #eaf4da; border-color: var(--sage-dark); color: var(--sage-dark); }
+    .battle-phone-col.right .battle-slot-bar { background: #fde8e7; border-color: var(--rose-dark); color: var(--rose-dark); }
+    .battle-slot-name { display: flex; align-items: center; gap: 3px; min-width: 0; flex: 1; }
+    .battle-num-badge { width: 14px; height: 14px; border-radius: 50%; display: inline-grid; place-items: center; font-family: var(--font-display); font-size: 7.8px; color: #fff; flex-shrink: 0; }
+    .battle-phone-col.left .battle-num-badge { background: var(--sage-dark); }
+    .battle-phone-col.right .battle-num-badge { background: var(--rose-dark); }
+    .battle-slot-title { font-family: var(--font-display); font-size: 7.8px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .battle-vote-pill { background: #fff; border: 1.5px solid currentColor; border-radius: 999px; padding: 0.5px 5px; font-family: var(--font-display); font-size: 7.5px; font-weight: 700; flex-shrink: 0; }
+    .battle-phone-frame-box { flex: 1; min-height: 0; container-type: size; display: flex; align-items: center; justify-content: center; }
+    .battle-phone-device { position: relative; width: min(100cqw, calc(100cqh * 9 / 18.2)); height: auto; aspect-ratio: 9 / 18.2; max-width: 100%; max-height: 100%; }
+    .battle-phone-device .phone-titanium { padding: 2.2%; }
+    .battle-phone-device .phone-oled { padding: 2.2%; }
+    .battle-iframe-wrap { position: relative; width: 100%; height: 100%; overflow: hidden; background: #ffffff; }
     .battle-iframe-wrap iframe { position: absolute; top: 0; left: 0; border: none; transform-origin: top left; background: #ffffff; }
-    .battle-vs-mid { display: flex; align-items: center; gap: 5px; flex-shrink: 0; padding: 0 2px; }
-    .battle-vs-badge { background: var(--honey); border: 1.5px solid var(--wood-dark); box-shadow: 0 1.5px 0 var(--wood-dark); color: #4a260a; font-family: var(--font-display); font-size: 8px; font-weight: 700; padding: 1px 6px; border-radius: 999px; flex-shrink: 0; }
-    .battle-vs-track { flex: 1; height: 7px; border-radius: 999px; background: #e9d9c0; border: 1.5px solid var(--wood-dark); overflow: hidden; display: flex; }
-    .battle-vs-fill-l { height: 100%; width: 50%; background: var(--sage); transition: width 0.3s ease; }
-    .battle-vs-fill-r { height: 100%; width: 50%; background: var(--rose); transition: width 0.3s ease; }
+    .battle-vs-mid { display: flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 2px 2px 3px; }
+    .battle-vs-pct {
+      min-width: 30px; text-align: center; font-family: var(--font-display); font-size: 7.8px; font-weight: 700; line-height: 1;
+      padding: 3px 5px; border-radius: 999px; border: 1.5px solid var(--wood-dark); box-shadow: 0 1.5px 0 var(--wood-dark);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease;
+      flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+    }
+    .battle-vs-pct.left { background: #eaf4da; color: var(--sage-dark); border-color: var(--sage-dark); box-shadow: 0 1.5px 0 var(--sage-dark); }
+    .battle-vs-pct.right { background: #fde8e7; color: var(--rose-dark); border-color: var(--rose-dark); box-shadow: 0 1.5px 0 var(--rose-dark); }
+    .battle-vs-mid.lead-left .battle-vs-pct.left,
+    .battle-vs-mid.lead-right .battle-vs-pct.right {
+      background: linear-gradient(180deg, #ffe896 0%, var(--honey) 100%); color: #4a260a;
+      border-color: var(--wood-dark); box-shadow: 0 1.5px 0 var(--wood-dark); transform: translateY(-1px) scale(1.04);
+    }
+    .battle-vs-pct .lead-dot { display: none; width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .battle-vs-mid.lead-left .battle-vs-pct.left .lead-dot,
+    .battle-vs-mid.lead-right .battle-vs-pct.right .lead-dot { display: inline-block; }
+    .battle-vs-track-wrap { position: relative; flex: 1; height: 14px; display: flex; align-items: center; min-width: 0; }
+    .battle-vs-track {
+      position: relative; width: 100%; height: 11px; border-radius: 999px;
+      background: linear-gradient(180deg, #dfd0b4 0%, #f3e8d2 100%);
+      border: 1.8px solid var(--wood-dark); box-shadow: 0 2px 0 var(--wood-dark), inset 0 1.5px 2px rgba(64, 34, 12, 0.22);
+      overflow: hidden; display: flex;
+    }
+    .battle-vs-track::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+      background:
+        linear-gradient(90deg, transparent calc(25% - 0.5px), rgba(74, 38, 10, 0.16) calc(25% - 0.5px), rgba(74, 38, 10, 0.16) calc(25% + 0.5px), transparent calc(25% + 0.5px)),
+        linear-gradient(90deg, transparent calc(50% - 0.5px), rgba(74, 38, 10, 0.22) calc(50% - 0.5px), rgba(74, 38, 10, 0.22) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+        linear-gradient(90deg, transparent calc(75% - 0.5px), rgba(74, 38, 10, 0.16) calc(75% - 0.5px), rgba(74, 38, 10, 0.16) calc(75% + 0.5px), transparent calc(75% + 0.5px)),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.08) 44%, transparent 48%, rgba(42, 22, 8, 0.12) 100%);
+    }
+    .battle-vs-fill-l {
+      position: relative; height: 100%; width: 50%;
+      background: linear-gradient(180deg, #98bf5b 0%, var(--sage) 55%, #556e2f 100%);
+      box-shadow: inset -1.5px 0 0 rgba(255, 250, 225, 0.55); transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1); overflow: hidden;
+    }
+    .battle-vs-fill-r {
+      position: relative; height: 100%; width: 50%;
+      background: linear-gradient(180deg, #efa7a3 0%, var(--rose) 55%, #b35955 100%);
+      box-shadow: inset 1.5px 0 0 rgba(255, 250, 225, 0.45); transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1); overflow: hidden;
+    }
+    .battle-vs-fill-l::before, .battle-vs-fill-r::before { content: ''; position: absolute; inset: 0; opacity: 0.24; background-size: 12px 12px; }
+    .battle-vs-fill-l::before {
+      background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.48) 0px, rgba(255, 255, 255, 0.48) 3px, transparent 3px, transparent 6px);
+      animation: battleStripeMoveR 1.4s linear infinite;
+    }
+    .battle-vs-fill-r::before {
+      background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.48) 0px, rgba(255, 255, 255, 0.48) 3px, transparent 3px, transparent 6px);
+      animation: battleStripeMoveL 1.4s linear infinite;
+    }
+    @keyframes battleStripeMoveR { from { background-position: 0 0; } to { background-position: 12px 0; } }
+    @keyframes battleStripeMoveL { from { background-position: 12px 0; } to { background-position: 0 0; } }
+    .battle-vs-crest {
+      position: absolute; top: 50%; left: clamp(18px, var(--battle-split, 50%), calc(100% - 18px)); transform: translate(-50%, -50%); z-index: 4;
+      display: inline-flex; align-items: center; gap: 2px; padding: 1.5px 6px; border-radius: 999px;
+      background: linear-gradient(180deg, #ffeba1 0%, var(--honey) 58%, #e2a732 100%);
+      border: 1.8px solid var(--wood-dark); box-shadow: 0 1.5px 0 var(--wood-dark), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+      color: #4a260a; font-family: var(--font-display); font-size: 7.8px; font-weight: 700; letter-spacing: 0.04em; line-height: 1; white-space: nowrap;
+      transition: left 0.38s cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none;
+    }
+    .battle-vs-crest svg { width: 8px; height: 8px; flex-shrink: 0; }
+    .battle-vs-mid.clash-pop .battle-vs-crest { animation: battleCrestPop 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes battleCrestPop {
+      0% { transform: translate(-50%, -50%) scale(1); }
+      45% { transform: translate(-50%, -50%) scale(1.22) rotate(-4deg); }
+      100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+    }
 
     /* Cozy Wooden PIP Camera Frame (Active in layout-pip-frame) */
     .host-cam-slot {
@@ -948,6 +1020,89 @@
       </div>
 
       <div class="kiosk-wrap">
+        <div class="battle-dual-stage" id="battle-arena-overlay">
+          <div class="battle-arena-head">
+            <span class="battle-arena-title">PERANG 2 TEMA</span>
+            <span class="battle-arena-hint">Komen 1 atau 2</span>
+          </div>
+          <div class="battle-phones-grid">
+            <div class="battle-phone-col left">
+              <div class="battle-slot-bar">
+                <span class="battle-slot-name">
+                  <span class="battle-num-badge">1</span>
+                  <span class="battle-slot-title" id="battle-slot-left-name">Tema #1</span>
+                </span>
+                <span class="battle-vote-pill" id="battle-slot-left-votes">0</span>
+              </div>
+              <div class="battle-phone-frame-box">
+                <div class="phone-device-3d battle-phone-device">
+                  <div class="phone-extrusion"></div>
+                  <div class="phone-titanium">
+                    <div class="phone-oled">
+                      <div class="phone-screen">
+                        <div class="battle-iframe-wrap" id="battle-left-wrap">
+                          <iframe id="battle-left-iframe" src="about:blank"></iframe>
+                        </div>
+                        <div class="phone-island"><div class="phone-lens"></div></div>
+                        <div class="phone-glass-glare"></div>
+                        <div class="phone-home-bar"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="battle-phone-col right">
+              <div class="battle-slot-bar">
+                <span class="battle-slot-name">
+                  <span class="battle-num-badge">2</span>
+                  <span class="battle-slot-title" id="battle-slot-right-name">Tema #2</span>
+                </span>
+                <span class="battle-vote-pill" id="battle-slot-right-votes">0</span>
+              </div>
+              <div class="battle-phone-frame-box">
+                <div class="phone-device-3d battle-phone-device">
+                  <div class="phone-extrusion"></div>
+                  <div class="phone-titanium">
+                    <div class="phone-oled">
+                      <div class="phone-screen">
+                        <div class="battle-iframe-wrap" id="battle-right-wrap">
+                          <iframe id="battle-right-iframe" src="about:blank"></iframe>
+                        </div>
+                        <div class="phone-island"><div class="phone-lens"></div></div>
+                        <div class="phone-glass-glare"></div>
+                        <div class="phone-home-bar"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="battle-vs-mid" id="battle-vs-mid">
+            <span class="battle-vs-pct left" id="battle-arena-pct-l"><span class="lead-dot"></span><span>50%</span></span>
+            <div class="battle-vs-track-wrap">
+              <div class="battle-vs-track">
+                <div class="battle-vs-fill-l" id="battle-arena-fill-l"></div>
+                <div class="battle-vs-fill-r" id="battle-arena-fill-r"></div>
+              </div>
+              <span class="battle-vs-crest" id="battle-vs-crest">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14.5 17.5 3 6V3h3l11.5 11.5"/>
+                  <path d="M13 19l6-6"/>
+                  <path d="M16 16l4 4"/>
+                  <path d="M19 21l2-2"/>
+                  <path d="M9.5 17.5 21 6V3h-3L6.5 14.5"/>
+                  <path d="M11 19l-6-6"/>
+                  <path d="M8 16l-4 4"/>
+                  <path d="M5 21l-2-2"/>
+                </svg>
+                <span>VS</span>
+              </span>
+            </div>
+            <span class="battle-vs-pct right" id="battle-arena-pct-r"><span>50%</span><span class="lead-dot"></span></span>
+          </div>
+        </div>
         <div class="phone-kiosk">
           <div class="phone-device-3d" id="phone-frame">
             <div class="phone-extrusion"></div>
@@ -959,43 +1114,6 @@
               <div class="phone-oled">
                 <div class="phone-screen" id="phone-screen">
                   <iframe id="demo-iframe" src="about:blank"></iframe>
-                  <div class="battle-arena-overlay" id="battle-arena-overlay">
-                    <div class="battle-arena-head">
-                      <span class="battle-arena-title">PERANG 2 TEMA</span>
-                      <span class="battle-arena-hint">Komen 1 atau 2</span>
-                    </div>
-                    <div class="battle-slot left">
-                      <div class="battle-slot-bar">
-                        <span class="battle-slot-name">
-                          <span class="battle-num-badge">1</span>
-                          <span class="battle-slot-title" id="battle-slot-left-name">Tema #1</span>
-                        </span>
-                        <span class="battle-vote-pill" id="battle-slot-left-votes">0 suara</span>
-                      </div>
-                      <div class="battle-iframe-wrap" id="battle-left-wrap">
-                        <iframe id="battle-left-iframe" src="about:blank"></iframe>
-                      </div>
-                    </div>
-                    <div class="battle-vs-mid">
-                      <span class="battle-vs-badge">VS</span>
-                      <div class="battle-vs-track">
-                        <div class="battle-vs-fill-l" id="battle-arena-fill-l"></div>
-                        <div class="battle-vs-fill-r" id="battle-arena-fill-r"></div>
-                      </div>
-                    </div>
-                    <div class="battle-slot right">
-                      <div class="battle-slot-bar">
-                        <span class="battle-slot-name">
-                          <span class="battle-num-badge">2</span>
-                          <span class="battle-slot-title" id="battle-slot-right-name">Tema #2</span>
-                        </span>
-                        <span class="battle-vote-pill" id="battle-slot-right-votes">0 suara</span>
-                      </div>
-                      <div class="battle-iframe-wrap" id="battle-right-wrap">
-                        <iframe id="battle-right-iframe" src="about:blank"></iframe>
-                      </div>
-                    </div>
-                  </div>
                   <div class="phone-picker-overlay" id="phone-picker-overlay">
                     <div class="phone-picker-head">
                       <div class="phone-picker-top">
@@ -1430,10 +1548,10 @@
       if (lastThemeChoices) showThemeChoicesOnPhone(lastThemeChoices);
     });
 
-    function silenceDemoIframeMedia() {
+    function silenceIframeMedia(ifr) {
       try {
-        const win = demoIframe.contentWindow;
-        const doc = demoIframe.contentDocument;
+        const win = ifr?.contentWindow;
+        const doc = ifr?.contentDocument;
         if (!win || !doc) return;
         const muteElement = (el) => {
           if (!el) return;
@@ -1441,6 +1559,8 @@
             el.muted = true;
             el.volume = 0;
             if (el.tagName === 'AUDIO' && !el.paused) el.pause();
+          } else if (el.tagName === 'IFRAME' && /youtube\.com|youtu\.be/i.test(el.src || '') && !/[?&]mute=1/.test(el.src)) {
+            el.src += (el.src.includes('?') ? '&' : '?') + 'mute=1';
           }
         };
         if (!win.__liveAiMediaMuted) {
@@ -1454,12 +1574,206 @@
               return origPlay.apply(this, arguments);
             };
           }
+          const OrigAudio = win.Audio;
+          if (typeof OrigAudio === 'function') {
+            win.Audio = function (...args) {
+              const inst = new OrigAudio(...args);
+              inst.muted = true;
+              inst.volume = 0;
+              inst.play = () => Promise.resolve();
+              return inst;
+            };
+          }
         }
-        doc.querySelectorAll('audio, video').forEach(muteElement);
+        doc.querySelectorAll('audio, video, iframe').forEach(muteElement);
       } catch {
         // Cross-origin fallback
       }
     }
+
+    function silenceDemoIframeMedia() {
+      silenceIframeMedia(demoIframe);
+    }
+
+    const AUTO_OPEN_TEXT_RE = /buka\s*(surat\s*|buku\s*)?(undangan|kartu|sekarang|buku|cerita|story|jemputan|uleman)?|open\s*(invitation|card|book)?|lihat\s*(undangan|story)|play\s*invitation|masuk\s*ke\s*dalam|jelajah|mulai\s*tur|tap\s*to\s*view/i;
+    const AUTO_SKIP_BTN_RE = /audio|mute|suara|music|musik|save|simpan|lilin|candle|bahasa|english|indonesia|tutup|close|kembali|back|batal|cancel|play|off|auto-flip/i;
+    const autoDemoStates = new WeakMap();
+    let isBattleActiveHost = false;
+
+    function getAutoDemoState(ifr) {
+      let st = autoDemoStates.get(ifr);
+      if (!st) {
+        st = { manualHoldUntil: 0, lastScrollAt: 0, bottomTicks: 0, lastTabAt: 0, tabIdx: 0, crossStep: 0, lastUrl: '' };
+        autoDemoStates.set(ifr, st);
+      }
+      return st;
+    }
+
+    function isElVisibleInFrame(win, el) {
+      if (!el || !win) return false;
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 18 || rect.height < 14) return false;
+      const style = win.getComputedStyle(el);
+      return style.display !== 'none' && style.visibility !== 'hidden' && parseFloat(style.opacity || '1') > 0.08;
+    }
+
+    function findIframeScrollTarget(win, doc) {
+      const root = doc.scrollingElement || doc.documentElement;
+      if (root && root.scrollHeight - win.innerHeight > 80) return root;
+      let best = null;
+      let maxRange = 80;
+      const candidates = doc.querySelectorAll('main, [class*="scroll"], [class*="wrapper"], [class*="container"], #app > div');
+      for (const el of candidates) {
+        const st = win.getComputedStyle(el);
+        if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight - el.clientHeight > maxRange) {
+          maxRange = el.scrollHeight - el.clientHeight;
+          best = el;
+        }
+      }
+      return best;
+    }
+
+    function driveIframeAutoDemo(ifr) {
+      if (!ifr) return;
+      const src = ifr.getAttribute('src') || '';
+      if (!src || src === 'about:blank') return;
+
+      const st = getAutoDemoState(ifr);
+      if (st.lastUrl !== src) {
+        st.lastUrl = src;
+        st.bottomTicks = 0;
+        st.tabIdx = 0;
+        st.crossStep = 0;
+        st.lastScrollAt = 0;
+        st.lastTabAt = 0;
+      }
+      const now = Date.now();
+      if (now < st.manualHoldUntil) return;
+
+      try {
+        const win = ifr.contentWindow;
+        const doc = ifr.contentDocument;
+        if (!win || !doc || !doc.body) return;
+        silenceIframeMedia(ifr);
+
+        const loaders = doc.querySelectorAll('[class*="loading" i], [class*="preloader" i], [class*="ThemeLoading" i]');
+        for (const ld of loaders) {
+          if (!isElVisibleInFrame(win, ld)) continue;
+          const r = ld.getBoundingClientRect();
+          if (r.width >= win.innerWidth * 0.75 && r.height >= win.innerHeight * 0.75) return;
+        }
+
+        const directOpen = doc.querySelector('#tombol-buka');
+        if (directOpen && isElVisibleInFrame(win, directOpen)) { directOpen.click(); return; }
+
+        const bookCoverLeaf = doc.querySelector('.ib-cover-leaf');
+        if (bookCoverLeaf && !bookCoverLeaf.classList.contains('is-swung')) {
+          const claspBtn = doc.querySelector('.ib-open-clasp-btn');
+          const coverFace = doc.querySelector('.ib-cover-face--front');
+          if (claspBtn && isElVisibleInFrame(win, claspBtn)) { claspBtn.click(); return; }
+          if (coverFace && isElVisibleInFrame(win, coverFace)) { coverFace.click(); return; }
+        }
+
+        const igTapBtn = doc.querySelector('.igs-tap-btn');
+        if (igTapBtn && isElVisibleInFrame(win, igTapBtn)) { igTapBtn.click(); return; }
+
+        const allBtns = Array.from(
+          doc.querySelectorAll('button, a[role="button"], [role="button"], .btn-open, .open-btn, [class*="-primary-btn"]'),
+        ).filter((el) => isElVisibleInFrame(win, el) && !el.closest('[data-demo-plan-selector]'));
+        const openBtn = allBtns.find((el) => {
+          const txt = (el.innerText || el.textContent || '').trim();
+          return txt.length <= 60 && AUTO_OPEN_TEXT_RE.test(txt) && !AUTO_SKIP_BTN_RE.test(txt);
+        });
+        if (openBtn) { openBtn.click(); return; }
+
+        const coverBtn = Array.from(
+          doc.querySelectorAll('[class*="cover"] button, [id*="cover"] button, [class*="hero"] button, [class*="splash"] button'),
+        ).find((el) => {
+          if (!isElVisibleInFrame(win, el) || el.closest('[data-demo-plan-selector]')) return false;
+          const txt = (el.innerText || el.textContent || el.getAttribute('aria-label') || '').trim();
+          return !AUTO_SKIP_BTN_RE.test(txt);
+        });
+        if (coverBtn) { coverBtn.click(); return; }
+
+        const charCard = doc.querySelector('.rx-char-card, .ch-char-card, [class*="-char-card"]');
+        if (charCard && isElVisibleInFrame(win, charCard)) { charCard.click(); return; }
+
+        const lanternBtn = Array.from(
+          doc.querySelectorAll('button, [role="button"], [class*="lamp"], [class*="lantern"]'),
+        ).find((el) => {
+          if (!isElVisibleInFrame(win, el) || el.closest('[data-demo-plan-selector]')) return false;
+          const txt = (el.innerText || el.textContent || '').trim();
+          return /nyalakan|lentera|lampu/i.test(txt);
+        });
+        if (lanternBtn) { lanternBtn.click(); return; }
+
+        const roomAutoToggle = doc.querySelector('[data-autoscroll-toggle="true"]');
+        if (roomAutoToggle && isElVisibleInFrame(win, roomAutoToggle)) {
+          if (!roomAutoToggle.classList.contains('is-active')) roomAutoToggle.click();
+          return;
+        }
+
+        const bookHudPills = Array.from(doc.querySelectorAll('.ib-hud-pill')).filter((el) => isElVisibleInFrame(win, el));
+        if (bookHudPills.length > 0) {
+          const autoFlipBtn = bookHudPills.find((el) => /auto/i.test(`${el.title || ''} ${el.textContent || ''}`));
+          if (autoFlipBtn && !autoFlipBtn.classList.contains('is-active')) autoFlipBtn.click();
+          return;
+        }
+
+        if (doc.querySelector('.igs-progress-seg')) {
+          const pausedSeg = doc.querySelector('.igs-progress-seg.is-active.is-paused');
+          const resumeBtn = doc.querySelector('button[aria-label*="Putar" i], button[aria-label*="Resume" i], button[aria-label*="Play" i]');
+          if (pausedSeg && resumeBtn && isElVisibleInFrame(win, resumeBtn)) resumeBtn.click();
+          return;
+        }
+
+        const scrollEl = findIframeScrollTarget(win, doc);
+        if (scrollEl && now - st.lastScrollAt >= 2300) {
+          st.lastScrollAt = now;
+          const curTop = scrollEl.scrollTop || 0;
+          const maxTop = Math.max(0, scrollEl.scrollHeight - (scrollEl === doc.documentElement || scrollEl === doc.scrollingElement ? win.innerHeight : scrollEl.clientHeight));
+          if (maxTop > 40) {
+            if (curTop >= maxTop - 24) {
+              st.bottomTicks += 1;
+              if (st.bottomTicks >= 2) {
+                st.bottomTicks = 0;
+                scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            } else {
+              st.bottomTicks = 0;
+              scrollEl.scrollBy({ top: 210, behavior: 'smooth' });
+            }
+            return;
+          }
+        }
+
+        const navTabs = Array.from(
+          doc.querySelectorAll('[class*="-camera-tab"], [class*="-dock__btn"], [class*="-nav"] button'),
+        ).filter((el) => isElVisibleInFrame(win, el) && !AUTO_SKIP_BTN_RE.test(`${el.innerText || ''} ${el.title || ''}`));
+        if (navTabs.length > 1 && now - st.lastTabAt >= 4800) {
+          st.lastTabAt = now;
+          st.tabIdx = (st.tabIdx + 1) % navTabs.length;
+          navTabs[st.tabIdx].click();
+        }
+      } catch {
+        if (now - st.lastScrollAt >= 2600 && ifr.contentWindow) {
+          st.lastScrollAt = now;
+          const step = st.crossStep % 7;
+          st.crossStep += 1;
+          const action = step === 0 ? 'open' : step === 6 ? 'scroll_top' : 'scroll_down';
+          ifr.contentWindow.postMessage({ type: 'LIVE_CONTROL', action, section: null }, '*');
+        }
+      }
+    }
+
+    setInterval(() => {
+      if (isBattleActiveHost) {
+        driveIframeAutoDemo(battleLeftIframe);
+        driveIframeAutoDemo(battleRightIframe);
+      } else {
+        driveIframeAutoDemo(demoIframe);
+      }
+    }, 1400);
 
     demoIframe.addEventListener('load', () => {
       isDemoIframeLoading = false;
@@ -1468,6 +1782,7 @@
         demoIframe.contentWindow.postMessage({ type: 'LIVE_CONTROL', action: 'mute' }, '*');
         demoIframe.contentWindow.postMessage({ type: 'MUTE_AUDIO' }, '*');
       }
+      setTimeout(() => driveIframeAutoDemo(demoIframe), 700);
       if (pendingDemoControls.length > 0) {
         const queued = pendingDemoControls.splice(0);
         setTimeout(() => {
@@ -1487,6 +1802,10 @@
     const battleSlotRightVotesEl = document.getElementById('battle-slot-right-votes');
     const battleArenaFillLeftEl = document.getElementById('battle-arena-fill-l');
     const battleArenaFillRightEl = document.getElementById('battle-arena-fill-r');
+    const battleVsMidEl = document.getElementById('battle-vs-mid');
+    const battleArenaPctLeftEl = document.getElementById('battle-arena-pct-l');
+    const battleArenaPctRightEl = document.getElementById('battle-arena-pct-r');
+    let lastBattleTotalVotes = -1;
     const battleLeftWrapEl = document.getElementById('battle-left-wrap');
     const battleRightWrapEl = document.getElementById('battle-right-wrap');
     const battleLeftIframe = document.getElementById('battle-left-iframe');
@@ -1528,6 +1847,14 @@
       fitBattleIframeSlot(battleLeftWrapEl, battleLeftIframe);
       fitBattleIframeSlot(battleRightWrapEl, battleRightIframe);
     }
+    battleLeftIframe?.addEventListener('load', () => {
+      silenceIframeMedia(battleLeftIframe);
+      setTimeout(() => driveIframeAutoDemo(battleLeftIframe), 700);
+    });
+    battleRightIframe?.addEventListener('load', () => {
+      silenceIframeMedia(battleRightIframe);
+      setTimeout(() => driveIframeAutoDemo(battleRightIframe), 700);
+    });
     if (battleLeftWrapEl) new ResizeObserver(fitBattleViewports).observe(battleLeftWrapEl);
     if (battleRightWrapEl) new ResizeObserver(fitBattleViewports).observe(battleRightWrapEl);
 
@@ -1536,17 +1863,34 @@
       stageEl.classList.toggle('game-active', Boolean(g.enabled));
       const b = g.battle;
       const battleOn = Boolean(g.enabled && b && b.active);
+      isBattleActiveHost = battleOn;
       stageEl.classList.toggle('battle-active', battleOn);
       if (battleOn) {
         themeNameEl.textContent = `${b.leftLabel} vs ${b.rightLabel}`;
         battleSlotLeftNameEl.textContent = b.leftLabel || 'Tema #1';
         battleSlotRightNameEl.textContent = b.rightLabel || 'Tema #2';
-        battleSlotLeftVotesEl.textContent = `${b.leftVotes || 0} suara`;
-        battleSlotRightVotesEl.textContent = `${b.rightVotes || 0} suara`;
-        const total = (b.leftVotes || 0) + (b.rightVotes || 0);
-        const leftPct = total > 0 ? Math.round(((b.leftVotes || 0) / total) * 100) : 50;
+        battleSlotLeftVotesEl.textContent = `${b.leftVotes || 0}`;
+        battleSlotRightVotesEl.textContent = `${b.rightVotes || 0}`;
+        const leftVotes = b.leftVotes || 0;
+        const rightVotes = b.rightVotes || 0;
+        const total = leftVotes + rightVotes;
+        const leftPct = total > 0 ? Math.round((leftVotes / total) * 100) : 50;
+        const rightPct = 100 - leftPct;
         battleArenaFillLeftEl.style.width = `${leftPct}%`;
-        battleArenaFillRightEl.style.width = `${100 - leftPct}%`;
+        battleArenaFillRightEl.style.width = `${rightPct}%`;
+        if (battleVsMidEl) {
+          battleVsMidEl.style.setProperty('--battle-split', `${leftPct}%`);
+          battleVsMidEl.classList.toggle('lead-left', leftVotes > rightVotes);
+          battleVsMidEl.classList.toggle('lead-right', rightVotes > leftVotes);
+          if (lastBattleTotalVotes >= 0 && total !== lastBattleTotalVotes) {
+            battleVsMidEl.classList.remove('clash-pop');
+            void battleVsMidEl.offsetWidth;
+            battleVsMidEl.classList.add('clash-pop');
+          }
+          lastBattleTotalVotes = total;
+        }
+        if (battleArenaPctLeftEl) battleArenaPctLeftEl.querySelector('span:last-child').textContent = `${leftPct}%`;
+        if (battleArenaPctRightEl) battleArenaPctRightEl.querySelector('span:first-child').textContent = `${rightPct}%`;
         const nextLeft = resolveLocalDemoUrl(b.leftDemoUrl);
         const nextRight = resolveLocalDemoUrl(b.rightDemoUrl);
         if (nextLeft && nextLeft !== activeBattleLeftUrl) {
@@ -1561,6 +1905,7 @@
       } else if (activeBattleLeftUrl || activeBattleRightUrl) {
         activeBattleLeftUrl = '';
         activeBattleRightUrl = '';
+        lastBattleTotalVotes = -1;
         battleLeftIframe.src = 'about:blank';
         battleRightIframe.src = 'about:blank';
       }
@@ -1587,6 +1932,9 @@
     }
 
     function sendControlToDemo(action, section = null) {
+      if (action !== 'open') {
+        getAutoDemoState(demoIframe).manualHoldUntil = Date.now() + 7500;
+      }
       if (isDemoIframeLoading) {
         pendingDemoControls.push({ action, section });
         return;

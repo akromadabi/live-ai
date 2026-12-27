@@ -1256,6 +1256,7 @@
           </h2>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span class="status-pill ok" id="game-status-pill"><span class="status-dot"></span><span id="game-status-text">LVL 1 • 0/100 XP</span></span>
+            <button type="button" class="btn-action" id="game-playmode-btn" title="Sembunyikan katalog HP agar panggung fokus pada penonton yang bermain, joget, dan berinteraksi di taman 3D">Mode Asyik (Tanpa Katalog): Nonaktif</button>
             <button type="button" class="btn-action join" id="game-toggle-btn">Mode Game: Aktif</button>
           </div>
         </div>
@@ -1327,8 +1328,44 @@
               <button type="button" class="btn-action preset" data-name="Bima" data-msg="!lompat">!lompat</button>
               <button type="button" class="btn-action preset" data-name="Nadia" data-msg="!putar">!putar</button>
               <button type="button" class="btn-action preset" data-name="Siti" data-msg="!hati">!hati</button>
+              <button type="button" class="btn-action preset" data-name="Dina" data-msg="!dadah">!dadah</button>
+              <button type="button" class="btn-action preset" data-name="Tari" data-msg="!hore">!hore</button>
               <button type="button" class="btn-action preset" data-name="Andi" data-msg="!vote 1">Vote #1</button>
               <button type="button" class="btn-action preset" data-name="Putri" data-msg="!vote 2">Vote #2</button>
+            </div>
+          </div>
+
+          <div class="game-box game-box-full" id="quick-bgm-box">
+            <div class="game-box-label">
+              <span>Kontrol Suara Latar (Musik &amp; Volume)</span>
+              <span id="quick-bgm-badge" style="color:var(--text-primary);">Aktif • 28%</span>
+            </div>
+            <div class="game-btn-row" style="margin-bottom:8px;">
+              <button type="button" class="btn-action join" id="quick-bgm-toggle">Musik: Aktif</button>
+              <select id="quick-bgm-track" class="input-field" style="width:auto;min-width:170px;padding:6px 9px;font-size:12px;" aria-label="Pilih Suara Latar">
+                <option value="upbeat-pop">1. Upbeat Pop Live</option>
+                <option value="happy-acoustic">2. Akustik Ceria</option>
+                <option value="electro-groove">3. Electro Party</option>
+                <option value="cozy-lofi">4. Santai Lo-Fi Taman</option>
+                <option value="party-arcade">5. Pesta Joget Arcade</option>
+                <option value="custom" id="quick-bgm-custom-opt" style="display:none;">6. Audio Custom</option>
+              </select>
+              <button type="button" class="btn-action" id="quick-bgm-next">Ganti Lagu</button>
+              <button type="button" class="btn-action" id="quick-bgm-autorotate">Auto Ganti: Off</button>
+              <button type="button" class="btn-action" id="quick-bgm-upload-btn">Upload MP3/Audio</button>
+              <input type="file" id="bgm-file-input" accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/aac,.mp3,.wav,.ogg,.m4a" style="display:none;" />
+            </div>
+            <div class="game-btn-row" style="align-items:center;">
+              <button type="button" class="btn-action" id="quick-bgm-down">-10%</button>
+              <label class="bgm-slider-box" style="flex:1;min-width:160px;padding:5px 10px;">
+                <span>Volume</span>
+                <input type="range" id="quick-bgm-volume" min="0" max="100" value="28" />
+                <span id="quick-bgm-volume-label" style="font-family:var(--font-mono);min-width:36px;text-align:right;">28%</span>
+              </label>
+              <button type="button" class="btn-action" id="quick-bgm-up">+10%</button>
+              <button type="button" class="btn-action" data-bgm-preset="10">Pelan 10%</button>
+              <button type="button" class="btn-action" data-bgm-preset="25">Sedang 25%</button>
+              <button type="button" class="btn-action" data-bgm-preset="45">Rame 45%</button>
             </div>
           </div>
         </div>
@@ -1634,6 +1671,9 @@
             <button type="button" class="bgm-track-btn" data-track="upbeat-pop">1. Upbeat Pop Live</button>
             <button type="button" class="bgm-track-btn" data-track="happy-acoustic">2. Akustik Ceria</button>
             <button type="button" class="bgm-track-btn" data-track="electro-groove">3. Electro Party</button>
+            <button type="button" class="bgm-track-btn" data-track="cozy-lofi">4. Santai Lo-Fi Taman</button>
+            <button type="button" class="bgm-track-btn" data-track="party-arcade">5. Pesta Joget Arcade</button>
+            <button type="button" class="bgm-track-btn" data-track="custom" id="pane-bgm-custom-btn" style="display:none;">6. Audio Custom</button>
           </div>
           <p style="margin-top:10px;font-size:12px;color:var(--text-muted);">
             Pilih salah satu musik bebas royalti atau aktifkan Auto Ganti. Volume otomatis mengecil (ducking) saat AI Host berbicara.
@@ -1852,6 +1892,19 @@
     const bgmVolumeInput = document.getElementById('bgm-volume');
     const bgmVolumeLabel = document.getElementById('bgm-volume-label');
     const bgmTrackBtns = document.querySelectorAll('.bgm-track-btn');
+    const quickBgmBadge = document.getElementById('quick-bgm-badge');
+    const quickBgmToggleBtn = document.getElementById('quick-bgm-toggle');
+    const quickBgmTrackSelect = document.getElementById('quick-bgm-track');
+    const quickBgmCustomOpt = document.getElementById('quick-bgm-custom-opt');
+    const paneBgmCustomBtn = document.getElementById('pane-bgm-custom-btn');
+    const quickBgmNextBtn = document.getElementById('quick-bgm-next');
+    const quickBgmAutoRotateBtn = document.getElementById('quick-bgm-autorotate');
+    const quickBgmUploadBtn = document.getElementById('quick-bgm-upload-btn');
+    const bgmFileInput = document.getElementById('bgm-file-input');
+    const quickBgmDownBtn = document.getElementById('quick-bgm-down');
+    const quickBgmUpBtn = document.getElementById('quick-bgm-up');
+    const quickBgmVolumeInput = document.getElementById('quick-bgm-volume');
+    const quickBgmVolumeLabel = document.getElementById('quick-bgm-volume-label');
     const voiceIdleToggleBtn = document.getElementById('voice-idle-toggle');
     const voiceGeminiTtsToggleBtn = document.getElementById('voice-gemini-tts-toggle');
     const voiceBrowserTtsToggleBtn = document.getElementById('voice-browser-tts-toggle');
@@ -1887,7 +1940,7 @@
       applyDashboardTheme(current === 'light' ? 'dark' : 'light');
     });
 
-    let bgmState = { enabled: true, volume: 0.28, track: 'upbeat-pop', autoRotate: false };
+    let bgmState = { enabled: true, volume: 0.28, track: 'upbeat-pop', autoRotate: false, customAudioUrl: '', customAudioName: '' };
     let geminiConfiguredState = false;
     let defaultVoiceState = {
       idleEnabled: true,
@@ -1993,6 +2046,9 @@
     });
 
     // BGM Sync
+    const BGM_BUILT_IN_TRACKS = ['upbeat-pop', 'happy-acoustic', 'electro-groove', 'cozy-lofi', 'party-arcade'];
+    let bgmVolumeTimer = null;
+
     function syncBgmUi(bgm) {
       if (!bgm) return;
       bgmState = {
@@ -2000,20 +2056,49 @@
         volume: Number(bgm.volume ?? 0.28),
         track: bgm.track || 'upbeat-pop',
         autoRotate: Boolean(bgm.autoRotate),
+        customAudioUrl: bgm.customAudioUrl || '',
+        customAudioName: bgm.customAudioName || '',
       };
+      const hasCustom = Boolean(bgmState.customAudioUrl);
+      const customLabel = bgmState.customAudioName ? `6. ${bgmState.customAudioName}` : '6. Audio Custom';
+      if (quickBgmCustomOpt) {
+        quickBgmCustomOpt.style.display = hasCustom ? '' : 'none';
+        quickBgmCustomOpt.textContent = customLabel;
+      }
+      if (paneBgmCustomBtn) {
+        paneBgmCustomBtn.style.display = hasCustom ? 'inline-flex' : 'none';
+        paneBgmCustomBtn.textContent = customLabel;
+      }
+
+      const pct = Math.round(bgmState.volume * 100);
       bgmToggleBtn.textContent = `Musik: ${bgmState.enabled ? 'Aktif' : 'Nonaktif'}`;
       bgmToggleBtn.classList.toggle('join', bgmState.enabled);
+      if (quickBgmToggleBtn) {
+        quickBgmToggleBtn.textContent = `Musik: ${bgmState.enabled ? 'Aktif' : 'Nonaktif'}`;
+        quickBgmToggleBtn.classList.toggle('join', bgmState.enabled);
+      }
 
       bgmAutoRotateBtn.textContent = `Auto Ganti: ${bgmState.autoRotate ? 'On' : 'Off'}`;
       bgmAutoRotateBtn.classList.toggle('warn-active', bgmState.autoRotate);
+      if (quickBgmAutoRotateBtn) {
+        quickBgmAutoRotateBtn.textContent = `Auto Ganti: ${bgmState.autoRotate ? 'On' : 'Off'}`;
+        quickBgmAutoRotateBtn.classList.toggle('warn-active', bgmState.autoRotate);
+      }
 
       bgmTrackBtns.forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.track === bgmState.track);
       });
+      if (quickBgmTrackSelect && quickBgmTrackSelect.querySelector(`option[value="${bgmState.track}"]`)) {
+        quickBgmTrackSelect.value = bgmState.track;
+      }
 
-      const pct = Math.round(bgmState.volume * 100);
       bgmVolumeInput.value = String(pct);
       bgmVolumeLabel.textContent = `${pct}%`;
+      if (quickBgmVolumeInput) quickBgmVolumeInput.value = String(pct);
+      if (quickBgmVolumeLabel) quickBgmVolumeLabel.textContent = `${pct}%`;
+      if (quickBgmBadge) {
+        quickBgmBadge.textContent = bgmState.enabled ? `Aktif • ${pct}%` : 'Bisukan (Mati)';
+      }
     }
 
     async function sendBgmUpdate(patch) {
@@ -2028,14 +2113,88 @@
       }
     }
 
+    function scheduleBgmVolumeUpdate(pct) {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      bgmVolumeInput.value = String(clamped);
+      bgmVolumeLabel.textContent = `${clamped}%`;
+      if (quickBgmVolumeInput) quickBgmVolumeInput.value = String(clamped);
+      if (quickBgmVolumeLabel) quickBgmVolumeLabel.textContent = `${clamped}%`;
+      if (quickBgmBadge) quickBgmBadge.textContent = bgmState.enabled ? `Aktif • ${clamped}%` : 'Bisukan (Mati)';
+      if (bgmVolumeTimer) clearTimeout(bgmVolumeTimer);
+      bgmVolumeTimer = setTimeout(() => {
+        bgmVolumeTimer = null;
+        sendBgmUpdate({ volume: clamped / 100 });
+      }, 90);
+    }
+
     bgmToggleBtn.addEventListener('click', () => sendBgmUpdate({ enabled: !bgmState.enabled }));
     bgmAutoRotateBtn.addEventListener('click', () => sendBgmUpdate({ autoRotate: !bgmState.autoRotate }));
     bgmTrackBtns.forEach((btn) => btn.addEventListener('click', () => sendBgmUpdate({ track: btn.dataset.track })));
-    bgmVolumeInput.addEventListener('input', (e) => {
-      const pct = Number(e.target.value);
-      bgmVolumeLabel.textContent = `${pct}%`;
-      sendBgmUpdate({ volume: pct / 100 });
+    bgmVolumeInput.addEventListener('input', (e) => scheduleBgmVolumeUpdate(Number(e.target.value)));
+
+    if (quickBgmToggleBtn) {
+      quickBgmToggleBtn.addEventListener('click', () => sendBgmUpdate({ enabled: !bgmState.enabled }));
+    }
+    if (quickBgmTrackSelect) {
+      quickBgmTrackSelect.addEventListener('change', (e) => sendBgmUpdate({ track: e.target.value }));
+    }
+    if (quickBgmNextBtn) {
+      quickBgmNextBtn.addEventListener('click', () => {
+        const pool = bgmState.customAudioUrl ? [...BGM_BUILT_IN_TRACKS, 'custom'] : BGM_BUILT_IN_TRACKS;
+        const curIdx = pool.indexOf(bgmState.track);
+        const nextTrack = pool[(curIdx + 1) % pool.length];
+        sendBgmUpdate({ track: nextTrack, enabled: true });
+      });
+    }
+    if (quickBgmAutoRotateBtn) {
+      quickBgmAutoRotateBtn.addEventListener('click', () => sendBgmUpdate({ autoRotate: !bgmState.autoRotate }));
+    }
+    if (quickBgmVolumeInput) {
+      quickBgmVolumeInput.addEventListener('input', (e) => scheduleBgmVolumeUpdate(Number(e.target.value)));
+    }
+    if (quickBgmDownBtn) {
+      quickBgmDownBtn.addEventListener('click', () => {
+        const nextPct = Math.max(0, Math.round(bgmState.volume * 100) - 10);
+        sendBgmUpdate({ volume: nextPct / 100 });
+      });
+    }
+    if (quickBgmUpBtn) {
+      quickBgmUpBtn.addEventListener('click', () => {
+        const nextPct = Math.min(100, Math.round(bgmState.volume * 100) + 10);
+        sendBgmUpdate({ volume: nextPct / 100, enabled: true });
+      });
+    }
+    document.querySelectorAll('[data-bgm-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pct = Number(btn.dataset.bgmPreset || 25);
+        sendBgmUpdate({ volume: pct / 100, enabled: true });
+      });
     });
+    if (quickBgmUploadBtn && bgmFileInput) {
+      quickBgmUploadBtn.addEventListener('click', () => bgmFileInput.click());
+      bgmFileInput.addEventListener('change', () => {
+        const file = bgmFileInput.files?.[0];
+        if (!file) return;
+        if (file.size > 10 * 1024 * 1024) {
+          showStudioToast('Ukuran audio maksimal 10 MB.', 'err');
+          bgmFileInput.value = '';
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const data = await apiPost('/api/bgm-upload', {
+            dataUrl: reader.result,
+            fileName: file.name,
+          }, {
+            btn: quickBgmUploadBtn,
+            successText: `Musik "${file.name}" dipasang!`,
+          });
+          if (data?.bgm) syncBgmUi(data.bgm);
+          bgmFileInput.value = '';
+        };
+        reader.readAsDataURL(file);
+      });
+    }
 
     // Default AI Voice Sync
     function renderDefaultVoiceClips(clips = []) {
@@ -2799,9 +2958,10 @@
       });
     });
 
-    let gameState = { enabled: true, cameraAutoRandom: true, level: 1, xp: 0, xpTarget: 100, totalLikes: 0, worldMood: 'day', battle: { active: false } };
+    let gameState = { enabled: true, playMode: false, cameraAutoRandom: true, level: 1, xp: 0, xpTarget: 100, totalLikes: 0, worldMood: 'day', battle: { active: false } };
     const gameStatusPill = document.getElementById('game-status-pill');
     const gameStatusText = document.getElementById('game-status-text');
+    const gamePlayModeBtn = document.getElementById('game-playmode-btn');
     const gameToggleBtn = document.getElementById('game-toggle-btn');
     const gameCameraAutoBtn = document.getElementById('game-camera-auto-btn');
     const gameCameraNowBtn = document.getElementById('game-camera-now-btn');
@@ -2847,12 +3007,18 @@
       if (!g) return;
       gameState = { ...gameState, ...g };
       const active = Boolean(gameState.enabled);
+      const playOn = Boolean(active && gameState.playMode);
       gameStatusPill.className = active ? 'status-pill ok' : 'status-pill';
       gameStatusText.textContent = active
-        ? `LVL ${gameState.level || 1} (${gameState.levelTitle || ''}) • ${gameState.xp || 0}/${gameState.xpTarget || 100} XP`
+        ? `LVL ${gameState.level || 1} (${gameState.levelTitle || ''}) • ${gameState.xp || 0}/${gameState.xpTarget || 100} XP${playOn ? ' • MODE ASYIK' : ''}`
         : 'Mode Game Nonaktif';
       gameToggleBtn.textContent = active ? 'Mode Game: Aktif' : 'Mode Game: Nonaktif';
       gameToggleBtn.classList.toggle('join', active);
+
+      if (gamePlayModeBtn) {
+        gamePlayModeBtn.textContent = playOn ? 'Mode Asyik: Aktif (Tanpa Katalog)' : 'Mode Asyik (Tanpa Katalog): Nonaktif';
+        gamePlayModeBtn.classList.toggle('join', playOn);
+      }
 
       const camAuto = gameState.cameraAutoRandom !== false;
       gameCameraAutoBtn.textContent = `Kamera 3D: ${camAuto ? 'Auto Random' : 'Diam'}`;
@@ -2882,6 +3048,16 @@
       gameBattleStopBtn.style.display = battleOn ? 'inline-flex' : 'none';
     }
 
+    if (gamePlayModeBtn) {
+      gamePlayModeBtn.addEventListener('click', async () => {
+        const next = !Boolean(gameState.enabled && gameState.playMode);
+        const data = await apiPost('/api/game/config', { playMode: next }, {
+          btn: gamePlayModeBtn,
+          successText: next ? 'Mode Asyik aktif — katalog disembunyikan, fokus arena bermain!' : 'Mode Katalog aktif kembali',
+        });
+        if (data?.game) syncGameUi(data.game);
+      });
+    }
     gameToggleBtn.addEventListener('click', async () => {
       const next = !gameState.enabled;
       const data = await apiPost('/api/game/config', { enabled: next }, {
