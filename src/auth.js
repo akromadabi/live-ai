@@ -134,6 +134,21 @@ export function buildClearCookieHeader({ secure }) {
   return attrs.join('; ');
 }
 
+export function parseUsernameList(raw) {
+  return String(raw || '')
+    .split(',')
+    .map((u) => u.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+export function getPrimaryUsername(raw) {
+  const first = String(raw || '')
+    .split(',')
+    .map((u) => u.trim())
+    .find(Boolean);
+  return first || 'akromadabi@gmail.com';
+}
+
 export function verifyAdminCredentials({
   inputUsername,
   inputPassword,
@@ -141,12 +156,30 @@ export function verifyAdminCredentials({
   envPassword,
   overrideAuth,
 }) {
-  const expectedUser = (overrideAuth && overrideAuth.username) ? overrideAuth.username : envUsername;
-  const userOk = timingSafeEqualUtf8(String(inputUsername || '').trim(), String(expectedUser || 'admin').trim());
+  const normalizedInput = String(inputUsername || '').trim().toLowerCase();
+  const envDigest = computeEnvDigest(envUsername, envPassword);
+  const useOverride = Boolean(
+    overrideAuth &&
+    overrideAuth.envDigest === envDigest &&
+    overrideAuth.salt &&
+    overrideAuth.hash,
+  );
+
+  const candidates = Array.from(
+    new Set([
+      ...parseUsernameList(envUsername),
+      ...(useOverride && overrideAuth.username ? parseUsernameList(overrideAuth.username) : []),
+    ]),
+  );
+  let userOk = false;
+  for (const candidate of candidates) {
+    if (timingSafeEqualUtf8(normalizedInput, candidate)) {
+      userOk = true;
+    }
+  }
   if (!userOk) return false;
 
-  const envDigest = computeEnvDigest(envUsername, envPassword);
-  if (overrideAuth && overrideAuth.envDigest === envDigest && overrideAuth.salt && overrideAuth.hash) {
+  if (useOverride) {
     return verifyScryptPassword(inputPassword, overrideAuth.salt, overrideAuth.hash);
   }
   return timingSafeEqualUtf8(String(inputPassword || ''), String(envPassword || ''));

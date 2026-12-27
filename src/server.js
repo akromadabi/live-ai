@@ -14,6 +14,7 @@ import {
   computeEnvDigest,
   createLoginRateLimiter,
   createSessionToken,
+  getPrimaryUsername,
   hashPassword,
   isHttpsRequest,
   parseCookies,
@@ -125,8 +126,8 @@ const kontenSync = new KontenPromoManager({
 
 const SERVER_BOOT_ID = Date.now().toString(36);
 const ADMIN_AUTH_ENABLED = String(process.env.ADMIN_AUTH_ENABLED || 'true').toLowerCase() !== 'false';
-const ADMIN_ENV_USERNAME = (process.env.ADMIN_USERNAME || 'admin').trim() || 'admin';
-const ADMIN_ENV_PASSWORD = (process.env.ADMIN_PASSWORD || 'groovy2026').trim() || 'groovy2026';
+const ADMIN_ENV_USERNAME = (process.env.ADMIN_USERNAME || 'akromadabi@gmail.com,akromadabi').trim() || 'akromadabi@gmail.com,akromadabi';
+const ADMIN_ENV_PASSWORD = (process.env.ADMIN_PASSWORD || 'akromadabi').trim() || 'akromadabi';
 const loginRateLimiter = createLoginRateLimiter({ maxAttempts: 5, blockMs: 60_000 });
 let runtimeSessionSecret = (process.env.ADMIN_SESSION_SECRET || '').trim();
 let adminAuthOverride = null;
@@ -134,9 +135,9 @@ let adminAuthOverride = null;
 function getEffectiveAdminUsername() {
   const envDigest = computeEnvDigest(ADMIN_ENV_USERNAME, ADMIN_ENV_PASSWORD);
   if (adminAuthOverride && adminAuthOverride.envDigest === envDigest && adminAuthOverride.username) {
-    return adminAuthOverride.username;
+    return getPrimaryUsername(adminAuthOverride.username);
   }
-  return ADMIN_ENV_USERNAME;
+  return getPrimaryUsername(ADMIN_ENV_USERNAME);
 }
 
 function getAdminSession(req) {
