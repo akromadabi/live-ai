@@ -40,8 +40,8 @@ const DEMO_BASE_URL = (process.env.DEMO_BASE_URL || '').trim().replace(/\/+$/, '
 const DEMO_UPSTREAMS = Array.from(
   new Set([
     DEMO_BASE_URL,
-    'http://app.siapp.in.test',
     'https://app.siapp.in',
+    'http://app.siapp.in.test',
   ].filter(Boolean)),
 );
 const SELLING_CHANNEL = (process.env.SELLING_CHANNEL || 'bio').trim().toLowerCase();
@@ -513,19 +513,23 @@ function addGameProgress({ viewerName = '', avatarUrl = '', xpGain = 0, likesGai
   return leveledUp;
 }
 
+const BROKEN_UPSTREAM_THEMES = new Set(['game-pop', 'bento-pop', 'tamapop-egg', 'pocket-pop']);
+
 function startThemeBattle(leftId = '', rightId = '') {
   const catalog = getResolvedCatalog();
   if (catalog.length < 2) return null;
+  const healthyPool = catalog.filter((t) => !BROKEN_UPSTREAM_THEMES.has(t.id));
+  const fallbackPool = healthyPool.length >= 2 ? healthyPool : catalog;
   let left = leftId ? catalog.find((t) => t.id === leftId) : null;
   let right = rightId ? catalog.find((t) => t.id === rightId) : null;
   if (!left) {
-    const pool = right ? catalog.filter((t) => t.id !== right.id) : catalog;
-    left = (!right && state.currentTheme)
+    const pool = right ? fallbackPool.filter((t) => t.id !== right.id) : fallbackPool;
+    left = (!right && state.currentTheme && !BROKEN_UPSTREAM_THEMES.has(state.currentTheme.id))
       ? state.currentTheme
       : pool[Math.floor(Math.random() * pool.length)];
   }
   if (!right || right.id === left.id) {
-    const pool = catalog.filter((t) => t.id !== left.id);
+    const pool = fallbackPool.filter((t) => t.id !== left.id);
     right = pool[Math.floor(Math.random() * pool.length)];
   }
   const resolvedLeft = resolveDemoTheme(left);
@@ -1987,7 +1991,7 @@ const FEATURED_SPILL_THEME_IDS = [
   'spesial-08', 'buku', 'vogue',
   'pearl-grey-lux', 'sage-lux',
   'postage-map', 'chalkboard',
-  'tamapop-egg', 'retro-vinyl', 'candy-land', 'real-madrid',
+  'retro-vinyl', 'candy-land', 'real-madrid',
 ];
 const AUTO_SPILL_SECTIONS = ['couple', 'event', 'gallery', 'rsvp', 'gift'];
 const themePitchAudioCache = new Map();

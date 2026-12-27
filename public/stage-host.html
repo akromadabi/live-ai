@@ -1689,6 +1689,7 @@
           bottomTicks: 0,
           lastObservedTop: -1,
           stuckTicks: 0,
+          errorRecovered: false,
           lastTabAt: 0,
           tabIdx: 0,
           crossStep: 0,
@@ -1787,6 +1788,7 @@
         st.bottomTicks = 0;
         st.lastObservedTop = -1;
         st.stuckTicks = 0;
+        st.errorRecovered = false;
         st.tabIdx = 0;
         st.crossStep = 0;
         st.lastScrollAt = 0;
@@ -1800,6 +1802,22 @@
         const doc = ifr.contentDocument;
         if (!win || !doc || !doc.body) return;
         silenceIframeMedia(ifr);
+
+        if (!st.errorRecovered && /Tampilan Undangan Terkendala/i.test(doc.body.innerText || '')) {
+          st.errorRecovered = true;
+          const fallbackIds = ['cozy-roblox', 'netflix', 'adat-jawa-emas', 'story-vogue', 'ivory-lux', 'retro-vinyl'];
+          const pickFallbackId = fallbackIds[Math.floor(Math.random() * fallbackIds.length)];
+          if (ifr === demoIframe) {
+            fetch('/api/manual-demo', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ themeId: pickFallbackId, speak: false }),
+            }).catch(() => {});
+          } else {
+            ifr.src = `${window.location.origin}/demo/${pickFallbackId}?preview_capture=1&video=true&hide_selector=true&auto_open=1&mute=1&muted=1&autoplay=0`;
+          }
+          return;
+        }
 
         const loaders = doc.querySelectorAll('[class*="loading" i], [class*="preloader" i], [class*="ThemeLoading" i]');
         for (const ld of loaders) {

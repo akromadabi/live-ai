@@ -1059,7 +1059,7 @@ export class LiveHostAI {
           themes: budgetList,
         };
       } else if (hasAny(['ulang tahun', 'anak', 'kids', 'kartun ceria']) && hasAny(['tema', 'sepil', 'buat', 'lihat', 'cocok'])) {
-        const bdayList = pickAll(['candy-land', 'astronaut', 'fairytale', 'spiderman', 'excavator-crew', 'tamapop-egg', 'pocket-pop']);
+        const bdayList = pickAll(['candy-land', 'astronaut', 'fairytale', 'spiderman', 'excavator-crew']);
         matchedGroup = {
           title: 'Tema Ulang Tahun & Anak',
           familySummary: 'Desain ceria dan penuh karakter seru untuk ulang tahun anak hingga remaja.',
@@ -1075,7 +1075,7 @@ export class LiveHostAI {
           themes: bizList,
         };
       } else if (hasAny(['aqiqah', 'khitan']) && hasAny(['tema', 'sepil', 'buat', 'lihat', 'cocok'])) {
-        const aqList = pickAll(['serambi-masjid', 'story-mihrab', 'candy-land', 'ivory-lux', 'moroccan', 'tamapop-egg']);
+        const aqList = pickAll(['serambi-masjid', 'story-mihrab', 'candy-land', 'ivory-lux', 'moroccan']);
         matchedGroup = {
           title: 'Tema Aqiqah & Khitanan',
           familySummary: 'Pilihan nuansa Islami hangat hingga playful ceria untuk buah hati.',
