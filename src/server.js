@@ -14,9 +14,10 @@ import {
   buildVisitorJoinGreeting,
   formatSpokenViewerName,
 } from './greetings.js';
-import { sanitizeCommentForStage } from './safety.js';
+import { sanitizeCommentForStage, sanitizeReplyForTikTokLive } from './safety.js';
 import { TikTokLiveBridge } from './tiktokBridge.js';
 import { KontenPromoManager } from './kontenSync.js';
+import { buildThemePitch } from './themePitch.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -176,6 +177,7 @@ const state = {
     useGeminiTts: USE_GEMINI_TTS,
     allowBrowserTts: ALLOW_BROWSER_TTS,
     autoSpillEnabled: String(process.env.AUTO_SPILL_ENABLED || 'true').toLowerCase() !== 'false',
+    speakOnThemeSelect: String(process.env.SPEAK_ON_THEME_SELECT || 'true').toLowerCase() !== 'false',
     videoPromoEnabled: false,
     videoAudioMode: 'video',
     videoPool: 'mixed',
@@ -483,6 +485,7 @@ const stageHostClients = new Set();
 let waitingSpeak = null;
 let waitingPromoVideo = null;
 let isPreparingPersonalGreet = false;
+let isPreparingThemeSpill = false;
 
 function waitForPromoVideoCompletion(videoPlayId, maxWaitMs = 45000) {
   if (waitingPromoVideo) {
@@ -1635,6 +1638,14 @@ app.post('/api/manual-demo', (req, res) => {
       ? `Dipilih dari layar HP: ${theme.name} (${theme.category})`
       : `Manual switch ke: ${theme.name}`,
   });
+
+  if (req.body?.speak !== false) {
+    speakThemePitch(theme, {
+      source: source === 'phone-picker' ? 'phone-picker' : 'manual-katalog',
+      isAutoSpill: false,
+    }).catch(() => {});
+  }
+
   return res.json({ ok: true, theme });
 });
 
@@ -1772,13 +1783,115 @@ function triggerIdleClip({ clipId = null, topic = null, manual = false } = {}) {
 }
 
 const FEATURED_SPILL_THEME_IDS = [
-  'cozy-roblox', 'wayang', 'story-vogue', 'netflix', 'pendopo-jawa',
-  'room-bali', 'adat-jawa-emas', 'serambi-masjid', 'spotify', 'spesial-08',
-  'pearl-grey-lux', 'story-mihrab', 'room-jogja', 'sage-lux',
+  'cozy-roblox', 'pendopo-jawa', 'serambi-masjid',
+  'room-bali', 'room-jogja', 'room-japan',
+  'canvas-kyoto', 'canvas-eiffel',
+  'wayang', 'adat-jawa-emas',
+  'story-vogue', 'story-mihrab',
+  'netflix', 'spotify', 'tiktok',
+  'spesial-08', 'buku', 'vogue',
+  'pearl-grey-lux', 'sage-lux',
+  'postage-map', 'chalkboard',
+  'tamapop-egg', 'retro-vinyl', 'candy-land', 'real-madrid',
 ];
 const AUTO_SPILL_SECTIONS = ['couple', 'event', 'gallery', 'rsvp', 'gift'];
+const themePitchAudioCache = new Map();
+let themeSpillSpeakSeq = 0;
 
-function triggerAutoSpillDemo() {
+async function speakThemePitch(theme, { source = 'manual-katalog', isAutoSpill = false } = {}) {
+  if (!theme) return null;
+  if (state.humanHost.enabled) return null;
+  if (state.isProcessing || state.queue.length > 0) return null;
+  if (waitingPromoVideo) return null;
+  if (!isAutoSpill && state.defaultVoice.speakOnThemeSelect === false) return null;
+  if (isAutoSpill && !state.defaultVoice.idleEnabled) return null;
+
+  const seq = ++themeSpillSpeakSeq;
+  const rawPitch = buildThemePitch({ theme, mode: 'spill', orderCta: ai.orderCta });
+  const safePitch = sanitizeReplyForTikTokLive(rawPitch, {
+    sellingChannel: SELLING_CHANNEL,
+    safeMode: TIKTOK_SAFE_MODE,
+  });
+
+  let spokenText = safePitch;
+  let audioUrl = null;
+  let modeLabel = isAutoSpill ? 'auto-spill-produk' : 'manual-spill-produk';
+
+  const cached = themePitchAudioCache.get(theme.id);
+  if (cached?.audioUrl && cached.filePath && fs.existsSync(cached.filePath)) {
+    spokenText = cached.text;
+    audioUrl = cached.audioUrl;
+    modeLabel = isAutoSpill ? 'auto-spill-cache' : 'manual-spill-cache';
+  } else {
+    const canSynthesizeThemeTts =
+      !state.defaultVoice.tokenSaverMode &&
+      state.defaultVoice.useGeminiTts &&
+      ai.isConfigured() &&
+      ai.hasAvailableTtsQuota();
+
+    if (canSynthesizeThemeTts) {
+      isPreparingThemeSpill = true;
+      try {
+        const tts = await ai.synthesizeSpeech(safePitch);
+        if (seq !== themeSpillSpeakSeq || state.isProcessing || state.queue.length > 0 || state.humanHost.enabled || waitingPromoVideo) {
+          return null;
+        }
+        if (tts?.audioUrl) {
+          audioUrl = tts.audioUrl;
+          themePitchAudioCache.set(theme.id, {
+            text: safePitch,
+            audioUrl: tts.audioUrl,
+            filePath: tts.filePath || '',
+          });
+          syncTtsQuotaBanner();
+          modeLabel = isAutoSpill ? 'auto-spill-gemini' : `spill-${source}`;
+        }
+      } catch {
+        syncTtsQuotaBanner();
+      } finally {
+        isPreparingThemeSpill = false;
+      }
+    }
+  }
+
+  if (!audioUrl) {
+    const famClip = defaultVoices.getClipForThemeCategory(theme.category);
+    if (famClip?.audioUrl) {
+      audioUrl = famClip.audioUrl;
+      spokenText = famClip.text;
+      modeLabel = isAutoSpill ? `auto-${famClip.id}` : `manual-${famClip.id}`;
+    } else if (isAutoSpill) {
+      return triggerIdleClip({ topic: 'produk', manual: false }) || triggerIdleClip({ manual: false });
+    } else if (!state.defaultVoice.allowBrowserTts) {
+      modeLabel = `spill-${source}-teks`;
+    }
+  }
+
+  if (seq !== themeSpillSpeakSeq || state.isProcessing || state.queue.length > 0 || state.humanHost.enabled || waitingPromoVideo) {
+    return null;
+  }
+
+  const speakId = `spill-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  waitForSpeechCompletion(speakId, spokenText);
+  addLog({
+    level: 'ai',
+    mode: modeLabel,
+    text: spokenText,
+    audioUrl,
+  });
+  broadcast({
+    type: 'host_idle',
+    speakId,
+    topic: 'spill-tema',
+    themeId: theme.id,
+    themeCategory: theme.category,
+    replyText: spokenText,
+    audioUrl,
+  });
+  return { speakId, text: spokenText, audioUrl, mode: modeLabel };
+}
+
+async function triggerAutoSpillDemo() {
   const catalog = getResolvedCatalog();
   if (catalog.length === 0) return null;
 
@@ -1815,6 +1928,8 @@ function triggerAutoSpillDemo() {
       if (state.isProcessing || waitingPromoVideo) return;
       broadcast({ type: 'control_demo', action: 'goto_section', section: targetSection });
     }, 2900);
+
+    return await speakThemePitch(chosen, { source: 'auto-spill', isAutoSpill: true });
   }
 
   return triggerIdleClip({ topic: 'produk', manual: false }) || triggerIdleClip({ manual: false });
@@ -1907,7 +2022,7 @@ setInterval(async () => {
 
   if (!state.defaultVoice.idleEnabled && !state.defaultVoice.autoSpillEnabled) return;
   if (stageClients.size === 0) return;
-  if (state.isProcessing || state.queue.length > 0 || waitingSpeak || waitingPromoVideo || isPreparingPersonalGreet) return;
+  if (state.isProcessing || state.queue.length > 0 || waitingSpeak || waitingPromoVideo || isPreparingPersonalGreet || isPreparingThemeSpill) return;
   if (Date.now() - state.lastSpeechEndedAt < state.defaultVoice.idleIntervalSeconds * 1000) return;
 
   idleTickBusy = true;
@@ -1956,7 +2071,7 @@ setInterval(async () => {
         stopActivePromoVideo();
       }
       if (cycle % 3 === 2 && state.defaultVoice.autoSpillEnabled) {
-        const spilled = triggerAutoSpillDemo();
+        const spilled = await triggerAutoSpillDemo();
         if (spilled) return;
       }
       if (state.defaultVoice.idleEnabled) {
@@ -1973,7 +2088,7 @@ setInterval(async () => {
 
     // Cycle ganjil/genap: ganti tema demo interaktif di HP + suara AI (iklan video HANYA diputar saat klik manual)
     if (cycle % 2 === 0 && state.defaultVoice.autoSpillEnabled) {
-      const spilled = triggerAutoSpillDemo();
+      const spilled = await triggerAutoSpillDemo();
       if (spilled) return;
     }
 
@@ -2058,6 +2173,9 @@ app.post('/api/default-voices/config', (req, res) => {
   }
   if (typeof req.body?.autoSpillEnabled === 'boolean') {
     state.defaultVoice.autoSpillEnabled = req.body.autoSpillEnabled;
+  }
+  if (typeof req.body?.speakOnThemeSelect === 'boolean') {
+    state.defaultVoice.speakOnThemeSelect = req.body.speakOnThemeSelect;
   }
   state.defaultVoice.videoPromoEnabled = false;
   if (typeof req.body?.videoAudioMode === 'string' && ['video', 'ai-voice'].includes(req.body.videoAudioMode)) {

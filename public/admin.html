@@ -2206,6 +2206,7 @@
               <button type="button" id="voice-browser-tts-toggle" class="btn-action">Suara Browser: Nonaktif</button>
               <button type="button" id="voice-idle-toggle" class="btn-action join">Suara Diam: Aktif</button>
               <button type="button" id="voice-autospill-toggle" class="btn-action join">Auto-Spill Tema: Aktif</button>
+              <button type="button" id="voice-themespill-toggle" class="btn-action join">Suara Pilih Tema: Aktif</button>
               <button type="button" id="voice-bridge-toggle" class="btn-action join">Suara Generate: Aktif</button>
               <button type="button" id="voice-tokensaver-toggle" class="btn-action join">Hemat Token: Aktif</button>
               <label class="bgm-slider-box">
@@ -2542,6 +2543,7 @@
     const voiceGeminiTtsToggleBtn = document.getElementById('voice-gemini-tts-toggle');
     const voiceBrowserTtsToggleBtn = document.getElementById('voice-browser-tts-toggle');
     const voiceAutoSpillToggleBtn = document.getElementById('voice-autospill-toggle');
+    const voiceThemeSpillToggleBtn = document.getElementById('voice-themespill-toggle');
     const voiceBridgeToggleBtn = document.getElementById('voice-bridge-toggle');
     const voiceTokenSaverToggleBtn = document.getElementById('voice-tokensaver-toggle');
     const voiceIntervalInput = document.getElementById('voice-idle-interval');
@@ -2578,6 +2580,7 @@
     let defaultVoiceState = {
       idleEnabled: true,
       autoSpillEnabled: true,
+      speakOnThemeSelect: true,
       videoPromoEnabled: false,
       bridgeEnabled: true,
       tokenSaverMode: true,
@@ -2901,6 +2904,11 @@
       voiceAutoSpillToggleBtn.textContent = `Auto-Spill Tema: ${defaultVoiceState.autoSpillEnabled !== false ? 'Aktif' : 'Nonaktif'}`;
       voiceAutoSpillToggleBtn.classList.toggle('join', defaultVoiceState.autoSpillEnabled !== false);
 
+      if (voiceThemeSpillToggleBtn) {
+        voiceThemeSpillToggleBtn.textContent = `Suara Pilih Tema: ${defaultVoiceState.speakOnThemeSelect !== false ? 'Aktif' : 'Nonaktif'}`;
+        voiceThemeSpillToggleBtn.classList.toggle('join', defaultVoiceState.speakOnThemeSelect !== false);
+      }
+
       voiceBridgeToggleBtn.textContent = `Suara Generate: ${defaultVoiceState.bridgeEnabled ? 'Aktif' : 'Nonaktif'}`;
       voiceBridgeToggleBtn.classList.toggle('join', defaultVoiceState.bridgeEnabled);
 
@@ -2942,6 +2950,9 @@
       }
     });
     voiceAutoSpillToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ autoSpillEnabled: defaultVoiceState.autoSpillEnabled === false }));
+    if (voiceThemeSpillToggleBtn) {
+      voiceThemeSpillToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ speakOnThemeSelect: defaultVoiceState.speakOnThemeSelect === false }));
+    }
     voiceBridgeToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ bridgeEnabled: !defaultVoiceState.bridgeEnabled }));
     voiceTokenSaverToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ tokenSaverMode: defaultVoiceState.tokenSaverMode === false }));
 

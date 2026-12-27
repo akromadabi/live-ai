@@ -4,6 +4,7 @@ import path from 'node:path';
 import { matchFaqCards, normalizeCommentText, hasKeywordMatch } from './faqCards.js';
 import { matchCasualConversation } from './casualChat.js';
 import { classifySensitiveComment, sanitizeReplyForTikTokLive } from './safety.js';
+import { getThemeFamilyInfo } from './themePitch.js';
 
 /**
  * Curated default AI host voice scripts covering:
@@ -568,6 +569,124 @@ export const DEFAULT_VOICE_SCRIPTS = [
     spokenText:
       'Dua-duanya kece banget ya kak, undangan digital mulai empat puluh ribuan dan bisa dicoba gratis dulu! Tapi hari ini harus ada juaranya: tim satu atau tim dua nih? Komen yuk!',
   },
+  // === FAMILY PITCH CLIPS (13 variasi suara menjelaskan keunggulan tiap keluarga tema & produk Groovy Media) ===
+  {
+    id: 'spill-lux-series',
+    category: 'spill',
+    topic: 'produk',
+    topicLabel: 'Spill Keluarga: Lux Series',
+    text: 'Ini koleksi keluarga Lux Series kak! Keunggulannya desain minimalis bersih, ringan dibuka semua HP tanpa install aplikasi, mendukung Mode Tanpa Foto pakai inisial syar-i, dan paling hemat mulai 40 ribuan. Bisa coba gratis dulu di bio!',
+    spokenText:
+      'Ini koleksi keluarga Lux Series kak! Keunggulannya desain minimalis bersih, ringan dibuka semua H P tanpa install aplikasi, mendukung Mode Tanpa Foto pakai inisial syari, dan paling hemat mulai empat puluh ribuan. Bisa coba gratis dulu di bio!',
+  },
+  {
+    id: 'spill-royal-classic',
+    category: 'spill',
+    topic: 'produk',
+    topicLabel: 'Spill Keluarga: Royal Classic',
+    text: 'Lagi tampil tema dari keluarga Royal Classic nih! Unggul di nuansa klasik mewah, floral elegan, hingga buku undangan lipat yang formal untuk resepsi gedung. Lengkap galeri foto, video, musik custom, dan amplop nol persen potongan!',
+    spokenText:
+      'Lagi tampil tema dari keluarga Royal Classic nih! Unggul di nuansa klasik mewah, floral elegan, hingga buku undangan lipat yang formal untuk resepsi gedung. Lengkap galeri foto, video, musik custom, dan amplop nol persen potongan!',
+  },
+  {
+    id: 'spill-traditional',
+    category: 'spill',
+    topic: 'produk',
+    topicLabel: 'Spill Keluarga: Traditional Adat',
+    text: 'Ini keluarga Traditional Adat Nusantara kak! Keunggulannya detail ornamen budaya asli seperti Jawa, Wayang, Sunda, Bali, Minang, sampai Shuang Xi tetap terasa megah tapi praktis dibagikan lewat link, dan bebas edit kapan saja dari HP!',
+    spokenText:
+      'Ini keluarga Traditional Adat Nusantara kak! Keunggulannya detail ornamen budaya asli seperti Jawa, Wayang, Sunda, Bali, Minang, sampai Shuang Xi tetap terasa megah tapi praktis dibagikan lewat link, dan bebas edit kapan saja dari H P!',
+  },
+  {
+    id: 'spill-ig-story',
+    category: 'spill',
+    topic: 'produk',
+    topicLabel: 'Spill Keluarga: IG Story',
+    text: 'Sekarang kita lagi sepil keluarga IG Story kak! Keunggulannya format layar penuh vertikal yang tinggal tap atau geser per slide ala Instagram Story, kekinian banget buat anak muda, plus ada variasi Islami tanpa foto. Promo 79 ribu!',
+    spokenText:
+      'Sekarang kita lagi sepil keluarga I G Story kak! Keunggulannya format layar penuh vertikal yang tinggal tap atau geser per slide ala Instagram Story, kekinian banget buat anak muda, plus ada variasi Islami tanpa foto. Promo tujuh puluh sembilan ribu!',
+  },
+  {
+    id: 'spill-social-platform',
+    category: 'spill',
+    topic: 'produk',
+    topicLabel: 'Spill Keluarga: Social & Platform',
+    text: 'Ini dia keluarga Social & Platform yang paling sering viral! Keunggulannya konsep parodi aplikasi populer seperti Netflix, Spotify, TikTok, sampai WhatsApp yang interaktif dan bikin tamu senyum pas buka undangan. Bisa coba gratis dulu!',
+    spokenText:
+      'Ini dia keluarga Social and Platform yang paling sering viral! Keunggulannya konsep parodi aplikasi populer seperti Netflix, Spotify, TikTok, sampai WhatsApp yang interaktif dan bikin tamu senyum pas buka undangan. Bisa coba gratis dulu!',
+  },
+  {
+    id: 'spill-sketch-journey',
+    category: 'spill',
+    topic: 'produk',
+    topicLabel: 'Spill Keluarga: Sketch Journey',
+    text: 'Lagi lihat tema keluarga Sketch Journey kak! Keunggulannya ilustrasi sketsa tangan, cat air, dan peta perangko yang puitis serta artistik banget buat menceritakan kisah cinta kalian, beda dari template kaku. Bebas edit dan ganti tema kapan saja!',
+    spokenText:
+      'Lagi lihat tema keluarga Sketch Journey kak! Keunggulannya ilustrasi sketsa tangan, cat air, dan peta perangko yang puitis serta artistik banget buat menceritakan kisah cinta kalian, beda dari template kaku. Bebas edit dan ganti tema kapan saja!',
+  },
+  {
+    id: 'spill-pocket-pop',
+    category: 'spill',
+    topic: 'produk',
+    topicLabel: 'Spill Keluarga: Pocket Pop',
+    text: 'Ini tema gemas dari keluarga Pocket Pop! Keunggulannya konsep gadget retro seperti konsol saku dan Tamagotchi dengan tombol interaktif yang seru diklik tamu, cocok buat pasangan muda atau acara ultah. Harga promo 79 ribu di paket Gold!',
+    spokenText:
+      'Ini tema gemas dari keluarga Pocket Pop! Keunggulannya konsep gadget retro seperti konsol saku dan Tamagotchi dengan tombol interaktif yang seru diklik tamu, cocok buat pasangan muda atau acara ultah. Harga promo tujuh puluh sembilan ribu di paket Gold!',
+  },
+  {
+    id: 'spill-vintage-retro',
+    category: 'spill',
+    topic: 'produk',
+    topicLabel: 'Spill Keluarga: Vintage & Retro',
+    text: 'Yang tampil ini keluarga Vintage & Retro kak! Keunggulannya nuansa koran klasik, polaroid scrapbook, hingga kaset vinyl berputar yang estetik banget memajang foto prewedding lengkap lagu favorit sendiri. Prosesnya instan hitungan detik!',
+    spokenText:
+      'Yang tampil ini keluarga Vintage and Retro kak! Keunggulannya nuansa koran klasik, polaroid scrapbook, hingga kaset vinyl berputar yang estetik banget memajang foto prewedding lengkap lagu favorit sendiri. Prosesnya instan hitungan detik!',
+  },
+  {
+    id: 'spill-playful',
+    category: 'spill',
+    topic: 'produk',
+    topicLabel: 'Spill Keluarga: Playful',
+    text: 'Ini keluarga Playful yang penuh warna dan animasi ceria kak! Keunggulannya selain unik untuk nikahan berkonsep fun, paling laris juga dipakai buat undangan ulang tahun anak, khitanan, hingga aqiqah. Bisa dicoba gratis dulu pakai data sendiri!',
+    spokenText:
+      'Ini keluarga Playful yang penuh warna dan animasi ceria kak! Keunggulannya selain unik untuk nikahan berkonsep fun, paling laris juga dipakai buat undangan ulang tahun anak, khitanan, hingga aqiqah. Bisa dicoba gratis dulu pakai data sendiri!',
+  },
+  {
+    id: 'spill-game-sport',
+    category: 'spill',
+    topic: 'produk',
+    topicLabel: 'Spill Keluarga: Game & Sport',
+    text: 'Buat pecinta game dan bola, ini keluarga Game & Sport kak! Keunggulannya menghadirkan nuansa arena game dan stadion klub favorit secara personal, bikin undangan kalian langsung mencuri perhatian teman satu hobi. Cek katalog di bio!',
+    spokenText:
+      'Buat pecinta game dan bola, ini keluarga Game and Sport kak! Keunggulannya menghadirkan nuansa arena game dan stadion klub favorit secara personal, bikin undangan kalian langsung mencuri perhatian teman satu hobi. Cek katalog di bio!',
+  },
+  {
+    id: 'spill-diorama-3d',
+    category: 'spill',
+    topic: 'produk',
+    topicLabel: 'Spill Keluarga: Diorama 3D',
+    text: 'Nah ini primadona keluarga Diorama 3D kak! Keunggulannya dunia miniatur tiga dimensi yang bisa diputar 360 derajat langsung di browser HP tanpa aplikasi tambahan, masuk paket Platinum aktif 180 hari, 500 tamu, 20 foto, plus QR Check-in!',
+    spokenText:
+      'Nah ini primadona keluarga Diorama tiga D kak! Keunggulannya dunia miniatur tiga dimensi yang bisa diputar tiga ratus enam puluh derajat langsung di browser H P tanpa aplikasi tambahan, masuk paket Platinum aktif seratus delapan puluh hari, lima ratus tamu, dua puluh foto, plus Q R Check in!',
+  },
+  {
+    id: 'spill-interactive-room',
+    category: 'spill',
+    topic: 'produk',
+    topicLabel: 'Spill Keluarga: Interactive Room',
+    text: 'Ini dia keluarga Interactive Room tiga dimensi kak! Keunggulannya tamu serasa masuk langsung ke ruangan adat atau arsitektur negara seperti Bali, Jawa, Jepang, sampai Maroko lengkap efek lampu dan ganti sudut kamera. Masuk paket Platinum!',
+    spokenText:
+      'Ini dia keluarga Interactive Room tiga dimensi kak! Keunggulannya tamu serasa masuk langsung ke ruangan adat atau arsitektur negara seperti Bali, Jawa, Jepang, sampai Maroko lengkap efek lampu dan ganti sudut kamera. Masuk paket Platinum!',
+  },
+  {
+    id: 'spill-story-canvas',
+    category: 'spill',
+    topic: 'produk',
+    topicLabel: 'Spill Keluarga: Story Canvas',
+    text: 'Lagi tampil keluarga Story Canvas yang paling sinematik kak! Keunggulannya kamera meluncur mulus antar adegan ilustrasi tiga dimensi bak film pendek interaktif seperti Kyoto, Eiffel, hingga Makkah, di paket Platinum 180 hari dan 500 tamu!',
+    spokenText:
+      'Lagi tampil keluarga Story Canvas yang paling sinematik kak! Keunggulannya kamera meluncur mulus antar adegan ilustrasi tiga dimensi bak film pendek interaktif seperti Kyoto, Eiffel, hingga Makkah, di paket Platinum seratus delapan puluh hari dan lima ratus tamu!',
+  },
 ];
 
 function computeScriptHash(item, { voice, sellingChannel }) {
@@ -702,6 +821,15 @@ export class DefaultVoiceManager {
 
   getClipById(id) {
     return this.getAllClips().find((c) => c.id === id) || null;
+  }
+
+  getClipForThemeCategory(category) {
+    const info = getThemeFamilyInfo(category);
+    if (info?.clipId) {
+      const clip = this.getClipById(info.clipId);
+      if (clip) return clip;
+    }
+    return this.getClipById('idle-product-overview-1');
   }
 
   /**

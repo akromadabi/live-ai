@@ -5,6 +5,7 @@ import { loadFaqCards, matchFaqCards, normalizeCommentText, hasKeywordMatch } fr
 import { formatSpokenViewerName, getDayPeriod } from './greetings.js';
 import { classifySensitiveComment, sanitizeReplyForTikTokLive } from './safety.js';
 import { matchCasualConversation } from './casualChat.js';
+import { THEME_FAMILIES, getThemeFamilyInfo, buildThemePitch } from './themePitch.js';
 
 /**
  * Load invitation themes from catalog.json.
@@ -32,60 +33,7 @@ const PLATFORM_FEATURES_KNOWLEDGE = [
   `- Paket Resmi & Promo: Silver (Rp 40rb, 60 hari, 100 tamu, tanpa foto), Gold (promo Rp 79rb dari normal 100rb, 90 hari, 250 tamu, galeri & tema Royal/Social), Platinum (promo Rp 149rb dari normal 200rb, 180 hari, 500 tamu, 20 galeri, QR Check-in, Diorama 3D & Interactive Room), serta Free Trial. Masa aktif baru mulai dihitung setelah aktivasi/bayar (bisa daftar gratis sekarang buat nyicil isi data).`,
 ].join('\n');
 
-const THEME_FAMILIES = {
-  'Lux Series': {
-    summary: 'desain minimalis bersih dan elegan, cocok juga untuk mode tanpa foto',
-    tier: 'Silver (Rp 40rb)',
-  },
-  'Royal Classic': {
-    summary: 'gaya klasik mewah bernuansa floral, emas, hingga buku undangan',
-    tier: 'Silver Rp 40rb & Gold/Platinum Rp 79rb',
-  },
-  Traditional: {
-    summary: 'nuansa adat nusantara dan budaya seperti Jawa, Sunda, Bali, Minang, hingga Wayang',
-    tier: 'Silver Rp 40rb & Gold/Platinum Rp 79rb',
-  },
-  'IG Story': {
-    summary: 'tampilan vertikal modern ala Instagram Story yang tinggal tap/swipe',
-    tier: 'Gold/Platinum (Rp 79rb)',
-  },
-  'Social & Platform': {
-    summary: 'konsep unik parodi aplikasi populer seperti Netflix, Spotify, TikTok, IG, WhatsApp',
-    tier: 'Gold/Platinum (Rp 79rb)',
-  },
-  'Sketch Journey': {
-    summary: 'ilustrasi sketsa tangan dan cat air artistik yang hangat',
-    tier: 'Gold/Platinum (Rp 79rb)',
-  },
-  'Pocket Pop': {
-    summary: 'gaya retro gadget, tamagotchi, dan pop card yang gemas',
-    tier: 'Gold/Platinum (Rp 79rb)',
-  },
-  'Vintage & Retro': {
-    summary: 'nuansa koran klasik, polaroid, kaset vinyl, dan tulisan tangan',
-    tier: 'Gold/Platinum (Rp 79rb)',
-  },
-  Playful: {
-    summary: 'tema karakter seru dan ceria seperti astronot, fairytale, hingga spiderman',
-    tier: 'Gold/Platinum (Rp 79rb)',
-  },
-  'Game & Sport': {
-    summary: 'tema klub sepak bola favorit dan game Mobile Legends',
-    tier: 'Gold/Platinum (Rp 79rb)',
-  },
-  'Diorama 3D': {
-    summary: 'dunia miniatur 3D interaktif yang bisa diputar, termasuk Roblox, Masjid, dan Joglo Jawa',
-    tier: 'Platinum (Rp 149rb)',
-  },
-  'Interactive Room': {
-    summary: 'ruangan 3D interaktif ala kamar bertema adat dan negara seperti Bali, Jepang, Jawa, Maroko',
-    tier: 'Platinum (Rp 149rb)',
-  },
-  'Story Canvas': {
-    summary: 'cerita visual sinematik 3D ala Mental Canvas yang beranimasi antar adegan',
-    tier: 'Platinum (Rp 149rb)',
-  },
-};
+// Metadata keluarga tema & keunggulan diimpor dari ./themePitch.js agar konsisten dengan AI & Auto-Spill.
 
 /**
  * Build the Indonesian system instruction for the TikTok Live AI host.
@@ -110,7 +58,7 @@ function buildSystemInstruction({
     .join('\n');
 
   const familyLines = Object.entries(THEME_FAMILIES)
-    .map(([name, info]) => `- ${name} (${info.tier}): ${info.summary}`)
+    .map(([name, info]) => `- ${name} (${info.tier}): ${info.summary}. Keunggulan: ${info.advantages}`)
     .join('\n');
 
   const cardLines = faqCards.map((c) => `${c.id} (${c.title})`).join(' | ');
@@ -1346,10 +1294,12 @@ export class LiveHostAI {
       parts.push(`Oke kak ${viewerName}, ini ${resolvedSingleTheme.name} ${famPrefix} bagian ${sectionLabel} ya.`);
     } else if (resolvedSingleTheme) {
       if (hasAny(['harga', 'berapa', 'biaya', 'tarif'])) {
-        parts.push(`Ini tema ${resolvedSingleTheme.name} keluarga ${resolvedSingleTheme.category} kak ${viewerName}, harganya ${resolvedSingleTheme.promo_price}.`);
+        const famInfo = getThemeFamilyInfo(resolvedSingleTheme.category);
+        parts.push(`Ini tema ${resolvedSingleTheme.name} dari keluarga ${resolvedSingleTheme.category} kak ${viewerName}, harganya ${resolvedSingleTheme.promo_price} (${resolvedSingleTheme.tier || famInfo.tier}). Keunggulannya: ${famInfo.summary}.`);
         priceAlreadyCovered = true;
       } else {
-        parts.push(`Ini kak ${viewerName}, tema ${resolvedSingleTheme.name} dari keluarga ${resolvedSingleTheme.category}.`);
+        parts.push(`Halo kak ${viewerName}, ${buildThemePitch({ theme: resolvedSingleTheme, mode: 'answer' })}`);
+        priceAlreadyCovered = true;
       }
     } else if (matchedGroup) {
       parts.push(matchedGroup.familyExplain);
@@ -1419,7 +1369,7 @@ export class LiveHostAI {
       handledCardIds.add('tamu-wa-amplop');
     }
 
-    if (hasAny(['peta', 'lokasi acara', 'petunjuk arah', 'koordinat']) && !hasAny(['ganti lokasi', 'ubah lokasi'])) {
+    if (hasAny(['peta', 'lokasi acara', 'petunjuk arah', 'koordinat']) && !hasAny(['ganti lokasi', 'ubah lokasi', 'peta perangko', 'sketch'])) {
       parts.push(`Sudah terintegrasi peta Google Maps dan tombol Petunjuk Arah otomatis ke lokasi acara kak ${viewerName}, dan titik koordinatnya bisa diedit kapan saja lewat HP.`);
       handledCardIds.add('fitur-dashboard');
     }
