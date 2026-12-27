@@ -28,6 +28,7 @@ const BGM_DIR = path.join(PUBLIC_DIR, 'bgm');
 const DEFAULT_AUDIO_DIR = path.join(AUDIO_DIR, 'defaults');
 const CATALOG_PATH = path.join(ROOT_DIR, 'catalog.json');
 const FAQ_MD_PATH = path.join(ROOT_DIR, 'faq-popups.md');
+const RUNTIME_STATE_PATH = path.join(ROOT_DIR, 'runtime-state.json');
 
 const PORT = Number(process.env.PORT || 3456);
 const DEMO_COOLDOWN_MS = Number(process.env.DEMO_COOLDOWN_SECONDS || 10) * 1000;
@@ -251,7 +252,167 @@ const state = {
     },
     supporters: new Map(), // key -> { viewerName, avatarUrl, score }
   },
+  tiktokSession: {
+    autoConnect: false,
+    target: '',
+  },
 };
+
+function serializeRuntimeState() {
+  return {
+    savedAt: new Date().toISOString(),
+    currentThemeId: state.currentTheme?.id || '',
+    highlightNote: state.highlightNote || '',
+    tiktokSession: {
+      autoConnect: Boolean(state.tiktokSession?.autoConnect),
+      target: String(state.tiktokSession?.target || '').trim(),
+    },
+    defaultVoice: {
+      idleEnabled: Boolean(state.defaultVoice.idleEnabled),
+      bridgeEnabled: Boolean(state.defaultVoice.bridgeEnabled),
+      tokenSaverMode: Boolean(state.defaultVoice.tokenSaverMode),
+      idleIntervalSeconds: Number(state.defaultVoice.idleIntervalSeconds || 10),
+      useGeminiTts: Boolean(state.defaultVoice.useGeminiTts),
+      allowBrowserTts: Boolean(state.defaultVoice.allowBrowserTts),
+      autoSpillEnabled: Boolean(state.defaultVoice.autoSpillEnabled),
+      speakOnThemeSelect: Boolean(state.defaultVoice.speakOnThemeSelect),
+      videoAudioMode: String(state.defaultVoice.videoAudioMode || 'video'),
+      videoPool: String(state.defaultVoice.videoPool || 'mixed'),
+    },
+    bgm: { ...state.bgm },
+    humanHost: {
+      enabled: Boolean(state.humanHost.enabled),
+      autoSyncComments: Boolean(state.humanHost.autoSyncComments),
+      layout: state.humanHost.layout,
+      wallpaper: state.humanHost.wallpaper,
+      customWallpaperUrl: state.humanHost.customWallpaperUrl || '',
+      ambientParticles: Boolean(state.humanHost.ambientParticles),
+      promoTag: state.humanHost.promoTag,
+      promoTitle: state.humanHost.promoTitle,
+      promoSub: state.humanHost.promoSub,
+      showPromoPlaque: Boolean(state.humanHost.showPromoPlaque),
+      showCommentSpotlight: Boolean(state.humanHost.showCommentSpotlight),
+      showActivityToast: Boolean(state.humanHost.showActivityToast),
+      showVisitors3d: Boolean(state.humanHost.showVisitors3d),
+      showGuide: Boolean(state.humanHost.showGuide),
+      browserCamMirrored: Boolean(state.humanHost.browserCamMirrored),
+      autoRotateCatalog: Boolean(state.humanHost.autoRotateCatalog),
+      autoRotateSeconds: Number(state.humanHost.autoRotateSeconds || 18),
+    },
+    game: {
+      enabled: Boolean(state.game.enabled),
+      playMode: Boolean(state.game.playMode),
+      cameraAutoRandom: Boolean(state.game.cameraAutoRandom),
+      cameraPresetId: String(state.game.cameraPresetId || ''),
+      worldMood: state.game.worldMood || 'day',
+      level: Number(state.game.level || 1),
+      xp: Number(state.game.xp || 0),
+      xpTarget: Number(state.game.xpTarget || 100),
+      totalLikes: Number(state.game.totalLikes || 0),
+      battleActive: Boolean(state.game.battle?.active),
+      leftThemeId: state.game.battle?.leftThemeId || '',
+      rightThemeId: state.game.battle?.rightThemeId || '',
+    },
+  };
+}
+
+let runtimeSaveTimer = null;
+function saveRuntimeStateSync() {
+  try {
+    fs.writeFileSync(RUNTIME_STATE_PATH, JSON.stringify(serializeRuntimeState(), null, 2));
+  } catch {
+    // Ignore persistence write errors
+  }
+}
+
+function scheduleSaveRuntimeState() {
+  if (runtimeSaveTimer) clearTimeout(runtimeSaveTimer);
+  runtimeSaveTimer = setTimeout(() => {
+    runtimeSaveTimer = null;
+    saveRuntimeStateSync();
+  }, 120);
+}
+
+function loadRuntimeState() {
+  try {
+    if (!fs.existsSync(RUNTIME_STATE_PATH)) return;
+    const saved = JSON.parse(fs.readFileSync(RUNTIME_STATE_PATH, 'utf-8'));
+    if (!saved || typeof saved !== 'object') return;
+
+    const catalog = getResolvedCatalog();
+    if (saved.currentThemeId) {
+      const found = catalog.find((t) => t.id === saved.currentThemeId);
+      if (found) {
+        state.currentTheme = found;
+        state.highlightNote = saved.highlightNote || found.category;
+      }
+    }
+    if (saved.tiktokSession && typeof saved.tiktokSession === 'object') {
+      state.tiktokSession = {
+        autoConnect: Boolean(saved.tiktokSession.autoConnect),
+        target: String(saved.tiktokSession.target || '').trim(),
+      };
+    }
+    if (saved.defaultVoice && typeof saved.defaultVoice === 'object') {
+      for (const k of [
+        'idleEnabled', 'bridgeEnabled', 'tokenSaverMode', 'useGeminiTts',
+        'allowBrowserTts', 'autoSpillEnabled', 'speakOnThemeSelect',
+      ]) {
+        if (typeof saved.defaultVoice[k] === 'boolean') state.defaultVoice[k] = saved.defaultVoice[k];
+      }
+      if (typeof saved.defaultVoice.idleIntervalSeconds === 'number') {
+        state.defaultVoice.idleIntervalSeconds = Math.max(6, Math.min(60, Math.round(saved.defaultVoice.idleIntervalSeconds)));
+      }
+      if (typeof saved.defaultVoice.videoAudioMode === 'string') {
+        state.defaultVoice.videoAudioMode = saved.defaultVoice.videoAudioMode;
+      }
+      if (typeof saved.defaultVoice.videoPool === 'string') {
+        state.defaultVoice.videoPool = saved.defaultVoice.videoPool;
+      }
+    }
+    if (saved.bgm && typeof saved.bgm === 'object') {
+      Object.assign(state.bgm, saved.bgm);
+    }
+    if (saved.humanHost && typeof saved.humanHost === 'object') {
+      Object.assign(state.humanHost, saved.humanHost, { browserCamEnabled: false, pinnedQuestion: null, likeCount: 0 });
+    }
+    if (saved.game && typeof saved.game === 'object') {
+      if (typeof saved.game.enabled === 'boolean') state.game.enabled = saved.game.enabled;
+      if (typeof saved.game.playMode === 'boolean') state.game.playMode = saved.game.playMode;
+      if (typeof saved.game.cameraAutoRandom === 'boolean') state.game.cameraAutoRandom = saved.game.cameraAutoRandom;
+      if (typeof saved.game.cameraPresetId === 'string') state.game.cameraPresetId = saved.game.cameraPresetId;
+      if (typeof saved.game.worldMood === 'string') state.game.worldMood = saved.game.worldMood;
+      if (typeof saved.game.level === 'number') state.game.level = saved.game.level;
+      if (typeof saved.game.xp === 'number') state.game.xp = saved.game.xp;
+      if (typeof saved.game.xpTarget === 'number') state.game.xpTarget = saved.game.xpTarget;
+      if (typeof saved.game.totalLikes === 'number') state.game.totalLikes = saved.game.totalLikes;
+      if (saved.game.battleActive && saved.game.leftThemeId && saved.game.rightThemeId) {
+        const l = catalog.find((t) => t.id === saved.game.leftThemeId);
+        const r = catalog.find((t) => t.id === saved.game.rightThemeId);
+        if (l && r) {
+          state.game.battle = {
+            ...state.game.battle,
+            active: true,
+            leftThemeId: l.id,
+            leftLabel: l.name,
+            leftDemoUrl: l.demo_url,
+            leftCategory: l.category,
+            leftPrice: l.promo_price || l.price || '',
+            rightThemeId: r.id,
+            rightLabel: r.name,
+            rightDemoUrl: r.demo_url,
+            rightCategory: r.category,
+            rightPrice: r.promo_price || r.price || '',
+          };
+        }
+      }
+    }
+  } catch {
+    // Ignore corrupt runtime state
+  }
+}
+
+loadRuntimeState();
 
 const GAME_MOODS = ['day', 'golden', 'evening'];
 const GAME_LEVEL_TITLES = [
@@ -848,7 +1009,10 @@ wss.on('connection', (ws) => {
           avatarUrl: v.avatarUrl,
         })),
         welcomeHook: getNextWelcomeHook(),
-        tiktok: tiktokBridge.getStatus(),
+        tiktok: {
+          ...tiktokBridge.getStatus(),
+          username: tiktokBridge.getStatus().username || state.tiktokSession?.target || '',
+        },
         humanHost: state.humanHost,
         liveComments: state.liveComments,
         game: getGamePublicState(),
@@ -1222,16 +1386,25 @@ app.get('/api/tiktok/status', (_req, res) => {
 });
 
 app.post('/api/tiktok/connect', async (req, res) => {
+  const username = String(req.body?.username || '').trim();
   try {
-    const username = String(req.body?.username || '').trim();
     const tiktok = await tiktokBridge.connect(username);
+    state.tiktokSession = { autoConnect: true, target: tiktok.username || username };
+    saveRuntimeStateSync();
     return res.json({ ok: true, tiktok });
   } catch (err) {
+    state.tiktokSession = { autoConnect: false, target: username || state.tiktokSession?.target || '' };
+    scheduleSaveRuntimeState();
     return res.status(400).json({ error: err.message, tiktok: tiktokBridge.getStatus() });
   }
 });
 
 app.post('/api/tiktok/disconnect', async (_req, res) => {
+  state.tiktokSession = {
+    autoConnect: false,
+    target: tiktokBridge.getStatus().username || state.tiktokSession?.target || '',
+  };
+  scheduleSaveRuntimeState();
   const tiktok = await tiktokBridge.disconnect();
   return res.json({ ok: true, tiktok });
 });
@@ -1479,6 +1652,13 @@ const tiktokBridge = new TikTokLiveBridge({
     }
     broadcast({ type: 'tiktok_status', tiktok: tiktokStatus });
   },
+  onStreamEnd: () => {
+    state.tiktokSession = {
+      autoConnect: false,
+      target: state.tiktokSession?.target || '',
+    };
+    scheduleSaveRuntimeState();
+  },
   onLog: (entry) => addLog(entry),
   onJoin: ({ viewerName, avatarUrl }) => {
     handleViewerJoin({ viewerName, avatarUrl, source: 'tiktok' }).catch(() => {});
@@ -1650,6 +1830,7 @@ app.post('/api/manual-demo', (req, res) => {
       ? `Dipilih dari layar HP: ${theme.name} (${theme.category})`
       : `Manual switch ke: ${theme.name}`,
   });
+  scheduleSaveRuntimeState();
 
   if (req.body?.speak !== false) {
     speakThemePitch(theme, {
@@ -1699,6 +1880,7 @@ app.post('/api/bgm-control', (req, res) => {
     state.bgm.autoRotate = req.body.autoRotate;
   }
   broadcast({ type: 'bgm_control', bgm: state.bgm });
+  scheduleSaveRuntimeState();
   addLog({
     level: 'info',
     text: `Musik BGM: ${state.bgm.enabled ? 'Aktif' : 'Nonaktif'} | ${state.bgm.track} (${Math.round(state.bgm.volume * 100)}%)${state.bgm.autoRotate ? ' [Auto Ganti]' : ''}`,
@@ -1731,6 +1913,7 @@ app.post('/api/bgm-upload', (req, res) => {
   state.bgm.enabled = true;
   state.bgm.autoRotate = false;
   broadcast({ type: 'bgm_control', bgm: state.bgm });
+  scheduleSaveRuntimeState();
   addLog({ level: 'info', text: `Musik latar custom "${fileNameLabel}" dipasang (${Math.round(state.bgm.volume * 100)}%).` });
   return res.json({ ok: true, bgm: state.bgm });
 });
@@ -2228,6 +2411,7 @@ app.post('/api/default-voices/config', (req, res) => {
     type: 'default_voice_config',
     defaultVoice: state.defaultVoice,
   });
+  scheduleSaveRuntimeState();
   addLog({
     level: 'info',
     text: `Pengaturan Idle: Suara ${state.defaultVoice.idleEnabled ? `${state.defaultVoice.idleIntervalSeconds}d` : 'Off'} | Auto-Spill ${state.defaultVoice.autoSpillEnabled ? 'On' : 'Off'} | Video Promo: Manual Only | Hemat Token ${state.defaultVoice.tokenSaverMode ? 'On' : 'Off'}`,
@@ -2311,6 +2495,7 @@ app.post('/api/game/config', (req, res) => {
     g.supporters.clear();
   }
   broadcast({ type: 'game_state', game: getGamePublicState() });
+  scheduleSaveRuntimeState();
   return res.json({ ok: true, game: getGamePublicState() });
 });
 
@@ -2348,6 +2533,7 @@ app.post('/api/game/action', (req, res) => {
   }
   if (action === 'start_battle') {
     const battle = startThemeBattle(req.body?.leftThemeId || '', req.body?.rightThemeId || '');
+    scheduleSaveRuntimeState();
     return res.json({ ok: true, battle, game: getGamePublicState() });
   }
   if (action === 'finish_battle') {
@@ -2371,12 +2557,14 @@ app.post('/api/game/action', (req, res) => {
         }
       }
       broadcast({ type: 'game_state', game: getGamePublicState() });
+      scheduleSaveRuntimeState();
     }
     return res.json({ ok: true, winnerThemeId, game: getGamePublicState() });
   }
   if (action === 'stop_battle') {
     g.battle.active = false;
     broadcast({ type: 'game_state', game: getGamePublicState() });
+    scheduleSaveRuntimeState();
     return res.json({ ok: true, game: getGamePublicState() });
   }
   return res.status(400).json({ error: 'Aksi game tidak dikenal.' });
@@ -2436,6 +2624,7 @@ app.post('/api/human-host/config', (req, res) => {
   }
 
   broadcast({ type: 'human_host_config', humanHost: h });
+  scheduleSaveRuntimeState();
   addLog({
     level: 'info',
     text: `Mode Host Asli: ${h.enabled ? 'Aktif (Suara AI Dimatikan)' : 'Nonaktif (Mode AI Host)'} | Layout ${h.layout} | Wallpaper ${h.wallpaper}`,
@@ -2729,9 +2918,20 @@ server.listen(PORT, () => {
     }
   }).catch(() => {});
 
-  if (TIKTOK_USERNAME) {
-    tiktokBridge.connect(TIKTOK_USERNAME).catch((err) => {
-      console.warn(`[TikTok Live] Auto-connect @${TIKTOK_USERNAME} belum tersambung:`, err.message);
-    });
+  const startupTikTokTarget =
+    (state.tiktokSession?.autoConnect && state.tiktokSession?.target) || TIKTOK_USERNAME;
+  if (startupTikTokTarget) {
+    setTimeout(() => {
+      tiktokBridge.connect(startupTikTokTarget).catch((err) => {
+        console.warn(`[TikTok Live] Auto-connect @${startupTikTokTarget} belum tersambung:`, err.message);
+      });
+    }, 1200);
   }
 });
+
+for (const sig of ['SIGINT', 'SIGTERM']) {
+  process.on(sig, () => {
+    saveRuntimeStateSync();
+    process.exit(0);
+  });
+}

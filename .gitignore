@@ -3,4 +3,5 @@ node_modules/
 public/audio/
 public/bgm/
 public/wallpapers/
+runtime-state.json
 *.log

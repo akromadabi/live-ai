@@ -108,8 +108,12 @@ export class TikTokLiveBridge {
   constructor(handlers = {}) {
     this.handlers = handlers;
     this.connection = null;
+    this.manualDisconnect = false;
+    this.reconnectTimer = null;
+    this.reconnectAttempts = 0;
+    this.lastConnectInput = '';
     this.status = {
-      status: 'disconnected', // 'disconnected' | 'connecting' | 'connected' | 'error'
+      status: 'disconnected', // 'disconnected' | 'connecting' | 'reconnecting' | 'connected' | 'error'
       username: '',
       roomId: '',
       roomStatus: 0,
@@ -117,6 +121,41 @@ export class TikTokLiveBridge {
       viewerCount: 0,
       lastError: '',
     };
+  }
+
+  clearReconnectTimer() {
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+  }
+
+  scheduleAutoReconnect() {
+    if (this.manualDisconnect || !this.lastConnectInput) return;
+    if (this.reconnectAttempts >= 6) {
+      this.handlers.onLog?.({ level: 'warn', text: `Auto-reconnect @${this.status.username || this.lastConnectInput} berhenti setelah 6 percobaan.` });
+      return;
+    }
+    this.clearReconnectTimer();
+    this.reconnectAttempts += 1;
+    const delays = [3000, 5000, 8000, 12000, 20000, 30000];
+    const delayMs = delays[Math.min(this.reconnectAttempts - 1, delays.length - 1)];
+    this.status = {
+      ...this.status,
+      status: 'reconnecting',
+      viewerCount: 0,
+      lastError: `Koneksi terputus, mencoba hubung ulang (${this.reconnectAttempts}/6)...`,
+    };
+    this.#emitStatus();
+    this.handlers.onLog?.({
+      level: 'info',
+      text: `Mencoba menghubungkan ulang TikTok Live @${this.status.username || this.lastConnectInput} dalam ${Math.round(delayMs / 1000)} detik...`,
+    });
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      if (this.manualDisconnect) return;
+      this.connect(this.lastConnectInput, { preserveAttempts: true }).catch(() => {});
+    }, delayMs);
   }
 
   getStatus() {
@@ -127,13 +166,20 @@ export class TikTokLiveBridge {
     this.handlers.onStatusChange?.(this.getStatus());
   }
 
-  async connect(rawInput) {
+  async connect(rawInput, { preserveAttempts = false } = {}) {
     const { username, explicitRoomId } = normalizeTikTokInput(rawInput);
     if (!username && !explicitRoomId) {
       throw new Error('Username TikTok tidak boleh kosong.');
     }
 
-    await this.disconnect({ silent: true });
+    this.clearReconnectTimer();
+    this.manualDisconnect = false;
+    this.lastConnectInput = String(rawInput).trim();
+    if (!preserveAttempts) {
+      this.reconnectAttempts = 0;
+    }
+
+    await this.disconnect({ silent: true, keepIntent: true });
 
     this.status = {
       status: 'connecting',
@@ -255,6 +301,7 @@ export class TikTokLiveBridge {
     conn.on(WebcastEvent.STREAM_END, () => {
       if (this.connection !== conn) return;
       this.connection = null;
+      this.clearReconnectTimer();
       this.status = {
         ...this.status,
         status: 'disconnected',
@@ -262,12 +309,17 @@ export class TikTokLiveBridge {
         lastError: 'Siaran TikTok Live telah berakhir.',
       };
       this.handlers.onLog?.({ level: 'warn', text: `Live @${this.status.username} telah berakhir.` });
+      this.handlers.onStreamEnd?.();
       this.#emitStatus();
     });
 
     conn.on(ControlEvent.DISCONNECTED, () => {
       if (this.connection !== conn) return;
       this.connection = null;
+      if (!this.manualDisconnect && this.lastConnectInput) {
+        this.scheduleAutoReconnect();
+        return;
+      }
       if (this.status.status !== 'error') {
         this.status = {
           ...this.status,
@@ -298,6 +350,7 @@ export class TikTokLiveBridge {
           ? 'Room ditemukan, namun status siaran tercatat belum aktif/baru selesai (status 4). Pastikan tombol Go Live sudah dimulai.'
           : '';
 
+      this.reconnectAttempts = 0;
       this.status = {
         status: 'connected',
         username: username || explicitRoomId,
@@ -334,12 +387,21 @@ export class TikTokLiveBridge {
         lastError: friendly,
       };
       this.handlers.onLog?.({ level: 'error', text: friendly });
+      if (!this.manualDisconnect && this.reconnectAttempts > 0 && this.reconnectAttempts < 6) {
+        this.scheduleAutoReconnect();
+        throw new Error(friendly);
+      }
       this.#emitStatus();
       throw new Error(friendly);
     }
   }
 
-  async disconnect({ silent = false } = {}) {
+  async disconnect({ silent = false, keepIntent = false } = {}) {
+    if (!keepIntent) {
+      this.manualDisconnect = true;
+      this.clearReconnectTimer();
+      this.reconnectAttempts = 0;
+    }
     const conn = this.connection;
     this.connection = null;
     const prevUser = this.status.username;

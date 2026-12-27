@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Studio Kontrol — Live AI Host</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -150,6 +150,14 @@
     }
 
     .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-status-strip,
+    .topbar-actions {
       display: flex;
       align-items: center;
       gap: 8px;
@@ -1439,8 +1447,10 @@
       border-bottom: 1px solid var(--border);
       background: var(--bg-canvas);
       overflow-x: auto;
+      scrollbar-width: none;
       flex-shrink: 0;
     }
+    .settings-tabs::-webkit-scrollbar { display: none; }
     .settings-tab {
       background: transparent;
       border: 1px solid transparent;
@@ -1452,8 +1462,13 @@
       border-radius: 9px;
       cursor: pointer;
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
       transition: all 0.14s ease;
     }
+    .st-label-short { display: none; }
     .settings-tab:hover { color: var(--text-primary); background: var(--bg-elevated); }
     .settings-tab.active {
       background: var(--bg-surface);
@@ -1731,6 +1746,411 @@
     .theme-vs-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
     .theme-vs-btn.is-t1 { background: var(--emerald-soft); border-color: var(--emerald); color: var(--ok-text); }
     .theme-vs-btn.is-t2 { background: var(--rose-soft); border-color: var(--rose); color: var(--danger-text); }
+
+    /* === MOBILE BOTTOM NAV & RESPONSIVE APP SHELL (<= 768px) === */
+    .mobile-bottom-nav {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        min-height: 100dvh;
+      }
+
+      /* Compact 2-row sticky mobile header (~82px instead of ~230px) */
+      .topbar-inner {
+        padding: 8px 12px 7px;
+        gap: 6px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+      }
+      .brand {
+        gap: 8px;
+        min-width: 0;
+      }
+      .brand-mark {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+      }
+      .brand-title {
+        font-size: 13.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .brand-sub {
+        display: none;
+      }
+
+      .topbar-right {
+        display: contents;
+      }
+      .topbar-actions {
+        grid-column: 2;
+        grid-row: 1;
+        flex-wrap: nowrap;
+        gap: 5px;
+        justify-self: end;
+      }
+      .topbar-status-strip {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 5px;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .topbar-status-strip::-webkit-scrollbar { display: none; }
+      .topbar-status-strip > * { flex-shrink: 0; }
+
+      .mode-switcher {
+        padding: 2px;
+        gap: 2px;
+      }
+      .mode-switch-btn {
+        font-size: 10.5px;
+        padding: 4px 8px;
+      }
+      .status-pill {
+        font-size: 10.5px;
+        padding: 4px 8px;
+        gap: 5px;
+      }
+      .btn-camera-trigger {
+        padding: 5px 8px;
+        font-size: 11px;
+        gap: 4px;
+      }
+      .btn-camera-trigger .cam-pill-tag { display: none; }
+      .btn-settings-trigger {
+        padding: 5px 9px;
+        font-size: 11px;
+        gap: 4px;
+      }
+      .theme-toggle-btn {
+        padding: 5px 8px;
+        font-size: 11px;
+      }
+      .theme-toggle-btn span { display: none; }
+
+      /* Workspace & Single-Panel Mobile View Switching */
+      .workspace {
+        padding: 10px 10px calc(82px + env(safe-area-inset-bottom));
+        gap: 12px;
+      }
+      .col-main {
+        gap: 12px;
+      }
+      .card {
+        padding: 12px !important;
+        border-radius: 12px;
+      }
+      .card-head {
+        margin-bottom: 10px !important;
+        gap: 8px;
+      }
+      .card-title {
+        font-size: 13px;
+      }
+
+      /* Hide inactive sections on mobile so each bottom tab is clean & 1-tap reachable */
+      body[data-mobile-tab="battle"] .col-main > section:not(#battle-main-card),
+      body[data-mobile-tab="battle"] .monitor {
+        display: none !important;
+      }
+      body[data-mobile-tab="catalog"] .col-main > section:not(#studio-deck-card),
+      body[data-mobile-tab="catalog"] .monitor {
+        display: none !important;
+      }
+      body[data-mobile-tab="monitor"] .col-main > section {
+        display: none !important;
+      }
+      body[data-mobile-tab="logs"] .col-main > section:not(#logs-card):not(#human-comments-card),
+      body[data-mobile-tab="logs"] .monitor {
+        display: none !important;
+      }
+
+      /* Battle tab ergonomics */
+      .battle-teams-grid {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .battle-vs-sep {
+        padding: 2px 10px;
+        font-size: 10px;
+      }
+      .battle-primary-controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+        padding: 8px;
+      }
+      .btn-battle-main {
+        justify-content: center;
+        min-height: 40px;
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+      .btn-battle-finish {
+        grid-column: 1 / -1;
+      }
+      .battle-state-badge {
+        grid-column: 1 / -1;
+        margin-left: 0;
+        text-align: center;
+      }
+      #battle-main-card .game-btn-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      #battle-main-card .game-btn-row .btn-action {
+        justify-content: center;
+        min-height: 36px;
+        font-size: 11.5px;
+      }
+      #battle-play-voice-btn {
+        grid-column: 1 / -1;
+      }
+
+      /* Catalog tab ergonomics */
+      .remote-strip {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: 8px;
+        gap: 5px;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .remote-strip::-webkit-scrollbar { display: none; }
+      .remote-label { flex-shrink: 0; font-size: 10px; }
+      .ctrl-btn {
+        flex-shrink: 0;
+        padding: 6px 10px;
+        min-height: 34px;
+      }
+      .theme-search-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .theme-search-row .theme-search-wrap {
+        grid-column: 1 / -1;
+        min-width: 0;
+      }
+      #picker-push-select {
+        grid-column: 1 / -1;
+        width: 100% !important;
+      }
+      #category-filter-select,
+      #theme-tier-filter {
+        width: 100% !important;
+        min-width: 0;
+      }
+      .theme-grid {
+        max-height: none !important;
+        overflow-y: visible !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .theme-item-wrap {
+        padding: 8px;
+      }
+      .theme-vs-btn {
+        padding: 4px 7px;
+        font-size: 10.5px;
+      }
+
+      /* Monitor tab ergonomics */
+      .monitor {
+        position: static;
+        padding: 10px 12px;
+        gap: 8px;
+      }
+      .monitor-head {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .preview-frame {
+        width: min(100%, 330px);
+        height: min(560px, calc(100dvh - 255px));
+      }
+
+      /* Logs & Quick Comment tab ergonomics */
+      .composer {
+        grid-template-columns: 88px 1fr auto;
+        gap: 6px;
+      }
+      .composer .input-field {
+        padding: 8px 9px;
+        font-size: 13px;
+        min-width: 0;
+      }
+      .composer .btn-primary {
+        padding: 8px 12px;
+      }
+      .logs-list {
+        max-height: calc(100dvh - 300px);
+        min-height: 220px;
+      }
+
+      /* Mobile Bottom Navigation Bar */
+      .mobile-bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 100;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 4px;
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+        background: var(--topbar-bg);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border-top: 1px solid var(--border-strong);
+        box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.22);
+      }
+      .mobile-nav-btn {
+        position: relative;
+        appearance: none;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-muted);
+        font-family: var(--font-sans);
+        font-size: 10px;
+        font-weight: 700;
+        padding: 6px 4px;
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        cursor: pointer;
+        transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .mobile-nav-btn svg {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+      }
+      .mobile-nav-btn.active {
+        background: var(--emerald-soft);
+        border-color: rgba(16, 185, 129, 0.35);
+        color: var(--ok-text);
+      }
+      .mobile-nav-dot {
+        position: absolute;
+        top: 5px;
+        right: calc(50% - 14px);
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--rose);
+        box-shadow: 0 0 6px var(--rose);
+      }
+      .mobile-nav-badge {
+        position: absolute;
+        top: 3px;
+        right: calc(50% - 18px);
+        min-width: 15px;
+        height: 15px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background: var(--amber);
+        color: #111;
+        font-family: var(--font-mono);
+        font-size: 9px;
+        font-weight: 800;
+        display: none;
+        align-items: center;
+        justify-content: center;
+      }
+      .mobile-nav-badge.visible { display: inline-flex; }
+
+      /* Bottom-sheet Popovers & Modals on mobile */
+      .camera-popover {
+        top: auto;
+        bottom: calc(68px + env(safe-area-inset-bottom));
+        left: 8px;
+        right: 8px;
+        width: auto;
+        max-height: 64dvh;
+      }
+      .settings-backdrop {
+        padding: 0;
+        align-items: flex-end;
+      }
+      .settings-modal {
+        width: 100%;
+        height: 90dvh;
+        max-height: 90dvh;
+        border-radius: 18px 18px 0 0;
+        border-bottom: none;
+      }
+      .settings-head {
+        padding: 12px 14px;
+      }
+      .settings-tabs {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 5px;
+        padding: 8px 10px;
+        overflow-x: visible;
+      }
+      .settings-tab {
+        flex-direction: column;
+        gap: 3px;
+        padding: 7px 4px;
+        font-size: 10.5px;
+        border-radius: 10px;
+        min-width: 0;
+      }
+      .settings-tab.active {
+        background: var(--emerald-soft);
+        border-color: rgba(16, 185, 129, 0.4);
+        color: var(--ok-text);
+      }
+      .st-label-full { display: none; }
+      .st-label-short { display: inline; }
+      .obs-chip {
+        max-width: 100%;
+        width: 100%;
+        justify-content: space-between;
+      }
+      .obs-chip code {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .settings-body {
+        padding: 12px 12px calc(18px + env(safe-area-inset-bottom));
+      }
+      #tiktok-connect-form {
+        grid-template-columns: 1fr !important;
+      }
+      .studio-toast {
+        left: 12px;
+        right: 12px;
+        bottom: calc(74px + env(safe-area-inset-bottom));
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 375px) {
+      .theme-grid {
+        grid-template-columns: 1fr;
+      }
+      .composer {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
   <script>
     (function () {
@@ -1757,25 +2177,29 @@
       </div>
 
       <div class="topbar-right">
-        <div class="mode-switcher" role="group" aria-label="Pilih Model Live">
-          <button type="button" class="mode-switch-btn active" id="mode-btn-ai" data-mode="ai">Model 1: Host AI</button>
-          <button type="button" class="mode-switch-btn" id="mode-btn-human" data-mode="human">Model 2: Wajah Sendiri</button>
+        <div class="topbar-status-strip">
+          <div class="mode-switcher" role="group" aria-label="Pilih Model Live">
+            <button type="button" class="mode-switch-btn active" id="mode-btn-ai" data-mode="ai">Model 1: Host AI</button>
+            <button type="button" class="mode-switch-btn" id="mode-btn-human" data-mode="human">Model 2: Wajah Sendiri</button>
+          </div>
+          <span class="status-pill" id="ws-status"><span class="status-dot"></span><span>Menghubungkan...</span></span>
+          <span class="status-pill" id="gemini-status"><span class="status-dot"></span><span>Memeriksa AI...</span></span>
+          <button type="button" class="status-pill warn clickable" id="tts-status" style="border:none;font-family:inherit;" title="Klik untuk aktif/nonaktifkan suara TTS saat menjawab komentar"><span class="status-dot"></span><span>TTS: Cek...</span></button>
+          <button type="button" class="status-pill clickable" id="topbar-tiktok-pill" style="font-family:inherit;" title="Klik untuk mengatur akun TikTok Live di Pengaturan"><span class="status-dot"></span><span>TikTok: Belum Terhubung</span></button>
+          <span class="status-pill" id="queue-status">Antrean: 0</span>
         </div>
-        <span class="status-pill" id="ws-status"><span class="status-dot"></span><span>Menghubungkan...</span></span>
-        <span class="status-pill" id="gemini-status"><span class="status-dot"></span><span>Memeriksa AI...</span></span>
-        <button type="button" class="status-pill warn clickable" id="tts-status" style="border:none;font-family:inherit;" title="Klik untuk aktif/nonaktifkan suara TTS saat menjawab komentar"><span class="status-dot"></span><span>TTS: Cek...</span></button>
-        <button type="button" class="status-pill clickable" id="topbar-tiktok-pill" style="font-family:inherit;" title="Klik untuk mengatur akun TikTok Live di Pengaturan"><span class="status-dot"></span><span>TikTok: Belum Terhubung</span></button>
-        <span class="status-pill" id="queue-status">Antrean: 0</span>
-        <button type="button" class="btn-camera-trigger" id="open-camera-btn" title="Pilih sudut kamera 3D secara langsung tanpa menutup preview">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          <span>Kamera</span>
-          <span class="cam-pill-tag" id="topbar-cam-tag">Auto</span>
-        </button>
-        <button type="button" class="btn-settings-trigger" id="open-settings-btn">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>Pengaturan</span>
-        </button>
-        <button type="button" class="theme-toggle-btn" id="theme-mode-btn" title="Ganti Mode Siang / Malam"></button>
+        <div class="topbar-actions">
+          <button type="button" class="btn-camera-trigger" id="open-camera-btn" title="Pilih sudut kamera 3D secara langsung tanpa menutup preview">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span>Kamera</span>
+            <span class="cam-pill-tag" id="topbar-cam-tag">Auto</span>
+          </button>
+          <button type="button" class="btn-settings-trigger" id="open-settings-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Pengaturan</span>
+          </button>
+          <button type="button" class="theme-toggle-btn" id="theme-mode-btn" title="Ganti Mode Siang / Malam"></button>
+        </div>
       </div>
     </div>
   </header>
@@ -2024,10 +2448,26 @@
       </div>
 
       <div class="settings-tabs" role="tablist">
-        <button type="button" class="settings-tab active" data-st-pane="st-pane-account">Akun TikTok &amp; URL Stage</button>
-        <button type="button" class="settings-tab" data-st-pane="st-pane-scene">Suasana, Kamera &amp; Latar</button>
-        <button type="button" class="settings-tab" data-st-pane="st-pane-audio">Suara AI, TTS &amp; Musik</button>
-        <button type="button" class="settings-tab" data-st-pane="st-pane-tools">Kartu FAQ &amp; Simulator Tes</button>
+        <button type="button" class="settings-tab active" data-st-pane="st-pane-account">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>
+          <span class="st-label-full">Akun TikTok &amp; URL Stage</span>
+          <span class="st-label-short">Akun</span>
+        </button>
+        <button type="button" class="settings-tab" data-st-pane="st-pane-scene">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
+          <span class="st-label-full">Suasana, Kamera &amp; Latar</span>
+          <span class="st-label-short">Panggung</span>
+        </button>
+        <button type="button" class="settings-tab" data-st-pane="st-pane-audio">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <span class="st-label-full">Suara AI, TTS &amp; Musik</span>
+          <span class="st-label-short">Audio</span>
+        </button>
+        <button type="button" class="settings-tab" data-st-pane="st-pane-tools">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <span class="st-label-full">Kartu FAQ &amp; Simulator Tes</span>
+          <span class="st-label-short">Alat Tes</span>
+        </button>
       </div>
 
       <div class="settings-body">
@@ -2336,6 +2776,31 @@
     </div>
   </div>
 
+  <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Menu Navigasi Mobile">
+    <button type="button" class="mobile-nav-btn active" data-mobile-tab="battle">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <span>Battle</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-mobile-tab="catalog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+      <span>Katalog</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-mobile-tab="monitor">
+      <span class="mobile-nav-dot" aria-hidden="true"></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      <span>Preview</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-mobile-tab="logs">
+      <span class="mobile-nav-badge" id="mobile-nav-queue-badge">0</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>Komentar</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-mobile-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Menu</span>
+    </button>
+  </nav>
+
     <div class="studio-toast" id="studio-toast"></div>
     <script>
     const studioToastEl = document.getElementById('studio-toast');
@@ -2402,10 +2867,53 @@
     const btnTikTokDisconnect = document.getElementById('btn-tiktok-disconnect');
     const tiktokHelpEl = document.getElementById('tiktok-help');
 
-    // Popup Pengaturan Studio
+    // Popup Pengaturan Studio & Navigasi Bottom Bar Mobile
     const settingsModalEl = document.getElementById('settings-modal');
     const openSettingsBtn = document.getElementById('open-settings-btn');
     const closeSettingsBtn = document.getElementById('close-settings-btn');
+    const mobileNavQueueBadge = document.getElementById('mobile-nav-queue-badge');
+    const mobileNavBtns = document.querySelectorAll('#mobile-bottom-nav .mobile-nav-btn');
+    let activeMobileTab = 'battle';
+    try {
+      const savedMobileTab = localStorage.getItem('studioMobileTab');
+      if (['battle', 'catalog', 'monitor', 'logs'].includes(savedMobileTab)) {
+        activeMobileTab = savedMobileTab;
+      }
+    } catch {}
+
+    function setMobileTab(tabName) {
+      if (tabName === 'settings') {
+        openSettingsModal('st-pane-account');
+        return;
+      }
+      if (!['battle', 'catalog', 'monitor', 'logs'].includes(tabName)) tabName = 'battle';
+      activeMobileTab = tabName;
+      document.body.dataset.mobileTab = tabName;
+      try { localStorage.setItem('studioMobileTab', tabName); } catch {}
+      mobileNavBtns.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mobileTab === tabName);
+      });
+      if (settingsModalEl?.classList.contains('open')) {
+        settingsModalEl.classList.remove('open');
+      }
+      if (window.innerWidth <= 768) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    }
+
+    function updateQueueUi(len) {
+      const count = Math.max(0, Number(len || 0));
+      queueStatus.textContent = `Antrean: ${count}`;
+      if (mobileNavQueueBadge) {
+        mobileNavQueueBadge.textContent = count > 9 ? '9+' : String(count);
+        mobileNavQueueBadge.classList.toggle('visible', count > 0);
+      }
+    }
+
+    mobileNavBtns.forEach((btn) => {
+      btn.addEventListener('click', () => setMobileTab(btn.dataset.mobileTab));
+    });
+    setMobileTab(activeMobileTab);
 
     function openSettingsModal(paneId = 'st-pane-account') {
       if (!settingsModalEl) return;
@@ -2416,9 +2924,15 @@
         p.classList.toggle('active', p.id === paneId);
       });
       settingsModalEl.classList.add('open');
+      mobileNavBtns.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mobileTab === 'settings');
+      });
     }
     function closeSettingsModal() {
       settingsModalEl?.classList.remove('open');
+      mobileNavBtns.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mobileTab === activeMobileTab);
+      });
     }
     openSettingsBtn?.addEventListener('click', () => openSettingsModal('st-pane-account'));
     topbarTikTokPill?.addEventListener('click', () => openSettingsModal('st-pane-account'));
@@ -2464,16 +2978,18 @@
         tiktokHelpEl.textContent = tt.lastError
           ? `${tt.lastError} (Room ID: ${tt.roomId || '-'})`
           : `Room ID: ${tt.roomId || '-'} — Komentar dan penonton masuk dari @${tt.username} otomatis diproses real-time.`;
-      } else if (tt.status === 'connecting') {
-        tiktokStatusPill.innerHTML = `<span class="status-dot"></span><span>Menghubungkan @${tt.username}...</span>`;
+      } else if (tt.status === 'connecting' || tt.status === 'reconnecting') {
+        const isRetry = tt.status === 'reconnecting';
+        tiktokStatusPill.innerHTML = `<span class="status-dot"></span><span>${isRetry ? 'Menghubungkan Ulang' : 'Menghubungkan'} @${tt.username}...</span>`;
         tiktokStatusPill.className = 'status-pill warn';
         if (topbarTikTokPill) {
-          topbarTikTokPill.innerHTML = `<span class="status-dot"></span><span>TikTok: Menghubungkan...</span>`;
+          topbarTikTokPill.innerHTML = `<span class="status-dot"></span><span>TikTok: ${isRetry ? 'Menghubungkan Ulang...' : 'Menghubungkan...'}</span>`;
           topbarTikTokPill.className = 'status-pill warn clickable';
         }
-        btnTikTokConnect.textContent = 'Menghubungkan...';
+        btnTikTokConnect.textContent = isRetry ? 'Menghubungkan Ulang...' : 'Menghubungkan...';
         btnTikTokConnect.disabled = true;
         btnTikTokDisconnect.style.display = 'inline-flex';
+        if (tt.lastError) tiktokHelpEl.textContent = tt.lastError;
       } else if (tt.status === 'error') {
         tiktokStatusPill.innerHTML = `<span class="status-dot"></span><span>Gagal Terhubung</span>`;
         tiktokStatusPill.className = 'status-pill warn';
@@ -2503,7 +3019,10 @@
       e.preventDefault();
       const username = tiktokUsernameInput.value.trim();
       if (!username) return;
-      try { localStorage.setItem('lastTikTokUsername', username); } catch {}
+      try {
+        localStorage.setItem('lastTikTokUsername', username);
+        localStorage.setItem('wantTikTokConnected', '1');
+      } catch {}
       btnTikTokConnect.disabled = true;
       btnTikTokConnect.textContent = 'Menghubungkan...';
       const res = await fetch('/api/tiktok/connect', {
@@ -2516,6 +3035,7 @@
     });
 
     btnTikTokDisconnect.addEventListener('click', async () => {
+      try { localStorage.removeItem('wantTikTokConnected'); } catch {}
       const res = await fetch('/api/tiktok/disconnect', { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       if (data.tiktok) syncTikTokUi(data.tiktok);
@@ -3275,7 +3795,7 @@
             ? '<span class="status-dot"></span><span>Gemini AI: Aktif</span>'
             : '<span class="status-dot"></span><span>Mode Simulasi Offline</span>';
           geminiStatus.className = msg.state.geminiConfigured ? 'status-pill ok' : 'status-pill warn';
-          queueStatus.textContent = `Antrean: ${msg.state.queueLength}`;
+          updateQueueUi(msg.state.queueLength);
           fullCatalog = msg.state.catalog || [];
           currentThemeId = msg.state.currentTheme?.id || '';
           if (msg.state.currentTheme) {
@@ -3290,7 +3810,12 @@
           if (msg.state.bgm) syncBgmUi(msg.state.bgm);
           if (msg.state.defaultVoice) syncDefaultVoiceUi(msg.state.defaultVoice);
           if (msg.state.kontenSummary) syncKontenSummary(msg.state.kontenSummary);
-          if (msg.state.tiktok) syncTikTokUi(msg.state.tiktok);
+          if (msg.state.tiktok) {
+            if (/telah berakhir/i.test(msg.state.tiktok.lastError || '')) {
+              try { localStorage.removeItem('wantTikTokConnected'); } catch {}
+            }
+            syncTikTokUi(msg.state.tiktok);
+          }
           if (msg.state.humanHost) syncHumanHostUi(msg.state.humanHost);
           const hasLatestGameApi = Boolean(
             msg.state.bootId &&
@@ -3341,7 +3866,7 @@
         } else if (msg.type === 'default_voices_updated') {
           syncDefaultVoiceUi({ clips: msg.clips, isGenerating: msg.isGenerating });
         } else if (msg.type === 'queue_update') {
-          queueStatus.textContent = `Antrean: ${msg.queueLength}`;
+          updateQueueUi(msg.queueLength);
         } else if (msg.type === 'log') {
           pushLog(msg.entry);
         }
