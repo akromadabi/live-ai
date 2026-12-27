@@ -1632,7 +1632,6 @@
           <div class="bgm-controls">
             <button type="button" id="voice-idle-toggle" class="btn-action join">Suara Diam: Aktif</button>
             <button type="button" id="voice-autospill-toggle" class="btn-action join">Auto-Spill Tema: Aktif</button>
-            <button type="button" id="voice-videopromo-toggle" class="btn-action">Video konten.siapp.in: Nonaktif</button>
             <button type="button" id="voice-bridge-toggle" class="btn-action join">Suara Generate: Aktif</button>
             <button type="button" id="voice-tokensaver-toggle" class="btn-action join">Hemat Token: Aktif</button>
             <label class="bgm-slider-box">
@@ -1838,7 +1837,6 @@
     const bgmTrackBtns = document.querySelectorAll('.bgm-track-btn');
     const voiceIdleToggleBtn = document.getElementById('voice-idle-toggle');
     const voiceAutoSpillToggleBtn = document.getElementById('voice-autospill-toggle');
-    const voiceVideoPromoToggleBtn = document.getElementById('voice-videopromo-toggle');
     const voiceBridgeToggleBtn = document.getElementById('voice-bridge-toggle');
     const voiceTokenSaverToggleBtn = document.getElementById('voice-tokensaver-toggle');
     const voiceIntervalInput = document.getElementById('voice-idle-interval');
@@ -2066,9 +2064,6 @@
       voiceAutoSpillToggleBtn.textContent = `Auto-Spill Tema: ${defaultVoiceState.autoSpillEnabled !== false ? 'Aktif' : 'Nonaktif'}`;
       voiceAutoSpillToggleBtn.classList.toggle('join', defaultVoiceState.autoSpillEnabled !== false);
 
-      voiceVideoPromoToggleBtn.textContent = `Video konten.siapp.in: ${defaultVoiceState.videoPromoEnabled !== false ? 'Aktif' : 'Nonaktif'}`;
-      voiceVideoPromoToggleBtn.classList.toggle('join', defaultVoiceState.videoPromoEnabled !== false);
-
       voiceBridgeToggleBtn.textContent = `Suara Generate: ${defaultVoiceState.bridgeEnabled ? 'Aktif' : 'Nonaktif'}`;
       voiceBridgeToggleBtn.classList.toggle('join', defaultVoiceState.bridgeEnabled);
 
@@ -2099,7 +2094,6 @@
 
     voiceIdleToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ idleEnabled: !defaultVoiceState.idleEnabled }));
     voiceAutoSpillToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ autoSpillEnabled: defaultVoiceState.autoSpillEnabled === false }));
-    voiceVideoPromoToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ videoPromoEnabled: defaultVoiceState.videoPromoEnabled === false }));
     voiceBridgeToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ bridgeEnabled: !defaultVoiceState.bridgeEnabled }));
     voiceTokenSaverToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ tokenSaverMode: defaultVoiceState.tokenSaverMode === false }));
 
@@ -2107,28 +2101,20 @@
       if (!summary) return;
       if (summary.count > 0) {
         const s = summary.sections || {};
-        kontenSummaryLine.textContent = `konten.siapp.in: ${summary.count} video siap (${s.konten || 0} Konten Promo, ${s.katalog || 0} Katalog Tema, ${s.tutorial || 0} Tutorial). Tidak diputar otomatis saat tidak ada penonton; gunakan tombol di atas jika ingin memutar manual.`;
+        kontenSummaryLine.textContent = `konten.siapp.in: ${summary.count} video siap (${s.konten || 0} Konten Promo, ${s.katalog || 0} Katalog Tema, ${s.tutorial || 0} Tutorial). Mode Manual Only — video tidak pernah diputar otomatis; klik Spill Video di atas jika ingin memutar.`;
       } else if (summary.lastError) {
         kontenSummaryLine.textContent = `konten.siapp.in belum tersinkron (${summary.lastError}). Mode diam tetap di lobi menggunakan suara AI default.`;
       }
     }
 
-    document.getElementById('konten-play-promo').addEventListener('click', () => {
-      fetch('/api/konten/play', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pool: 'konten' }),
-      });
+    document.getElementById('konten-play-promo').addEventListener('click', async (e) => {
+      await apiPost('/api/konten/play', { pool: 'konten' }, { btn: e.currentTarget, successText: 'Memutar Video Promo...' });
     });
-    document.getElementById('konten-play-katalog').addEventListener('click', () => {
-      fetch('/api/konten/play', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pool: 'katalog' }),
-      });
+    document.getElementById('konten-play-katalog').addEventListener('click', async (e) => {
+      await apiPost('/api/konten/play', { pool: 'katalog' }, { btn: e.currentTarget, successText: 'Memutar Video Katalog...' });
     });
-    document.getElementById('konten-stop-btn').addEventListener('click', () => {
-      fetch('/api/konten/stop', { method: 'POST' });
+    document.getElementById('konten-stop-btn').addEventListener('click', async (e) => {
+      await apiPost('/api/konten/stop', {}, { btn: e.currentTarget, successText: 'Video dihentikan.' });
     });
     kontenSyncBtn.addEventListener('click', async () => {
       kontenSyncBtn.disabled = true;
