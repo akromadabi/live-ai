@@ -1,0 +1,221 @@
+import fs from 'node:fs';
+
+const SLANG_MAP = {
+  brp: 'berapa',
+  brpa: 'berapa',
+  hrg: 'harga',
+  hrgny: 'harga',
+  hrgnya: 'harga',
+  harganya: 'harga',
+  nomernya: 'nomor',
+  kontaknya: 'kontak',
+  ordernya: 'order',
+  pesannya: 'pesan',
+  belinya: 'beli',
+  bs: 'bisa',
+  bsa: 'bisa',
+  gk: 'tidak',
+  gak: 'tidak',
+  ga: 'tidak',
+  nggak: 'tidak',
+  kagak: 'tidak',
+  ndak: 'tidak',
+  tdk: 'tidak',
+  klo: 'kalau',
+  kl: 'kalau',
+  klau: 'kalau',
+  yg: 'yang',
+  utk: 'untuk',
+  dgn: 'dengan',
+  lgsg: 'langsung',
+  lnsg: 'langsung',
+  tnp: 'tanpa',
+  tp: 'tapi',
+  pke: 'pakai',
+  pake: 'pakai',
+  gmn: 'gimana',
+  gmna: 'gimana',
+  bgmn: 'bagaimana',
+  dmn: 'dimana',
+  dmna: 'dimana',
+  kk: 'kak',
+  bkin: 'bikin',
+  bikin: 'buat',
+  byr: 'bayar',
+  sy: 'saya',
+  aq: 'aku',
+  ak: 'aku',
+  sdh: 'sudah',
+  udh: 'sudah',
+  blm: 'belum',
+  blum: 'belum',
+  tgl: 'tanggal',
+  rek: 'rekening',
+  manten: 'mempelai',
+  penganten: 'mempelai',
+  nyebar: 'kirim',
+  sebar: 'kirim',
+  va: 'virtual account',
+  sndiri: 'sendiri',
+  aja: 'saja',
+  aj: 'saja',
+  jg: 'juga',
+  sm: 'sama',
+  dlm: 'dalam',
+  bgt: 'banget',
+  rekomen: 'rekomendasi',
+  rekomend: 'rekomendasi',
+  nomer: 'nomor',
+  noper: 'nomor',
+  nmr: 'nomor',
+  no: 'nomor',
+  tlp: 'telepon',
+  telp: 'telepon',
+  cp: 'kontak',
+  hub: 'hubungi',
+  adm: 'admin',
+  min: 'admin',
+  mksh: 'makasih',
+  makasi: 'makasih',
+  liat: 'lihat',
+  msh: 'masih',
+  cm: 'cuma',
+  cma: 'cuma',
+  trs: 'terus',
+};
+
+/**
+ * Normalize Indonesian chat abbreviations/slang while preserving word boundaries.
+ * @param {string} text
+ * @returns {string}
+ */
+export function normalizeCommentText(text) {
+  const cleaned = String(text || '')
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/\b(\d+)\s*k\b/g, '$1 ribu')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!cleaned) return '';
+
+  return cleaned
+    .split(/(\s+|[^a-z0-9]+)/)
+    .map((part) => (SLANG_MAP[part] ? SLANG_MAP[part] : part))
+    .join('');
+}
+
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Word-boundary aware keyword match so "wa" never matches inside "jawa",
+ * and "pin" never matches inside "tampilan".
+ */
+export function hasKeywordMatch(normalizedText, rawKeyword) {
+  const kw = normalizeCommentText(rawKeyword);
+  if (!kw) return false;
+  const pattern = new RegExp(`(^|[^a-z0-9])${escapeRegExp(kw)}([^a-z0-9]|$)`);
+  return pattern.test(normalizedText);
+}
+
+/**
+ * Parse faq-popups.md into structured floating card objects.
+ * Re-reads from disk on each call so edits to the .md file apply live.
+ * @param {string} mdPath
+ * @returns {Array<object>}
+ */
+export function loadFaqCards(mdPath) {
+  if (!fs.existsSync(mdPath)) return [];
+  const raw = fs.readFileSync(mdPath, 'utf-8');
+  const lines = raw.split(/\r?\n/);
+
+  const cards = [];
+  let current = null;
+  let readingPoints = false;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('## ')) {
+      if (current) cards.push(current);
+      current = {
+        id: trimmed.slice(3).trim(),
+        title: trimmed.slice(3).trim(),
+        badge: 'INFO LIVE',
+        icon: 'sparkles',
+        keywords: [],
+        answer: '',
+        points: [],
+      };
+      readingPoints = false;
+      continue;
+    }
+
+    if (!current) continue;
+
+    if (trimmed.startsWith('- judul:')) {
+      current.title = trimmed.slice('- judul:'.length).trim();
+      readingPoints = false;
+    } else if (trimmed.startsWith('- badge:')) {
+      current.badge = trimmed.slice('- badge:'.length).trim();
+      readingPoints = false;
+    } else if (trimmed.startsWith('- ikon:')) {
+      current.icon = trimmed.slice('- ikon:'.length).trim();
+      readingPoints = false;
+    } else if (trimmed.startsWith('- kata_kunci:')) {
+      current.keywords = trimmed
+        .slice('- kata_kunci:'.length)
+        .split(',')
+        .map((k) => k.trim().toLowerCase())
+        .filter(Boolean);
+      readingPoints = false;
+    } else if (trimmed.startsWith('- jawaban:')) {
+      current.answer = trimmed.slice('- jawaban:'.length).trim();
+      readingPoints = false;
+    } else if (trimmed.startsWith('- poin:')) {
+      readingPoints = true;
+    } else if (readingPoints && trimmed.startsWith('- ')) {
+      current.points.push(trimmed.slice(2).trim());
+    }
+  }
+
+  if (current) cards.push(current);
+  return cards;
+}
+
+/**
+ * Find and rank matching FAQ cards for a viewer comment (up to maxCards).
+ */
+export function matchFaqCards(mdPath, comment, maxCards = 2) {
+  const normalized = normalizeCommentText(comment);
+  if (!normalized) return [];
+  const cards = loadFaqCards(mdPath);
+
+  const scored = [];
+  for (const card of cards) {
+    let score = 0;
+    const matchedKws = [];
+    for (const kw of card.keywords) {
+      if (hasKeywordMatch(normalized, kw)) {
+        const wordCount = kw.trim().split(/\s+/).length;
+        // Multi-word phrases are much more specific than single words
+        score += wordCount > 1 ? 3 + wordCount : 2;
+        matchedKws.push(kw);
+      }
+    }
+    if (score > 0) {
+      scored.push({ card, score, matchedKws });
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, maxCards).map((item) => item.card);
+}
+
+/**
+ * Find the best matching FAQ card for a viewer comment.
+ */
+export function matchFaqCard(mdPath, comment) {
+  return matchFaqCards(mdPath, comment, 1)[0] || null;
+}

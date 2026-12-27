@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo Islami Al-Fajr</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { scrollbar-width: none; -ms-overflow-style: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+    body {
+      font-family: Georgia, serif;
+      background: linear-gradient(180deg, #064e3b 0%, #022c22 100%);
+      color: #ecfdf5;
+      text-align: center;
+      padding: 24px 16px 60px;
+    }
+    .frame {
+      border: 2px solid #d4af37;
+      border-radius: 24px;
+      padding: 24px 14px;
+      margin-bottom: 18px;
+      background: rgba(2, 44, 34, 0.7);
+    }
+    .bismillah { font-size: 16px; color: #fde68a; margin-bottom: 14px; }
+    h1 { font-size: 24px; color: #fef08a; margin: 10px 0; }
+    p { font-size: 12px; line-height: 1.6; color: #a7f3d0; font-family: 'Segoe UI', sans-serif; }
+    .btn {
+      margin-top: 14px;
+      background: #d4af37;
+      color: #022c22;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      border-radius: 16px;
+      padding: 14px;
+      margin-top: 14px;
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</div>
+    <p>THE WEDDING OF</p>
+    <h1>Fauzan &amp; Aisyah</h1>
+    <p>Sabtu, 14 November 2026 • Masjid Agung Al-Azhar</p>
+    <button class="btn" id="open-btn">Buka Undangan</button>
+  </div>
+  <div class="card" id="details">
+    <strong>Walimatul Ursy</strong><br />
+    Tanpa foto mempelai (opsi syar'i tersedia)<br />
+    Dilengkapi Doa Pengantin, Adab Walimah &amp; RSVP WhatsApp
+  </div>
+  <div class="card">
+    <strong>Amplop Digital &amp; Peta Lokasi</strong><br />
+    Rekening BCA / BSI &amp; Tombol Navigasi Google Maps
+  </div>
+  <script>
+    document.getElementById('open-btn').addEventListener('click', () => {
+      document.getElementById('details').scrollIntoView({ behavior: 'smooth' });
+    });
+    window.addEventListener('message', (e) => {
+      if (e.data?.type !== 'LIVE_CONTROL') return;
+      if (e.data.action === 'open' || e.data.action === 'scroll_down') window.scrollBy({ top: 260, behavior: 'smooth' });
+      if (e.data.action === 'scroll_top') window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  </script>
+</body>
+</html>

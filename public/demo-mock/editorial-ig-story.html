@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo IG Story Editorial</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { scrollbar-width: none; -ms-overflow-style: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #faf7f2;
+      color: #1c1917;
+      padding: 14px 14px 50px;
+    }
+    .story-bars { display: flex; gap: 4px; margin-bottom: 12px; }
+    .story-bars span { flex: 1; height: 3px; background: #d6d3d1; border-radius: 3px; }
+    .story-bars span.active { background: #1c1917; }
+    .poster {
+      background: linear-gradient(135deg, #e7e5e4, #d6d3d1);
+      border-radius: 18px;
+      padding: 28px 16px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .poster h1 { font-family: Georgia, serif; font-size: 24px; margin: 10px 0; }
+    .pill {
+      display: inline-block;
+      background: #1c1917;
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      margin-top: 10px;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #e7e5e4;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="story-bars"><span class="active"></span><span></span><span></span></div>
+  <div class="poster">
+    <small>EDITORIAL EDITION</small>
+    <h1>Dimas &amp; Clarissa</h1>
+    <p style="font-size: 12px;">05.12.2026 • Bandung</p>
+    <span class="pill" id="open-btn">Swipe / Buka Story</span>
+  </div>
+  <div class="card"><strong>Our Love Story</strong><br />Timeline perjalanan cinta dari kampus hingga pelaminan ala IG Story.</div>
+  <div class="card"><strong>Galeri Prewedding</strong><br />Layout majalah modern + video teaser + RSVP instan.</div>
+  <script>
+    window.addEventListener('message', (e) => {
+      if (e.data?.type !== 'LIVE_CONTROL') return;
+      if (e.data.action === 'open' || e.data.action === 'scroll_down') window.scrollBy({ top: 240, behavior: 'smooth' });
+      if (e.data.action === 'scroll_top') window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  </script>
+</body>
+</html>

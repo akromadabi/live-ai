@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo Adat Jawa Klasik</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { scrollbar-width: none; -ms-overflow-style: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+    body {
+      font-family: Georgia, serif;
+      background: linear-gradient(180deg, #3b2314 0%, #1c1008 100%);
+      color: #fef3c7;
+      text-align: center;
+      padding: 20px 14px 50px;
+    }
+    .gunungan {
+      border: 2px solid #eab308;
+      border-radius: 90px 90px 16px 16px;
+      padding: 26px 14px;
+      background: rgba(28, 16, 8, 0.78);
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 22px; color: #fde047; margin: 10px 0; }
+    p { font-size: 12px; font-family: 'Segoe UI', sans-serif; color: #fde68a; }
+    .card {
+      background: rgba(234, 179, 8, 0.1);
+      border: 1px solid rgba(234, 179, 8, 0.4);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 10px;
+      font-size: 12px;
+      font-family: 'Segoe UI', sans-serif;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="gunungan">
+    <p>PAWIWAHAN AGENG</p>
+    <h1>Raden Bagas &amp; Sekar</h1>
+    <p>Pendopo Agung Yogyakarta • Gending Jawa</p>
+  </div>
+  <div class="card"><strong>Prosesi Adat &amp; Resepsi</strong><br />Panggih, Kirab Pengantin &amp; QR Check-in Tamu VIP</div>
+  <div class="card"><strong>Bisa Custom Bahasa</strong><br />Tersedia pilihan Bahasa Jawa Krama Inggil atau Indonesia.</div>
+  <script>
+    window.addEventListener('message', (e) => {
+      if (e.data?.type !== 'LIVE_CONTROL') return;
+      if (e.data.action === 'open' || e.data.action === 'scroll_down') window.scrollBy({ top: 240, behavior: 'smooth' });
+      if (e.data.action === 'scroll_top') window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,2856 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio Kontrol — Live AI Host</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0b0c0f;
+      --bg-surface: #12141a;
+      --bg-elevated: #181b22;
+      --bg-hover: #1f232c;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text-primary: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+
+      --accent: #f4f4f5;
+      --accent-ink: #09090b;
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #ef4444;
+      --rose-soft: rgba(239, 68, 68, 0.14);
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.12);
+
+      --topbar-bg: rgba(11, 12, 15, 0.86);
+      --brand-mark-bg: linear-gradient(145deg, #27272a, #18181b);
+      --ok-text: #6ee7b7;
+      --warn-text: #fcd34d;
+      --danger-text: #fca5a5;
+      --focus-border: rgba(255, 255, 255, 0.32);
+      --focus-ring: rgba(255, 255, 255, 0.06);
+      --card-shadow: none;
+      --seg-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --preview-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      --scroll-thumb: rgba(255, 255, 255, 0.14);
+      --scroll-thumb-hover: rgba(255, 255, 255, 0.24);
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg-canvas: #f3f5f8;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f8fafc;
+      --bg-hover: #edf1f7;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --accent: #0f172a;
+      --accent-ink: #ffffff;
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.11);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.11);
+      --rose: #dc2626;
+      --rose-soft: rgba(220, 38, 38, 0.1);
+      --sky: #0284c7;
+      --sky-soft: rgba(2, 132, 199, 0.1);
+
+      --topbar-bg: rgba(255, 255, 255, 0.88);
+      --brand-mark-bg: linear-gradient(145deg, #ecfdf5, #d1fae5);
+      --ok-text: #047857;
+      --warn-text: #b45309;
+      --danger-text: #b91c1c;
+      --focus-border: rgba(15, 23, 42, 0.36);
+      --focus-ring: rgba(15, 23, 42, 0.08);
+      --card-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      --seg-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+      --preview-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+      --scroll-thumb: rgba(15, 23, 42, 0.16);
+      --scroll-thumb-hover: rgba(15, 23, 42, 0.28);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Studio Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--topbar-bg);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .topbar-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--brand-mark-bg);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      color: var(--emerald);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .status-pill.ok {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: var(--ok-text);
+    }
+    .status-pill.ok .status-dot { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+
+    .status-pill.warn {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: var(--warn-text);
+    }
+    .status-pill.warn .status-dot { background: var(--amber); }
+
+    .obs-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 6px 4px 10px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+    }
+
+    .obs-chip code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost-xs {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-ghost-xs:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+
+    /* Main Workspace Grid */
+    .workspace {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 18px 20px 28px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1040px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .col-main {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    /* Card Surface */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--card-shadow);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title svg { color: var(--text-secondary); }
+
+    .badge-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    /* Chat Simulator Bar */
+    .composer {
+      display: grid;
+      grid-template-columns: 148px 1fr auto;
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .composer { grid-template-columns: 1fr; }
+    }
+
+    .input-field {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-field::placeholder { color: var(--text-muted); }
+    .input-field:focus {
+      border-color: var(--focus-border);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      padding: 9px 16px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-primary:active { transform: scale(0.98); }
+
+    /* Presence Bar */
+    .presence-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .presence-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-action {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.14s ease;
+    }
+    .btn-action:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+    .btn-action.join { color: var(--ok-text); border-color: rgba(16, 185, 129, 0.28); background: rgba(16, 185, 129, 0.08); }
+    .btn-action.join:hover { background: rgba(16, 185, 129, 0.16); }
+    .btn-action.leave { color: var(--danger-text); border-color: rgba(239, 68, 68, 0.28); background: rgba(239, 68, 68, 0.08); }
+    .btn-action.leave:hover { background: rgba(239, 68, 68, 0.16); }
+    .btn-action.warn-active, .btn-ghost-xs.warn-active {
+      border-color: rgba(245, 158, 11, 0.5);
+      color: var(--warn-text);
+      background: var(--amber-soft);
+    }
+
+    /* Segmented Filter Tabs */
+    .segment-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .segment-row::-webkit-scrollbar { display: none; }
+
+    .segment-row.wrap {
+      flex-wrap: wrap;
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .seg-btn:hover { color: var(--text-primary); }
+    .seg-btn.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: var(--seg-shadow);
+    }
+
+    /* Preset Grid */
+    .preset-section {
+      margin-top: 12px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .preset-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 9px 11px;
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .preset-card:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+    .preset-card:active { transform: translateY(0); }
+
+    .preset-card-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .preset-card-msg {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Studio Deck Tabs (Demo & Tema | Kartu FAQ | Musik Latar) */
+    .deck-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .deck-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.14s ease;
+    }
+    .deck-tab:hover { color: var(--text-primary); background: var(--bg-elevated); }
+    .deck-tab.active {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .deck-pane { display: none; }
+    .deck-pane.active { display: block; }
+
+    /* Remote Section Control Strip */
+    .remote-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 10px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 12px;
+    }
+
+    .remote-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .ctrl-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .ctrl-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    /* Theme Filter & Grid */
+    .theme-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .theme-search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .theme-search-wrap svg {
+      position: absolute;
+      left: 11px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .theme-search-wrap input {
+      width: 100%;
+      padding-left: 34px;
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 8px;
+      max-height: 270px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .theme-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 9px 11px;
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: all 0.14s ease;
+    }
+    .theme-item:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+    .theme-item.active {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.09);
+    }
+
+    .theme-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .theme-item-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .theme-item-price {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--sky);
+      flex-shrink: 0;
+    }
+    .theme-item-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* FAQ Card Grid */
+    .faq-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px;
+    }
+
+    .faq-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: all 0.14s ease;
+    }
+    .faq-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+    .faq-btn-badge {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--amber);
+    }
+    .faq-btn-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .faq-btn-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* BGM Console */
+    .bgm-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .bgm-slider-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 190px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .bgm-slider-box input[type="range"] {
+      flex: 1;
+      accent-color: var(--emerald);
+      cursor: pointer;
+    }
+
+    .bgm-tracks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px;
+    }
+
+    .bgm-track-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      text-align: left;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .bgm-track-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .bgm-track-btn.active {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--ok-text);
+    }
+
+    /* Default AI Voice Console */
+    .voice-quick-topics {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .voice-clip-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 8px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .voice-clip-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      transition: all 0.14s ease;
+    }
+    .voice-clip-card:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+    .voice-clip-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .voice-clip-badge {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ok-text);
+    }
+    .voice-clip-status {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      color: var(--ok-text);
+    }
+    .voice-clip-status.missing {
+      background: rgba(245, 158, 11, 0.14);
+      color: #f59e0b;
+    }
+    .voice-clip-text {
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: var(--text-secondary);
+    }
+
+    /* Logs Timeline */
+    .logs-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+
+    .log-item {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--text-muted);
+      border-radius: var(--radius-sm);
+      padding: 7px 11px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+    .log-item small {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-right: 6px;
+    }
+    .log-item strong { color: var(--text-primary); }
+    .log-item.chat { border-left-color: var(--sky); }
+    .log-item.ai { border-left-color: var(--emerald); }
+    .log-item.demo { border-left-color: var(--amber); }
+    .log-item.error { border-left-color: var(--rose); color: var(--danger-text); }
+    .log-item.warn { border-left-color: var(--amber); color: var(--warn-text); }
+
+    /* Right Sticky Broadcast Monitor */
+    .monitor {
+      position: sticky;
+      top: 72px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .monitor-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .monitor-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .live-badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--rose);
+      box-shadow: 0 0 8px var(--rose);
+    }
+
+    .monitor-frame-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .preview-frame {
+      width: min(100%, 356px);
+      height: min(633px, calc(100vh - 185px));
+      aspect-ratio: 9 / 16;
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      background: #000;
+      box-shadow: var(--preview-shadow);
+    }
+
+    .monitor-foot {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .active-theme-tag {
+      font-weight: 600;
+      color: var(--text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Subtle adaptive scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+
+    .theme-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+    .theme-toggle-btn:hover { background: var(--bg-hover); }
+
+    /* Live Mode Switcher */
+    .mode-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+    }
+    .mode-switch-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .mode-switch-btn:hover { color: var(--text-primary); }
+    .mode-switch-btn.active {
+      background: var(--emerald);
+      color: #ffffff;
+      box-shadow: var(--seg-shadow);
+    }
+
+    /* Human Host Control Panel */
+    .human-host-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .hh-group {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hh-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .hh-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .hh-pill-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .hh-pill-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+    .hh-pill-btn.active {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--ok-text);
+    }
+    .plaque-form {
+      display: grid;
+      grid-template-columns: 110px 1fr 1fr auto;
+      gap: 7px;
+      margin-top: 10px;
+    }
+    @media (max-width: 780px) {
+      .plaque-form { grid-template-columns: 1fr; }
+    }
+    .live-comments-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 250px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .live-cmt-item {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .live-cmt-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .live-cmt-user {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--sky);
+    }
+    .live-cmt-text {
+      font-size: 12.5px;
+      color: var(--text-primary);
+      line-height: 1.38;
+    }
+    .live-cmt-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .suggest-chip {
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.36);
+      color: var(--warn-text);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.14s ease;
+    }
+    .suggest-chip:hover { opacity: 0.9; transform: translateY(-1px); }
+    .hh-tip-banner {
+      background: var(--sky-soft);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: var(--text-secondary);
+      border-radius: var(--radius-md);
+      padding: 8px 11px;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    .hh-tip-banner strong { color: var(--text-primary); }
+
+    /* Mode 2 card order: keep Demo & Katalog directly below Host controls */
+    .col-main.mode-human #tiktok-card { order: 1; }
+    .col-main.mode-human #human-host-panel { order: 2; }
+    .col-main.mode-human #studio-deck-card { order: 3; }
+    .col-main.mode-human #human-comments-card { order: 4; }
+    .col-main.mode-human #sim-card { order: 5; }
+    .col-main.mode-human #logs-card { order: 6; }
+
+    /* Structured Game Studio UX & Instant Feedback */
+    .btn-action:active, .ctrl-btn:active, .preset-card:active, .hh-pill-btn:active {
+      transform: scale(0.96);
+    }
+    .btn-action.is-busy {
+      opacity: 0.65;
+      pointer-events: none;
+    }
+    .game-studio-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 780px) {
+      .game-studio-grid { grid-template-columns: 1fr; }
+    }
+    .game-box {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .game-box-full {
+      grid-column: 1 / -1;
+    }
+    .game-box-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .game-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .game-battle-status {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      flex-wrap: wrap;
+    }
+    .game-battle-status.visible { display: flex; }
+    .game-restart-alert {
+      display: none;
+      margin-bottom: 10px;
+      background: var(--rose-soft);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: var(--danger-text);
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .game-restart-alert.visible { display: block; }
+    .studio-toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 99;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+      border-radius: var(--radius-md);
+      padding: 9px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.2s ease;
+    }
+    .studio-toast.visible { opacity: 1; transform: translateY(0); }
+    .studio-toast.ok { border-color: var(--emerald); color: var(--ok-text); }
+    .studio-toast.warn { border-color: var(--amber); color: var(--warn-text); }
+    .studio-toast.err { border-color: var(--rose); color: var(--danger-text); }
+  </style>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('studioThemeMode');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">Studio Kontrol Live AI</div>
+          <div class="brand-sub">Simulator chat, demo tema 3D, kartu FAQ &amp; audio live</div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="mode-switcher" role="group" aria-label="Pilih Model Live">
+          <button type="button" class="mode-switch-btn active" id="mode-btn-ai" data-mode="ai">Model 1: Host AI</button>
+          <button type="button" class="mode-switch-btn" id="mode-btn-human" data-mode="human">Model 2: Wajah Sendiri</button>
+        </div>
+        <span class="status-pill" id="ws-status"><span class="status-dot"></span><span>Menghubungkan...</span></span>
+        <span class="status-pill" id="gemini-status"><span class="status-dot"></span><span>Memeriksa AI...</span></span>
+        <span class="status-pill" id="queue-status">Antrean: 0</span>
+        <div class="obs-chip">
+          <code id="obs-url">http://localhost:3456/stage</code>
+          <button type="button" class="btn-ghost-xs" id="copy-obs-btn">Salin URL</button>
+          <a class="btn-ghost-xs" id="open-stage-link" href="/stage" target="_blank" rel="noopener">Buka Stage</a>
+        </div>
+        <button type="button" class="theme-toggle-btn" id="theme-mode-btn" title="Ganti Mode Siang / Malam"></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <div class="col-main" id="col-main">
+      <!-- 0. Koneksi TikTok Live Real-Time -->
+      <section class="card" id="tiktok-card" style="padding:13px 16px;">
+        <div class="card-head" style="margin-bottom:10px;">
+          <h2 class="card-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>
+            Koneksi TikTok Live (Real-Time)
+          </h2>
+          <span class="status-pill" id="tiktok-status"><span class="status-dot"></span><span>Belum Terhubung</span></span>
+        </div>
+        <form id="tiktok-connect-form" style="display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;">
+          <input id="tiktok-username-input" class="input-field" type="text" placeholder="Username TikTok yang sedang live (cth: groovymedia.id tanpa @)" required />
+          <button type="submit" class="btn-primary" id="btn-tiktok-connect">Hubungkan Live</button>
+          <button type="button" class="btn-action leave" id="btn-tiktok-disconnect" style="display:none;">Putuskan</button>
+        </form>
+        <p id="tiktok-help" style="margin-top:8px;font-size:11.5px;color:var(--text-muted);">
+          Saat terhubung, komentar penonton &amp; tamu masuk langsung diarahkan ke panggung 3D + dijawab otomatis oleh Gemini AI &amp; suara TTS.
+        </p>
+      </section>
+
+      <!-- 0A. Mode Game Interaktif (Untuk Live Faceless Kategori Game) -->
+      <section class="card" id="game-mode-card" style="padding:14px 16px;">
+        <div class="card-head" style="margin-bottom:10px;">
+          <h2 class="card-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+            Mode Game Interaktif (Kategori Game Live)
+          </h2>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="status-pill ok" id="game-status-pill"><span class="status-dot"></span><span id="game-status-text">LVL 1 • 0/100 XP</span></span>
+            <button type="button" class="btn-action join" id="game-toggle-btn">Mode Game: Aktif</button>
+          </div>
+        </div>
+
+        <div class="game-restart-alert" id="game-restart-alert">
+          Server Node yang sedang berjalan masih versi sebelum update (API Game merespons 404). Silakan hentikan server di terminal (<code style="font-family:var(--font-mono);">Ctrl+C</code>) lalu jalankan ulang <code style="font-family:var(--font-mono);">npm run dev</code> atau <code style="font-family:var(--font-mono);">npm start</code>, lalu refresh halaman ini.
+        </div>
+
+        <div class="game-studio-grid">
+          <div class="game-box">
+            <div class="game-box-label">
+              <span>Suasana Taman 3D</span>
+              <span id="game-mood-badge" style="color:var(--text-primary);">Aktif: Siang</span>
+            </div>
+            <div class="segment-row" style="width:fit-content;">
+              <button type="button" class="seg-btn active" id="game-mood-day" data-mood="day">Siang</button>
+              <button type="button" class="seg-btn" id="game-mood-golden" data-mood="golden">Senja</button>
+              <button type="button" class="seg-btn" id="game-mood-evening" data-mood="evening">Malam</button>
+            </div>
+          </div>
+
+          <div class="game-box">
+            <div class="game-box-label">
+              <span>Event &amp; Level Panggung</span>
+              <span id="game-likes-badge">0 Tap</span>
+            </div>
+            <div class="game-btn-row">
+              <button type="button" class="btn-action" id="game-sim-like">+25 Tap Like</button>
+              <button type="button" class="btn-action" id="game-party-btn">Pesta Joget</button>
+              <button type="button" class="btn-action" id="game-levelup-btn">Naik Level</button>
+              <button type="button" class="btn-action leave" id="game-reset-btn">Reset Skor</button>
+            </div>
+          </div>
+
+          <div class="game-box game-box-full">
+            <div class="game-box-label">
+              <span>Mini-Game Battle 2 Tema</span>
+              <span style="font-weight:500;text-transform:none;letter-spacing:0;">Penonton vote via komentar <code style="font-family:var(--font-mono);">1</code> atau <code style="font-family:var(--font-mono);">2</code></span>
+            </div>
+            <div class="game-battle-status" id="game-battle-status">
+              <span id="game-battle-matchup">1. Tema A (0) vs 2. Tema B (0)</span>
+              <span style="color:var(--ok-text);" id="game-battle-live-tag">Sedang Berlangsung</span>
+            </div>
+            <div class="game-btn-row">
+              <button type="button" class="btn-action join" id="game-battle-start">Mulai Battle 2 Tema</button>
+              <button type="button" class="btn-action" id="game-battle-finish" style="display:none;">Umumkan Pemenang</button>
+              <button type="button" class="btn-action leave" id="game-battle-stop" style="display:none;">Batalkan</button>
+            </div>
+          </div>
+
+          <div class="game-box game-box-full">
+            <div class="game-box-label">
+              <span>Tes Perintah Penonton (Instan 0ms, Tanpa Antre AI)</span>
+            </div>
+            <div class="game-btn-row">
+              <button type="button" class="btn-action preset" data-name="Rina" data-msg="!joget">!joget</button>
+              <button type="button" class="btn-action preset" data-name="Bima" data-msg="!lompat">!lompat</button>
+              <button type="button" class="btn-action preset" data-name="Nadia" data-msg="!putar">!putar</button>
+              <button type="button" class="btn-action preset" data-name="Siti" data-msg="!hati">!hati</button>
+              <button type="button" class="btn-action preset" data-name="Andi" data-msg="!vote 1">Vote #1</button>
+              <button type="button" class="btn-action preset" data-name="Putri" data-msg="!vote 2">Vote #2</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 0B. Kontrol Mode Host Wajah Sendiri (Kamera Asli TikTok Studio + Background Interaktif) -->
+      <section class="card" id="human-host-panel" style="display:none;">
+        <div class="card-head">
+          <h2 class="card-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+            Mode Host Wajah Sendiri (Kamera Asli TikTok Studio)
+          </h2>
+          <span class="status-pill ok" id="human-host-status"><span class="status-dot"></span><span>Suara AI Dimatikan (Host Bicara Langsung)</span></span>
+        </div>
+
+        <div class="hh-tip-banner">
+          <strong>Setup TikTok Studio:</strong> Tambahkan sumber <strong>Link / Browser</strong> ke <code id="hh-stage-url" style="font-family:var(--font-mono);">/stage-host</code> (rasio 9:16), lalu taruh layer <strong>Kamera Asli</strong> Anda di atasnya (pakai fitur <em>Hapus Latar Belakang</em> TikTok Studio pada layout Cutout Kanan, atau pas-kan ke Bingkai Kamera).
+        </div>
+
+        <div class="human-host-grid">
+          <div class="hh-group">
+            <span class="hh-label">Layout Area Wajah Host</span>
+            <div class="hh-btn-row" id="hh-layout-btns">
+              <button type="button" class="hh-pill-btn active" data-layout="cutout-right">Cutout Kanan (Hapus BG)</button>
+              <button type="button" class="hh-pill-btn" data-layout="pip-frame">Bingkai Kamera Cozy</button>
+              <button type="button" class="hh-pill-btn" data-layout="host-focus">Fokus Host Lega</button>
+            </div>
+            <div class="hh-btn-row">
+              <button type="button" class="hh-pill-btn" id="hh-toggle-guide">Panduan Posisi Wajah: Off</button>
+            </div>
+          </div>
+
+          <div class="hh-group">
+            <span class="hh-label">Pilih Wallpaper Background</span>
+            <div class="hh-btn-row" id="hh-wallpaper-btns">
+              <button type="button" class="hh-pill-btn active" data-wp="cozy-cream">Ruang Krem</button>
+              <button type="button" class="hh-pill-btn" data-wp="sage-botanical">Sage Botanical</button>
+              <button type="button" class="hh-pill-btn" data-wp="soft-peach">Senja Peach</button>
+              <button type="button" class="hh-pill-btn" data-wp="cafe-wood">Kafe Kayu</button>
+              <button type="button" class="hh-pill-btn" data-wp="evening-bokeh">Malam Bokeh</button>
+              <button type="button" class="hh-pill-btn" data-wp="clean-minimal">Putih Studio</button>
+              <button type="button" class="hh-pill-btn" data-wp="custom" id="hh-wp-custom-btn" style="display:none;">Custom Gambar</button>
+            </div>
+            <div class="hh-btn-row">
+              <label class="hh-pill-btn" style="cursor:pointer;">
+                Upload Wallpaper Sendiri
+                <input type="file" id="hh-wp-upload" accept="image/png,image/jpeg,image/webp" style="display:none;" />
+              </label>
+              <button type="button" class="hh-pill-btn active" id="hh-toggle-ambient">Partikel Bokeh: On</button>
+              <button type="button" class="hh-pill-btn active" id="hh-toggle-plaque">Plakat Promo: On</button>
+            </div>
+          </div>
+
+          <div class="hh-group">
+            <span class="hh-label">Otomasi &amp; Interaksi Komen</span>
+            <div class="hh-btn-row">
+              <button type="button" class="hh-pill-btn active" id="hh-toggle-autosync">Auto-Sync Katalog: On</button>
+              <button type="button" class="hh-pill-btn active" id="hh-toggle-spotlight">Spotlight Komen: On</button>
+              <button type="button" class="hh-pill-btn active" id="hh-toggle-toast">Toast Follow/Gift: On</button>
+              <button type="button" class="hh-pill-btn" id="hh-toggle-autorotate">Putar Katalog: Off</button>
+            </div>
+          </div>
+
+          <div class="hh-group">
+            <span class="hh-label">Efek &amp; Aksi Cepat Background</span>
+            <div class="hh-btn-row">
+              <button type="button" class="hh-pill-btn" id="hh-fx-like">Burst Tap-Tap / Hati</button>
+              <button type="button" class="hh-pill-btn" id="hh-fx-gift">Efek Gift &amp; Bintang</button>
+              <button type="button" class="hh-pill-btn" id="hh-fx-follow">Test Toast Follow</button>
+              <button type="button" class="hh-pill-btn" id="hh-fx-unpin">Hapus Pin Komen</button>
+              <button type="button" class="hh-pill-btn" id="hh-fx-clear-cards">Tutup Kartu FAQ</button>
+              <button type="button" class="hh-pill-btn" id="hh-fx-close-picker">Tutup Pilihan HP</button>
+            </div>
+          </div>
+        </div>
+
+        <form id="hh-plaque-form" class="plaque-form">
+          <input id="hh-promo-tag" class="input-field" type="text" placeholder="Tag (cth: COBA GRATIS)" value="COBA GRATIS" />
+          <input id="hh-promo-title" class="input-field" type="text" placeholder="Judul plakat" value="100++ Tema Undangan" />
+          <input id="hh-promo-sub" class="input-field" type="text" placeholder="Subjudul plakat" value="Tanya tema di komentar" />
+          <button type="submit" class="btn-action join">Update Plakat</button>
+        </form>
+      </section>
+
+      <!-- 0C. Feed Komentar Live + Asisten Katalog Cepat (Khusus Mode Host Asli) -->
+      <section class="card" id="human-comments-card" style="display:none;">
+        <div class="card-head">
+          <h2 class="card-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            Feed Komentar Live &amp; Asisten Katalog
+          </h2>
+          <button type="button" class="btn-action" id="hh-unpin-top-btn">Bersihkan Pin Layar</button>
+        </div>
+        <div class="live-comments-list" id="hh-live-comments">
+          <div style="font-size:12px;color:var(--text-muted);">Belum ada komentar masuk. Komentar TikTok Live atau Simulator akan muncul di sini lengkap dengan tombol Pin &amp; saran tema 1-klik.</div>
+        </div>
+      </section>
+
+      <!-- 1. Simulator Penonton & Pintu Gerai -->
+      <section class="card" id="sim-card">
+        <div class="card-head">
+          <h2 class="card-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Simulator Komentar &amp; Tamu Live
+          </h2>
+          <div class="segment-row" id="preset-tabs">
+            <button type="button" class="seg-btn active" data-group="popular">Populer</button>
+            <button type="button" class="seg-btn" data-group="multi">Multi-Tanya &amp; HP</button>
+            <button type="button" class="seg-btn" data-group="faq">FAQ &amp; Slang</button>
+            <button type="button" class="seg-btn" data-group="safety">Aman &amp; Sensitif</button>
+            <button type="button" class="seg-btn" data-group="all">Semua</button>
+          </div>
+        </div>
+
+        <form id="sim-form" class="composer">
+          <input id="viewer-input" class="input-field" type="text" value="Siti" placeholder="Nama akun" />
+          <input id="comment-input" class="input-field" type="text" placeholder="Ketik komentar penonton... (cth: Kak ada tema jawa apa saja?)" required />
+          <button type="submit" class="btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            Kirim
+          </button>
+        </form>
+
+        <div class="presence-bar">
+          <div class="presence-group">
+            <button type="button" class="btn-action join" id="btn-sim-join">+ Masuk Pintu</button>
+            <button type="button" class="btn-action" id="btn-sim-random-join">+ Tamu Random</button>
+          </div>
+          <div class="presence-group">
+            <button type="button" class="btn-action leave" id="btn-sim-leave">- Keluar Live</button>
+            <button type="button" class="btn-action" id="btn-sim-random-leave">- 1 Tamu Keluar</button>
+          </div>
+        </div>
+
+        <div class="preset-section">
+          <div class="preset-grid" id="preset-grid">
+            <button type="button" class="preset-card preset" data-group="popular" data-name="Rina" data-msg="Kak sepil tema Diorama 3D dong, harganya berapa?">
+              <span class="preset-card-label">Sepil Diorama 3D</span>
+              <span class="preset-card-msg">Kak sepil tema Diorama 3D dong, harganya berapa?</span>
+            </button>
+            <button type="button" class="preset-card preset" data-group="popular" data-name="Ahmad" data-msg="Ada tema islami masjid atau mihrab nggak kak?">
+              <span class="preset-card-label">Pilihan Tema Islami</span>
+              <span class="preset-card-msg">Ada tema islami masjid atau mihrab nggak kak?</span>
+            </button>
+            <button type="button" class="preset-card preset" data-group="popular" data-name="Dewi" data-msg="Lihat tema IG Story kak, cara ordernya gimana?">
+              <span class="preset-card-label">IG Story + Cara Order</span>
+              <span class="preset-card-msg">Lihat tema IG Story kak, cara ordernya gimana?</span>
+            </button>
+            <button type="button" class="preset-card preset" data-group="popular" data-name="Bagus" data-msg="Sepil tema Wayang atau adat Jawa dong!">
+              <span class="preset-card-label">Sepil Tema Wayang</span>
+              <span class="preset-card-msg">Sepil tema Wayang atau adat Jawa dong!</span>
+            </button>
+            <button type="button" class="preset-card preset" data-group="popular" data-name="Dina" data-msg="Kak punya tema ala Netflix atau Spotify nggak?">
+              <span class="preset-card-label">Tema Netflix / Social</span>
+              <span class="preset-card-msg">Kak punya tema ala Netflix atau Spotify nggak?</span>
+            </button>
+            <button type="button" class="preset-card preset" data-group="popular" data-name="Rizki" data-msg="rekomen tema best seller dong">
+              <span class="preset-card-label">Rekomendasi Best Seller</span>
+              <span class="preset-card-msg">rekomen tema best seller dong</span>
+            </button>
+
+            <button type="button" class="preset-card preset" data-group="multi" data-name="Rara" data-msg="kak lihat tema jawa bagian mempelai?">
+              <span class="preset-card-label">Tema Jawa + Mempelai</span>
+              <span class="preset-card-msg">kak lihat tema jawa bagian mempelai?</span>
+            </button>
+            <button type="button" class="preset-card preset" data-group="multi" data-name="Tono" data-msg="kak harga berapa order dimana?">
+              <span class="preset-card-label">Harga + Order Dimana</span>
+              <span class="preset-card-msg">kak harga berapa order dimana?</span>
+            </button>
+            <button type="button" class="preset-card preset" data-group="multi" data-name="Nia" data-msg="kak ada tema jawa apa saja?">
+              <span class="preset-card-label">Pilih Tema Jawa di HP</span>
+              <span class="preset-card-msg">kak ada tema jawa apa saja?</span>
+            </button>
+            <button type="button" class="preset-card preset" data-group="multi" data-name="Fajar" data-msg="tema ini masuk keluarga apa kak?">
+              <span class="preset-card-label">Tanya Keluarga Tema</span>
+              <span class="preset-card-msg">tema ini masuk keluarga apa kak?</span>
+            </button>
+            <button type="button" class="preset-card preset" data-group="multi" data-name="Budi" data-msg="Kak lihat bagian mempelainya dong!">
+              <span class="preset-card-label">Lompat ke Mempelai</span>
+              <span class="preset-card-msg">Kak lihat bagian mempelainya dong!</span>
+            </button>
+            <button type="button" class="preset-card preset" data-group="multi" data-name="Lia" data-msg="Tunjukin tampilan acara dan galeri foto dong kak">
+              <span class="preset-card-label">Lompat ke Acara</span>
+              <span class="preset-card-msg">Tunjukin tampilan acara dan galeri foto dong kak</span>
+            </button>
+
+            <button type="button" class="preset-card preset" data-group="faq" data-name="Siti" data-msg="dimana lihat katalog nya">
+              <span class="preset-card-label">Tanya Katalog</span>
+              <span class="preset-card-msg">dimana lihat katalog nya</span>
+            </button>
+            <button type="button" class="preset-card preset" data-group="faq" data-name="Eka" data-msg="cara order dan konsepnya gimana kak?">
+              <span class="preset-card-label">Konsep &amp; Cara Order</span>
+              <span class="preset-card-msg">cara order dan konsepnya gimana kak?</span>
+            </button>
+            <button type="button" class="preset-card preset" data-group="faq" data-name="Vina" data-msg="kk bs tnp foto sm pake lagu sndiri gk?">
+              <span class="preset-card-label">Slang: Tanpa Foto + Lagu</span>
+              <span class="preset-card-msg">kk bs tnp foto sm pake lagu sndiri gk?</span>
+            </button>
+            <button type="button" class="preset-card preset" data-group="faq" data-name="Putra" data-msg="bedanya paket silver gold platinum apa & bs revisi?">
+              <span class="preset-card-label">Beda Paket + Revisi</span>
+              <span class="preset-card-msg">bedanya paket silver gold platinum apa &amp; bs revisi?</span>
+            </button>
+            <button type="button" class="preset-card preset" data-group="faq" data-name="Maya" data-msg="bisa bayar cod atau qris? aktifnya brp lama?">
+              <span class="preset-card-label">COD/QRIS + Masa Aktif</span>
+              <span class="preset-card-msg">bisa bayar cod atau qris? aktifnya brp lama?</span>
+            </button>
+            <button type="button" class="preset-card preset" data-group="popular" data-name="Yanti" data-msg="ini jualan kak?">
+              <span class="preset-card-label">Tanya: Ini Jualan?</span>
+              <span class="preset-card-msg">ini jualan kak?</span>
+            </button>
+            <button type="button" class="preset-card preset" data-group="popular" data-name="Galih" data-msg="serius harga mulai 40k">
+              <span class="preset-card-label">Kaget Harga 40k</span>
+              <span class="preset-card-msg">serius harga mulai 40k</span>
+            </button>
+
+            <button type="button" class="preset-card preset" data-group="safety" data-name="Hana" data-msg="kak minta nomer wa atau noper pesan dong">
+              <span class="preset-card-label">Minta Nomer WA / Kontak</span>
+              <span class="preset-card-msg">kak minta nomer wa atau noper pesan dong</span>
+            </button>
+            <button type="button" class="preset-card preset" data-group="safety" data-name="Doni" data-msg="amanah gak takut ketipu kak?">
+              <span class="preset-card-label">Tanya Amanah / Trust</span>
+              <span class="preset-card-msg">amanah gak takut ketipu kak?</span>
+            </button>
+            <button type="button" class="preset-card preset" data-group="safety" data-name="Salsa" data-msg="bisa tanpa musik buat syari dan bisa refund?">
+              <span class="preset-card-label">Tanpa Musik + Refund</span>
+              <span class="preset-card-msg">bisa tanpa musik buat syari dan bisa refund?</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Studio Control Deck (Tabs: Demo & Tema | Kartu FAQ | Musik Latar) -->
+      <section class="card" id="studio-deck-card">
+        <div class="deck-tabs" role="tablist">
+          <button type="button" class="deck-tab active" data-pane="pane-themes">
+            Demo &amp; Katalog <span class="badge-count" id="theme-count">0</span>
+          </button>
+          <button type="button" class="deck-tab" data-pane="pane-faq">
+            Kartu FAQ <span class="badge-count" id="faq-count">0</span>
+          </button>
+          <button type="button" class="deck-tab" data-pane="pane-bgm">
+            Musik Latar
+          </button>
+          <button type="button" class="deck-tab" data-pane="pane-voice">
+            Suara AI Default <span class="badge-count" id="voice-ready-count">0</span>
+          </button>
+        </div>
+
+        <!-- Pane 1: Demo & Theme Catalog -->
+        <div class="deck-pane active" id="pane-themes">
+          <div class="remote-strip">
+            <span class="remote-label">Navigasi HP</span>
+            <button type="button" class="ctrl-btn" data-action="open">Buka Undangan</button>
+            <button type="button" class="ctrl-btn" data-action="goto_section" data-section="couple">Mempelai</button>
+            <button type="button" class="ctrl-btn" data-action="goto_section" data-section="event">Acara</button>
+            <button type="button" class="ctrl-btn" data-action="goto_section" data-section="gallery">Galeri</button>
+            <button type="button" class="ctrl-btn" data-action="goto_section" data-section="rsvp">RSVP</button>
+            <button type="button" class="ctrl-btn" data-action="goto_section" data-section="gift">Amplop</button>
+            <button type="button" class="ctrl-btn" data-action="rotate_3d">Peta / 3D</button>
+            <button type="button" class="ctrl-btn" data-action="scroll_down">Scroll Bawah</button>
+            <button type="button" class="ctrl-btn" data-action="scroll_top">Atas</button>
+          </div>
+
+          <div class="remote-strip" id="picker-push-strip">
+            <span class="remote-label">Kirim Daftar Pilihan ke HP</span>
+            <button type="button" class="ctrl-btn picker-push-btn" data-cat="Traditional">Adat &amp; Traditional</button>
+            <button type="button" class="ctrl-btn picker-push-btn" data-cat="IG Story">IG Story</button>
+            <button type="button" class="ctrl-btn picker-push-btn" data-cat="Diorama 3D">Diorama 3D</button>
+            <button type="button" class="ctrl-btn picker-push-btn" data-cat="Interactive Room">Interactive Room</button>
+            <button type="button" class="ctrl-btn picker-push-btn" data-cat="Social & Platform">Social &amp; Platform</button>
+            <button type="button" class="ctrl-btn picker-push-btn" data-cat="Lux Series">Lux Series</button>
+            <button type="button" class="ctrl-btn picker-push-btn" data-cat="Royal Classic">Royal Classic</button>
+          </div>
+
+          <div class="theme-toolbar">
+            <div class="theme-search-wrap">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="theme-search" class="input-field" type="text" placeholder="Cari tema atau kategori (cth: 3d, jawa, lux, room, story)..." />
+            </div>
+            <div class="segment-row wrap" id="category-filter-row"></div>
+          </div>
+
+          <div class="theme-grid" id="manual-themes"></div>
+        </div>
+
+        <!-- Pane 2: Floating FAQ Cards -->
+        <div class="deck-pane" id="pane-faq">
+          <div class="faq-grid" id="faq-card-buttons"></div>
+        </div>
+
+        <!-- Pane 3: BGM Console -->
+        <div class="deck-pane" id="pane-bgm">
+          <div class="bgm-controls">
+            <button type="button" id="bgm-toggle" class="btn-action">Musik: Aktif</button>
+            <button type="button" id="bgm-autorotate" class="btn-action">Auto Ganti: Off</button>
+            <label class="bgm-slider-box">
+              <span>Volume</span>
+              <input type="range" id="bgm-volume" min="0" max="100" value="28" />
+              <span id="bgm-volume-label" style="font-family:var(--font-mono);min-width:36px;text-align:right;">28%</span>
+            </label>
+          </div>
+          <div class="bgm-tracks">
+            <button type="button" class="bgm-track-btn" data-track="upbeat-pop">1. Upbeat Pop Live</button>
+            <button type="button" class="bgm-track-btn" data-track="happy-acoustic">2. Akustik Ceria</button>
+            <button type="button" class="bgm-track-btn" data-track="electro-groove">3. Electro Party</button>
+          </div>
+          <p style="margin-top:10px;font-size:12px;color:var(--text-muted);">
+            Pilih salah satu musik bebas royalti atau aktifkan Auto Ganti. Volume otomatis mengecil (ducking) saat AI Host berbicara.
+          </p>
+        </div>
+
+        <!-- Pane 4: Default AI Voices (Idle & Generating Bridge) -->
+        <div class="deck-pane" id="pane-voice">
+          <div class="bgm-controls">
+            <button type="button" id="voice-idle-toggle" class="btn-action join">Suara Diam: Aktif</button>
+            <button type="button" id="voice-autospill-toggle" class="btn-action join">Auto-Spill Tema: Aktif</button>
+            <button type="button" id="voice-videopromo-toggle" class="btn-action">Video konten.siapp.in: Nonaktif</button>
+            <button type="button" id="voice-bridge-toggle" class="btn-action join">Suara Generate: Aktif</button>
+            <button type="button" id="voice-tokensaver-toggle" class="btn-action join">Hemat Token: Aktif</button>
+            <label class="bgm-slider-box">
+              <span>Jeda Diam</span>
+              <input type="range" id="voice-idle-interval" min="6" max="35" value="10" />
+              <span id="voice-idle-interval-label" style="font-family:var(--font-mono);min-width:34px;text-align:right;">10d</span>
+            </label>
+            <button type="button" id="voice-generate-btn" class="btn-action">Generate Audio AI</button>
+          </div>
+
+          <div class="voice-quick-topics">
+            <button type="button" class="btn-action voice-topic-btn" data-topic="sapa">Putar: Sapa Penonton</button>
+            <button type="button" class="btn-action voice-topic-btn" data-topic="tanya">Putar: Persilahkan Tanya</button>
+            <button type="button" class="btn-action voice-topic-btn" data-topic="tap">Putar: Tap Layar &amp; Like</button>
+            <button type="button" class="btn-action voice-topic-btn" data-topic="produk">Putar: Jelaskan Produk</button>
+            <button type="button" class="btn-action" id="konten-play-promo">Spill Video Promo</button>
+            <button type="button" class="btn-action" id="konten-play-katalog">Spill Video Katalog</button>
+            <button type="button" class="btn-action" id="konten-stop-btn">Stop Video</button>
+            <button type="button" class="btn-action" id="konten-sync-btn">Sinkron konten.siapp.in</button>
+          </div>
+          <p id="konten-summary-line" style="margin:0 0 10px;font-size:12px;color:var(--text-muted);">
+            Menghubungkan katalog video promosi dari konten.siapp.in...
+          </p>
+
+          <div class="voice-clip-grid" id="voice-clip-grid"></div>
+          <p style="margin-top:10px;font-size:12px;color:var(--text-muted);">
+            Seluruh klip default memakai suara Gemini AI (bukan suara bot browser) untuk mengisi live saat diam atau saat AI sedang menyiapkan jawaban.
+          </p>
+        </div>
+      </section>
+
+      <!-- 3. Real-Time Logs -->
+      <section class="card" id="logs-card">
+        <div class="card-head">
+          <h2 class="card-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Log Aktivitas Live
+          </h2>
+          <div class="segment-row" id="log-filter-tabs">
+            <button type="button" class="seg-btn active" data-log="all">Semua</button>
+            <button type="button" class="seg-btn" data-log="chat-ai">Chat &amp; AI</button>
+            <button type="button" class="seg-btn" data-log="demo">Demo &amp; Aksi</button>
+          </div>
+        </div>
+        <div class="logs-list" id="logs"></div>
+      </section>
+    </div>
+
+    <!-- Sticky OBS Broadcast Monitor -->
+    <aside class="monitor">
+      <div class="monitor-head">
+        <div class="monitor-title">
+          <span class="live-badge-dot"></span>
+          <span>Monitor OBS</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+          <button type="button" id="toggle-preview-mute" class="btn-ghost-xs" title="Bisukan suara preview agar tidak dobel dengan TikTok Studio"></button>
+          <button type="button" id="toggle-tiktok-guide" class="btn-ghost-xs">Batas: Off</button>
+        </div>
+      </div>
+
+      <div class="monitor-frame-wrap">
+        <iframe class="preview-frame" id="preview-stage-iframe" src="/stage?preview_mute=1" allow="autoplay"></iframe>
+      </div>
+
+      <div class="monitor-foot">
+        <span class="active-theme-tag" id="active-theme-label">Tema: —</span>
+        <span style="flex-shrink:0;">Klik tombol merah di stage jika audio muted</span>
+      </div>
+    </aside>
+  </main>
+
+    <div class="studio-toast" id="studio-toast"></div>
+    <script>
+    const studioToastEl = document.getElementById('studio-toast');
+    const gameRestartAlertEl = document.getElementById('game-restart-alert');
+    let studioToastTimer = null;
+
+    function showStudioToast(text, kind = 'ok') {
+      if (!studioToastEl) return;
+      studioToastEl.textContent = text;
+      studioToastEl.className = `studio-toast visible ${kind}`;
+      if (studioToastTimer) clearTimeout(studioToastTimer);
+      studioToastTimer = setTimeout(() => studioToastEl.classList.remove('visible'), 2600);
+    }
+
+    async function apiPost(url, body = {}, { btn = null, successText = '' } = {}) {
+      if (btn) btn.classList.add('is-busy');
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (res.status === 404 && url.startsWith('/api/game/')) {
+            gameRestartAlertEl?.classList.add('visible');
+            showStudioToast('Server masih versi lama — restart npm start dulu ya.', 'err');
+          } else {
+            showStudioToast(data.error || `Gagal (${res.status})`, 'warn');
+          }
+          return null;
+        }
+        if (url.startsWith('/api/game/')) {
+          gameRestartAlertEl?.classList.remove('visible');
+        }
+        if (successText) showStudioToast(successText, 'ok');
+        return data;
+      } catch (err) {
+        showStudioToast(`Koneksi gagal: ${err.message}`, 'err');
+        return null;
+      } finally {
+        if (btn) btn.classList.remove('is-busy');
+      }
+    }
+
+    const wsStatus = document.getElementById('ws-status');
+    const geminiStatus = document.getElementById('gemini-status');
+    const queueStatus = document.getElementById('queue-status');
+    const logsEl = document.getElementById('logs');
+    const manualThemesEl = document.getElementById('manual-themes');
+    const categoryFilterRow = document.getElementById('category-filter-row');
+    const obsUrlEl = document.getElementById('obs-url');
+    const copyObsBtn = document.getElementById('copy-obs-btn');
+    const activeThemeLabel = document.getElementById('active-theme-label');
+
+    const tiktokStatusPill = document.getElementById('tiktok-status');
+    const tiktokUsernameInput = document.getElementById('tiktok-username-input');
+    const btnTikTokConnect = document.getElementById('btn-tiktok-connect');
+    const btnTikTokDisconnect = document.getElementById('btn-tiktok-disconnect');
+    const tiktokHelpEl = document.getElementById('tiktok-help');
+
+    try {
+      const savedTtUser = localStorage.getItem('lastTikTokUsername');
+      if (savedTtUser) tiktokUsernameInput.value = savedTtUser;
+    } catch {}
+
+    function syncTikTokUi(tt) {
+      if (!tt) return;
+      if (tt.username && !tiktokUsernameInput.value) {
+        tiktokUsernameInput.value = tt.username;
+      }
+      if (tt.status === 'connected') {
+        const isEndedWarn = tt.roomStatus === 4;
+        tiktokStatusPill.innerHTML = `<span class="status-dot"></span><span>${isEndedWarn ? `Room @${tt.username} (Belum Live)` : `Live Terhubung • @${tt.username} (${tt.viewerCount || 0} penonton)`}</span>`;
+        tiktokStatusPill.className = isEndedWarn ? 'status-pill warn' : 'status-pill ok';
+        btnTikTokConnect.textContent = 'Hubungkan Ulang';
+        btnTikTokConnect.disabled = false;
+        btnTikTokDisconnect.style.display = 'inline-flex';
+        tiktokHelpEl.textContent = tt.lastError
+          ? `${tt.lastError} (Room ID: ${tt.roomId || '-'})`
+          : `Room ID: ${tt.roomId || '-'} — Komentar dan penonton masuk dari @${tt.username} otomatis diproses real-time.`;
+      } else if (tt.status === 'connecting') {
+        tiktokStatusPill.innerHTML = `<span class="status-dot"></span><span>Menghubungkan @${tt.username}...</span>`;
+        tiktokStatusPill.className = 'status-pill warn';
+        btnTikTokConnect.textContent = 'Menghubungkan...';
+        btnTikTokConnect.disabled = true;
+        btnTikTokDisconnect.style.display = 'inline-flex';
+      } else if (tt.status === 'error') {
+        tiktokStatusPill.innerHTML = `<span class="status-dot"></span><span>Gagal Terhubung</span>`;
+        tiktokStatusPill.className = 'status-pill warn';
+        btnTikTokConnect.textContent = 'Coba Hubungkan Lagi';
+        btnTikTokConnect.disabled = false;
+        btnTikTokDisconnect.style.display = 'none';
+        if (tt.lastError) tiktokHelpEl.textContent = tt.lastError;
+      } else {
+        tiktokStatusPill.innerHTML = `<span class="status-dot"></span><span>Belum Terhubung</span>`;
+        tiktokStatusPill.className = 'status-pill';
+        btnTikTokConnect.textContent = 'Hubungkan Live';
+        btnTikTokConnect.disabled = false;
+        btnTikTokDisconnect.style.display = 'none';
+        if (tt.lastError) tiktokHelpEl.textContent = tt.lastError;
+      }
+    }
+
+    document.getElementById('tiktok-connect-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = tiktokUsernameInput.value.trim();
+      if (!username) return;
+      try { localStorage.setItem('lastTikTokUsername', username); } catch {}
+      btnTikTokConnect.disabled = true;
+      btnTikTokConnect.textContent = 'Menghubungkan...';
+      const res = await fetch('/api/tiktok/connect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data.tiktok) syncTikTokUi(data.tiktok);
+    });
+
+    btnTikTokDisconnect.addEventListener('click', async () => {
+      const res = await fetch('/api/tiktok/disconnect', { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (data.tiktok) syncTikTokUi(data.tiktok);
+    });
+
+    const bgmToggleBtn = document.getElementById('bgm-toggle');
+    const bgmAutoRotateBtn = document.getElementById('bgm-autorotate');
+    const bgmVolumeInput = document.getElementById('bgm-volume');
+    const bgmVolumeLabel = document.getElementById('bgm-volume-label');
+    const bgmTrackBtns = document.querySelectorAll('.bgm-track-btn');
+    const voiceIdleToggleBtn = document.getElementById('voice-idle-toggle');
+    const voiceAutoSpillToggleBtn = document.getElementById('voice-autospill-toggle');
+    const voiceVideoPromoToggleBtn = document.getElementById('voice-videopromo-toggle');
+    const voiceBridgeToggleBtn = document.getElementById('voice-bridge-toggle');
+    const voiceTokenSaverToggleBtn = document.getElementById('voice-tokensaver-toggle');
+    const voiceIntervalInput = document.getElementById('voice-idle-interval');
+    const voiceIntervalLabel = document.getElementById('voice-idle-interval-label');
+    const voiceGenerateBtn = document.getElementById('voice-generate-btn');
+    const voiceClipGrid = document.getElementById('voice-clip-grid');
+    const voiceReadyCount = document.getElementById('voice-ready-count');
+    const kontenSummaryLine = document.getElementById('konten-summary-line');
+    const kontenSyncBtn = document.getElementById('konten-sync-btn');
+    const themeModeBtn = document.getElementById('theme-mode-btn');
+
+    function renderThemeToggleButton(mode) {
+      const isLight = mode === 'light';
+      themeModeBtn.innerHTML = isLight
+        ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span>Mode Malam</span>'
+        : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><span>Mode Siang</span>';
+    }
+
+    function applyDashboardTheme(mode) {
+      const clean = mode === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = clean;
+      try { localStorage.setItem('studioThemeMode', clean); } catch {}
+      renderThemeToggleButton(clean);
+    }
+
+    applyDashboardTheme(document.documentElement.dataset.theme || 'dark');
+    themeModeBtn.addEventListener('click', () => {
+      const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+      applyDashboardTheme(current === 'light' ? 'dark' : 'light');
+    });
+
+    let bgmState = { enabled: true, volume: 0.28, track: 'upbeat-pop', autoRotate: false };
+    let defaultVoiceState = {
+      idleEnabled: true,
+      autoSpillEnabled: true,
+      videoPromoEnabled: false,
+      bridgeEnabled: true,
+      tokenSaverMode: true,
+      idleIntervalSeconds: 10,
+      clips: [],
+      isGenerating: false,
+    };
+    let fullCatalog = [];
+    let currentThemeId = '';
+    let activeCategory = 'ALL';
+    let currentLogFilter = 'all';
+    let logBuffer = [];
+
+    let humanHostState = {
+      enabled: false,
+      autoSyncComments: true,
+      layout: 'cutout-right',
+      wallpaper: 'cozy-cream',
+      customWallpaperUrl: '',
+      ambientParticles: true,
+      promoTag: 'COBA GRATIS',
+      promoTitle: '100++ Tema Undangan',
+      promoSub: 'Tanya tema di komentar',
+      showPromoPlaque: true,
+      showCommentSpotlight: true,
+      showActivityToast: true,
+      showGuide: false,
+      autoRotateCatalog: false,
+      pinnedQuestion: null,
+    };
+    let liveCommentsBuffer = [];
+
+    const openStageLink = document.getElementById('open-stage-link');
+    const modeBtnAi = document.getElementById('mode-btn-ai');
+    const modeBtnHuman = document.getElementById('mode-btn-human');
+    const humanHostPanel = document.getElementById('human-host-panel');
+    const humanCommentsCard = document.getElementById('human-comments-card');
+    const hhLiveCommentsEl = document.getElementById('hh-live-comments');
+    const hhStageUrlEl = document.getElementById('hh-stage-url');
+
+    function getActiveStagePath() {
+      return humanHostState.enabled ? '/stage-host' : '/stage';
+    }
+
+    function updateStageUrlsUi() {
+      const path = getActiveStagePath();
+      const fullUrl = `${location.origin}${path}`;
+      obsUrlEl.textContent = fullUrl;
+      if (hhStageUrlEl) hhStageUrlEl.textContent = `${location.origin}/stage-host`;
+      if (openStageLink) openStageLink.href = path;
+      if (typeof previewStageIframe !== 'undefined') {
+        const nextSrc = buildPreviewStageSrc();
+        if (previewStageIframe.getAttribute('src') !== nextSrc) {
+          previewStageIframe.src = nextSrc;
+        }
+      }
+    }
+
+    obsUrlEl.textContent = `${location.origin}/stage`;
+    if (hhStageUrlEl) hhStageUrlEl.textContent = `${location.origin}/stage-host`;
+
+    copyObsBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(`${location.origin}${getActiveStagePath()}`);
+        copyObsBtn.textContent = 'Tersalin!';
+        setTimeout(() => { copyObsBtn.textContent = 'Salin URL'; }, 1400);
+      } catch {
+        copyObsBtn.textContent = 'Salin manual';
+      }
+    });
+
+    // Preset category filter
+    const presetCards = document.querySelectorAll('.preset-card');
+    function filterPresets(group) {
+      presetCards.forEach((card) => {
+        const show = group === 'all' || card.dataset.group === group;
+        card.style.display = show ? 'flex' : 'none';
+      });
+    }
+    document.querySelectorAll('#preset-tabs .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#preset-tabs .seg-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        filterPresets(btn.dataset.group);
+      });
+    });
+    filterPresets('popular');
+
+    // Studio Deck Tabs
+    document.querySelectorAll('.deck-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.deck-tab').forEach((t) => t.classList.remove('active'));
+        document.querySelectorAll('.deck-pane').forEach((p) => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(tab.dataset.pane).classList.add('active');
+      });
+    });
+
+    // BGM Sync
+    function syncBgmUi(bgm) {
+      if (!bgm) return;
+      bgmState = {
+        enabled: Boolean(bgm.enabled),
+        volume: Number(bgm.volume ?? 0.28),
+        track: bgm.track || 'upbeat-pop',
+        autoRotate: Boolean(bgm.autoRotate),
+      };
+      bgmToggleBtn.textContent = `Musik: ${bgmState.enabled ? 'Aktif' : 'Nonaktif'}`;
+      bgmToggleBtn.classList.toggle('join', bgmState.enabled);
+
+      bgmAutoRotateBtn.textContent = `Auto Ganti: ${bgmState.autoRotate ? 'On' : 'Off'}`;
+      bgmAutoRotateBtn.classList.toggle('warn-active', bgmState.autoRotate);
+
+      bgmTrackBtns.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.track === bgmState.track);
+      });
+
+      const pct = Math.round(bgmState.volume * 100);
+      bgmVolumeInput.value = String(pct);
+      bgmVolumeLabel.textContent = `${pct}%`;
+    }
+
+    async function sendBgmUpdate(patch) {
+      const res = await fetch('/api/bgm-control', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        syncBgmUi(data.bgm);
+      }
+    }
+
+    bgmToggleBtn.addEventListener('click', () => sendBgmUpdate({ enabled: !bgmState.enabled }));
+    bgmAutoRotateBtn.addEventListener('click', () => sendBgmUpdate({ autoRotate: !bgmState.autoRotate }));
+    bgmTrackBtns.forEach((btn) => btn.addEventListener('click', () => sendBgmUpdate({ track: btn.dataset.track })));
+    bgmVolumeInput.addEventListener('input', (e) => {
+      const pct = Number(e.target.value);
+      bgmVolumeLabel.textContent = `${pct}%`;
+      sendBgmUpdate({ volume: pct / 100 });
+    });
+
+    // Default AI Voice Sync
+    function renderDefaultVoiceClips(clips = []) {
+      const readyNum = clips.filter((c) => c.ready).length;
+      voiceReadyCount.textContent = `${readyNum}/${clips.length}`;
+      voiceClipGrid.innerHTML = '';
+      for (const clip of clips) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'voice-clip-card';
+
+        const head = document.createElement('div');
+        head.className = 'voice-clip-head';
+        const badge = document.createElement('span');
+        badge.className = 'voice-clip-badge';
+        badge.textContent = clip.topicLabel || clip.category;
+        const status = document.createElement('span');
+        status.className = `voice-clip-status${clip.ready ? '' : ' missing'}`;
+        status.textContent = clip.ready ? 'AI Siap' : 'Belum Ada';
+        head.append(badge, status);
+
+        const txt = document.createElement('div');
+        txt.className = 'voice-clip-text';
+        txt.textContent = clip.text;
+
+        card.append(head, txt);
+        card.addEventListener('click', () => {
+          fetch('/api/default-voices/play', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ clipId: clip.id }),
+          });
+        });
+        voiceClipGrid.appendChild(card);
+      }
+    }
+
+    function syncDefaultVoiceUi(dv) {
+      if (!dv) return;
+      defaultVoiceState = {
+        ...defaultVoiceState,
+        ...dv,
+        clips: Array.isArray(dv.clips) ? dv.clips : defaultVoiceState.clips,
+      };
+      voiceIdleToggleBtn.textContent = `Suara Diam: ${defaultVoiceState.idleEnabled ? 'Aktif' : 'Nonaktif'}`;
+      voiceIdleToggleBtn.classList.toggle('join', defaultVoiceState.idleEnabled);
+
+      voiceAutoSpillToggleBtn.textContent = `Auto-Spill Tema: ${defaultVoiceState.autoSpillEnabled !== false ? 'Aktif' : 'Nonaktif'}`;
+      voiceAutoSpillToggleBtn.classList.toggle('join', defaultVoiceState.autoSpillEnabled !== false);
+
+      voiceVideoPromoToggleBtn.textContent = `Video konten.siapp.in: ${defaultVoiceState.videoPromoEnabled !== false ? 'Aktif' : 'Nonaktif'}`;
+      voiceVideoPromoToggleBtn.classList.toggle('join', defaultVoiceState.videoPromoEnabled !== false);
+
+      voiceBridgeToggleBtn.textContent = `Suara Generate: ${defaultVoiceState.bridgeEnabled ? 'Aktif' : 'Nonaktif'}`;
+      voiceBridgeToggleBtn.classList.toggle('join', defaultVoiceState.bridgeEnabled);
+
+      voiceTokenSaverToggleBtn.textContent = `Hemat Token: ${defaultVoiceState.tokenSaverMode !== false ? 'Aktif' : 'Nonaktif'}`;
+      voiceTokenSaverToggleBtn.classList.toggle('join', defaultVoiceState.tokenSaverMode !== false);
+
+      const sec = Number(defaultVoiceState.idleIntervalSeconds || 10);
+      voiceIntervalInput.value = String(sec);
+      voiceIntervalLabel.textContent = `${sec}d`;
+
+      voiceGenerateBtn.disabled = Boolean(defaultVoiceState.isGenerating);
+      voiceGenerateBtn.textContent = defaultVoiceState.isGenerating ? 'Menggenerate...' : 'Generate Audio AI';
+
+      renderDefaultVoiceClips(defaultVoiceState.clips);
+    }
+
+    async function sendDefaultVoiceConfig(patch) {
+      const res = await fetch('/api/default-voices/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        syncDefaultVoiceUi(data.config);
+      }
+    }
+
+    voiceIdleToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ idleEnabled: !defaultVoiceState.idleEnabled }));
+    voiceAutoSpillToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ autoSpillEnabled: defaultVoiceState.autoSpillEnabled === false }));
+    voiceVideoPromoToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ videoPromoEnabled: defaultVoiceState.videoPromoEnabled === false }));
+    voiceBridgeToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ bridgeEnabled: !defaultVoiceState.bridgeEnabled }));
+    voiceTokenSaverToggleBtn.addEventListener('click', () => sendDefaultVoiceConfig({ tokenSaverMode: defaultVoiceState.tokenSaverMode === false }));
+
+    function syncKontenSummary(summary) {
+      if (!summary) return;
+      if (summary.count > 0) {
+        const s = summary.sections || {};
+        kontenSummaryLine.textContent = `konten.siapp.in: ${summary.count} video siap (${s.konten || 0} Konten Promo, ${s.katalog || 0} Katalog Tema, ${s.tutorial || 0} Tutorial). Tidak diputar otomatis saat tidak ada penonton; gunakan tombol di atas jika ingin memutar manual.`;
+      } else if (summary.lastError) {
+        kontenSummaryLine.textContent = `konten.siapp.in belum tersinkron (${summary.lastError}). Mode diam tetap di lobi menggunakan suara AI default.`;
+      }
+    }
+
+    document.getElementById('konten-play-promo').addEventListener('click', () => {
+      fetch('/api/konten/play', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pool: 'konten' }),
+      });
+    });
+    document.getElementById('konten-play-katalog').addEventListener('click', () => {
+      fetch('/api/konten/play', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pool: 'katalog' }),
+      });
+    });
+    document.getElementById('konten-stop-btn').addEventListener('click', () => {
+      fetch('/api/konten/stop', { method: 'POST' });
+    });
+    kontenSyncBtn.addEventListener('click', async () => {
+      kontenSyncBtn.disabled = true;
+      kontenSyncBtn.textContent = 'Menyinkronkan...';
+      try {
+        const res = await fetch('/api/konten/sync', { method: 'POST' });
+        const data = await res.json().catch(() => ({}));
+        if (data.summary) syncKontenSummary(data.summary);
+      } finally {
+        kontenSyncBtn.disabled = false;
+        kontenSyncBtn.textContent = 'Sinkron konten.siapp.in';
+      }
+    });
+    voiceIntervalInput.addEventListener('input', (e) => {
+      const sec = Number(e.target.value);
+      voiceIntervalLabel.textContent = `${sec}d`;
+      sendDefaultVoiceConfig({ idleIntervalSeconds: sec });
+    });
+    document.querySelectorAll('.voice-topic-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        fetch('/api/default-voices/play', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ topic: btn.dataset.topic }),
+        });
+      });
+    });
+    voiceGenerateBtn.addEventListener('click', async () => {
+      voiceGenerateBtn.disabled = true;
+      voiceGenerateBtn.textContent = 'Menggenerate...';
+      try {
+        const res = await fetch('/api/default-voices/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ force: false }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          syncDefaultVoiceUi({ clips: data.clips, isGenerating: false });
+        }
+      } finally {
+        voiceGenerateBtn.disabled = false;
+        voiceGenerateBtn.textContent = 'Generate Audio AI';
+      }
+    });
+
+    // Logs Rendering + Filtering
+    function matchesLogFilter(entry) {
+      if (currentLogFilter === 'all') return true;
+      if (currentLogFilter === 'chat-ai') return entry.level === 'chat' || entry.level === 'ai';
+      if (currentLogFilter === 'demo') return entry.level === 'demo' || entry.level === 'info';
+      return true;
+    }
+
+    function createLogNode(entry) {
+      const div = document.createElement('div');
+      div.className = `log-item ${entry.level || ''}`;
+      const small = document.createElement('small');
+      small.textContent = `[${entry.time}]`;
+      div.appendChild(small);
+
+      if (entry.level === 'chat') {
+        const strong = document.createElement('strong');
+        strong.textContent = `@${entry.viewer}: `;
+        div.appendChild(strong);
+        div.appendChild(document.createTextNode(entry.text || ''));
+      } else if (entry.level === 'ai') {
+        const strong = document.createElement('strong');
+        strong.textContent = `Host AI (${entry.mode}): `;
+        div.appendChild(strong);
+        div.appendChild(document.createTextNode(entry.text || ''));
+      } else {
+        div.appendChild(document.createTextNode(entry.text || ''));
+      }
+      return div;
+    }
+
+    function renderLogs() {
+      logsEl.innerHTML = '';
+      for (const entry of logBuffer) {
+        if (matchesLogFilter(entry)) {
+          logsEl.appendChild(createLogNode(entry));
+        }
+      }
+    }
+
+    function pushLog(entry) {
+      logBuffer.unshift(entry);
+      if (logBuffer.length > 40) logBuffer.pop();
+      renderLogs();
+    }
+
+    document.querySelectorAll('#log-filter-tabs .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#log-filter-tabs .seg-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentLogFilter = btn.dataset.log;
+        renderLogs();
+      });
+    });
+
+    // Category Chips + Theme Grid
+    function renderCategoryChips(catalog) {
+      const cats = ['ALL', ...new Set(catalog.map((t) => t.category))];
+      categoryFilterRow.innerHTML = '';
+      for (const cat of cats) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `seg-btn${activeCategory === cat ? ' active' : ''}`;
+        btn.textContent = cat === 'ALL' ? 'Semua' : cat;
+        btn.addEventListener('click', () => {
+          activeCategory = cat;
+          renderCategoryChips(fullCatalog);
+          renderManualButtons(fullCatalog, document.getElementById('theme-search').value);
+        });
+        categoryFilterRow.appendChild(btn);
+      }
+    }
+
+    function renderManualButtons(catalog, filter = '') {
+      const q = filter.trim().toLowerCase();
+      const filtered = catalog.filter((t) => {
+        const matchCat = activeCategory === 'ALL' || t.category === activeCategory;
+        if (!matchCat) return false;
+        if (!q) return true;
+        return (
+          t.name.toLowerCase().includes(q) ||
+          t.category.toLowerCase().includes(q) ||
+          t.id.toLowerCase().includes(q)
+        );
+      });
+
+      document.getElementById('theme-count').textContent = catalog.length;
+      manualThemesEl.innerHTML = '';
+      for (const theme of filtered) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `theme-item${theme.id === currentThemeId ? ' active' : ''}`;
+
+        const top = document.createElement('div');
+        top.className = 'theme-item-top';
+        const nameEl = document.createElement('span');
+        nameEl.className = 'theme-item-name';
+        nameEl.textContent = theme.name;
+        const priceEl = document.createElement('span');
+        priceEl.className = 'theme-item-price';
+        priceEl.textContent = theme.promo_price || theme.price || '';
+        top.append(nameEl, priceEl);
+
+        const meta = document.createElement('div');
+        meta.className = 'theme-item-meta';
+        meta.textContent = `${theme.category} • ${theme.tier || ''}`;
+
+        btn.append(top, meta);
+        btn.onclick = () =>
+          fetch('/api/manual-demo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ themeId: theme.id }),
+          });
+        manualThemesEl.appendChild(btn);
+      }
+    }
+
+    function setActiveThemeDisplay(theme) {
+      if (!theme) return;
+      currentThemeId = theme.id;
+      activeThemeLabel.textContent = `Tema: ${theme.name} (${theme.category})`;
+      renderManualButtons(fullCatalog, document.getElementById('theme-search').value);
+    }
+
+    function renderFaqCardButtons(cards) {
+      const container = document.getElementById('faq-card-buttons');
+      document.getElementById('faq-count').textContent = cards.length;
+      container.innerHTML = '';
+      for (const card of cards) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'faq-btn';
+
+        const badge = document.createElement('span');
+        badge.className = 'faq-btn-badge';
+        badge.textContent = card.badge || 'INFO LIVE';
+
+        const title = document.createElement('span');
+        title.className = 'faq-btn-title';
+        title.textContent = card.title;
+
+        const desc = document.createElement('span');
+        desc.className = 'faq-btn-desc';
+        desc.textContent = (card.points && card.points[0]) || '';
+
+        btn.append(badge, title, desc);
+        btn.onclick = () =>
+          fetch('/api/show-card', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cardId: card.id }),
+          });
+        container.appendChild(btn);
+      }
+    }
+
+    document.getElementById('theme-search').addEventListener('input', (e) => {
+      renderManualButtons(fullCatalog, e.target.value);
+    });
+
+    function connectWS() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${proto}//${location.host}/ws`);
+
+      ws.onopen = () => {
+        wsStatus.innerHTML = '<span class="status-dot"></span><span>WebSocket: Terhubung</span>';
+        wsStatus.className = 'status-pill ok';
+      };
+
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'init') {
+          geminiStatus.innerHTML = msg.state.geminiConfigured
+            ? '<span class="status-dot"></span><span>Gemini AI: Aktif</span>'
+            : '<span class="status-dot"></span><span>Mode Simulasi Offline</span>';
+          geminiStatus.className = msg.state.geminiConfigured ? 'status-pill ok' : 'status-pill warn';
+          queueStatus.textContent = `Antrean: ${msg.state.queueLength}`;
+          fullCatalog = msg.state.catalog || [];
+          currentThemeId = msg.state.currentTheme?.id || '';
+          if (msg.state.currentTheme) {
+            activeThemeLabel.textContent = `Tema: ${msg.state.currentTheme.name} (${msg.state.currentTheme.category})`;
+          }
+          renderCategoryChips(fullCatalog);
+          renderManualButtons(fullCatalog);
+          renderFaqCardButtons(msg.state.faqCards || []);
+          logBuffer = (msg.state.logs || []).slice();
+          renderLogs();
+          if (msg.state.bgm) syncBgmUi(msg.state.bgm);
+          if (msg.state.defaultVoice) syncDefaultVoiceUi(msg.state.defaultVoice);
+          if (msg.state.kontenSummary) syncKontenSummary(msg.state.kontenSummary);
+          if (msg.state.tiktok) syncTikTokUi(msg.state.tiktok);
+          if (msg.state.humanHost) syncHumanHostUi(msg.state.humanHost);
+          if (msg.state.game) {
+            gameRestartAlertEl?.classList.remove('visible');
+            syncGameUi(msg.state.game);
+          } else {
+            gameRestartAlertEl?.classList.add('visible');
+          }
+          if (Array.isArray(msg.state.liveComments)) {
+            liveCommentsBuffer = msg.state.liveComments.slice();
+            renderLiveComments();
+          }
+        } else if (msg.type === 'game_state') {
+          syncGameUi(msg.game);
+        } else if (msg.type === 'human_host_config') {
+          syncHumanHostUi(msg.humanHost);
+        } else if (msg.type === 'human_host_pin') {
+          humanHostState.pinnedQuestion = msg.pinnedQuestion || null;
+          renderLiveComments();
+        } else if (msg.type === 'live_comment' && msg.entry) {
+          liveCommentsBuffer.unshift(msg.entry);
+          if (liveCommentsBuffer.length > 30) liveCommentsBuffer.pop();
+          renderLiveComments();
+        } else if (msg.type === 'konten_synced') {
+          syncKontenSummary(msg.summary);
+        } else if (msg.type === 'tiktok_status') {
+          syncTikTokUi(msg.tiktok);
+        } else if (msg.type === 'show_demo') {
+          setActiveThemeDisplay(msg.theme);
+        } else if (msg.type === 'bgm_control') {
+          syncBgmUi(msg.bgm);
+        } else if (msg.type === 'default_voice_config') {
+          syncDefaultVoiceUi(msg.defaultVoice);
+        } else if (msg.type === 'default_voices_updated') {
+          syncDefaultVoiceUi({ clips: msg.clips, isGenerating: msg.isGenerating });
+        } else if (msg.type === 'queue_update') {
+          queueStatus.textContent = `Antrean: ${msg.queueLength}`;
+        } else if (msg.type === 'log') {
+          pushLog(msg.entry);
+        }
+      };
+
+      ws.onclose = () => {
+        wsStatus.innerHTML = '<span class="status-dot"></span><span>WebSocket: Terputus</span>';
+        wsStatus.className = 'status-pill warn';
+        setTimeout(connectWS, 1500);
+      };
+    }
+
+    const previewStageIframe = document.getElementById('preview-stage-iframe');
+    const toggleGuideBtn = document.getElementById('toggle-tiktok-guide');
+    const togglePreviewMuteBtn = document.getElementById('toggle-preview-mute');
+    let guideOn = false;
+    let previewMuted = true;
+    try {
+      const savedMute = localStorage.getItem('previewAudioMuted');
+      if (savedMute === 'false') previewMuted = false;
+    } catch {}
+
+    function buildPreviewStageSrc() {
+      const params = [];
+      if (guideOn || humanHostState.showGuide) params.push('guide=1');
+      if (previewMuted && !humanHostState.enabled) params.push('preview_mute=1');
+      const base = getActiveStagePath();
+      return params.length ? `${base}?${params.join('&')}` : base;
+    }
+
+    function syncHumanHostUi(hh) {
+      if (!hh) return;
+      const prevEnabled = humanHostState.enabled;
+      const prevGuide = humanHostState.showGuide;
+      humanHostState = { ...humanHostState, ...hh };
+
+      const isHuman = Boolean(humanHostState.enabled);
+      modeBtnAi.classList.toggle('active', !isHuman);
+      modeBtnHuman.classList.toggle('active', isHuman);
+      document.getElementById('col-main').classList.toggle('mode-human', isHuman);
+      humanHostPanel.style.display = isHuman ? 'block' : 'none';
+      humanCommentsCard.style.display = isHuman ? 'block' : 'none';
+
+      document.querySelectorAll('#hh-layout-btns .hh-pill-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.layout === humanHostState.layout);
+      });
+      const customWpBtn = document.getElementById('hh-wp-custom-btn');
+      if (customWpBtn) {
+        customWpBtn.style.display = humanHostState.customWallpaperUrl ? 'inline-flex' : 'none';
+      }
+      document.querySelectorAll('#hh-wallpaper-btns .hh-pill-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.wp === (humanHostState.wallpaper || 'cozy-cream'));
+      });
+
+      const setToggle = (id, label, active) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = `${label}: ${active ? 'On' : 'Off'}`;
+        el.classList.toggle('active', Boolean(active));
+      };
+      setToggle('hh-toggle-guide', 'Panduan Posisi Wajah', humanHostState.showGuide);
+      setToggle('hh-toggle-ambient', 'Partikel Bokeh', humanHostState.ambientParticles !== false);
+      setToggle('hh-toggle-plaque', 'Plakat Promo', humanHostState.showPromoPlaque !== false);
+      setToggle('hh-toggle-autosync', 'Auto-Sync Katalog', humanHostState.autoSyncComments !== false);
+      setToggle('hh-toggle-spotlight', 'Spotlight Komen', humanHostState.showCommentSpotlight !== false);
+      setToggle('hh-toggle-toast', 'Toast Follow/Gift', humanHostState.showActivityToast !== false);
+      setToggle('hh-toggle-autorotate', 'Putar Katalog', humanHostState.autoRotateCatalog);
+
+      document.getElementById('hh-promo-tag').value = humanHostState.promoTag || 'COBA GRATIS';
+      document.getElementById('hh-promo-title').value = humanHostState.promoTitle || '100++ Tema Undangan';
+      document.getElementById('hh-promo-sub').value = humanHostState.promoSub || 'Tanya tema di komentar';
+
+      if (prevEnabled !== isHuman || prevGuide !== humanHostState.showGuide) {
+        updateStageUrlsUi();
+      }
+      renderLiveComments();
+    }
+
+    async function sendHumanHostConfig(patch) {
+      try {
+        const res = await fetch('/api/human-host/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patch),
+        });
+        if (!res.ok) {
+          pushLog({
+            level: 'error',
+            time: new Date().toLocaleTimeString('id-ID'),
+            text: `Endpoint /api/human-host/config belum aktif (HTTP ${res.status}). Silakan restart server Node.js lalu refresh halaman.`,
+          });
+          return;
+        }
+        const data = await res.json();
+        syncHumanHostUi(data.humanHost);
+      } catch (err) {
+        pushLog({
+          level: 'error',
+          time: new Date().toLocaleTimeString('id-ID'),
+          text: `Gagal menghubungi server: ${err.message}`,
+        });
+      }
+    }
+
+    function renderLiveComments() {
+      if (!hhLiveCommentsEl) return;
+      if (liveCommentsBuffer.length === 0) {
+        hhLiveCommentsEl.innerHTML = '<div style="font-size:12px;color:var(--text-muted);">Belum ada komentar masuk. Komentar TikTok Live atau Simulator akan muncul di sini lengkap dengan tombol Pin &amp; saran tema 1-klik.</div>';
+        return;
+      }
+      hhLiveCommentsEl.innerHTML = '';
+      const pinnedId = humanHostState.pinnedQuestion?.id || '';
+      for (const item of liveCommentsBuffer) {
+        const row = document.createElement('div');
+        row.className = 'live-cmt-item';
+
+        const head = document.createElement('div');
+        head.className = 'live-cmt-head';
+        const userSpan = document.createElement('span');
+        userSpan.className = 'live-cmt-user';
+        userSpan.textContent = `@${item.viewerName} • ${item.time || ''}`;
+        const pinBtn = document.createElement('button');
+        pinBtn.type = 'button';
+        const isPinned = pinnedId && pinnedId === item.id;
+        pinBtn.className = `hh-pill-btn${isPinned ? ' active' : ''}`;
+        pinBtn.textContent = isPinned ? 'Terpin di Layar' : 'Pin ke Layar';
+        pinBtn.addEventListener('click', () => {
+          fetch('/api/human-host/pin-comment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(isPinned ? { clear: true } : { commentId: item.id }),
+          });
+        });
+        head.append(userSpan, pinBtn);
+
+        const textDiv = document.createElement('div');
+        textDiv.className = 'live-cmt-text';
+        textDiv.textContent = item.comment;
+
+        row.append(head, textDiv);
+
+        if (Array.isArray(item.suggestedActions) && item.suggestedActions.length > 0) {
+          const actRow = document.createElement('div');
+          actRow.className = 'live-cmt-actions';
+          for (const act of item.suggestedActions) {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'suggest-chip';
+            chip.textContent = act.label || 'Terapkan';
+            chip.addEventListener('click', () => {
+              fetch('/api/human-host/apply-comment-action', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: act }),
+              });
+            });
+            actRow.appendChild(chip);
+          }
+          row.appendChild(actRow);
+        }
+
+        hhLiveCommentsEl.appendChild(row);
+      }
+    }
+
+    modeBtnAi.addEventListener('click', () => sendHumanHostConfig({ enabled: false }));
+    modeBtnHuman.addEventListener('click', () => sendHumanHostConfig({ enabled: true }));
+
+    document.querySelectorAll('#hh-layout-btns .hh-pill-btn').forEach((btn) => {
+      btn.addEventListener('click', () => sendHumanHostConfig({ layout: btn.dataset.layout }));
+    });
+    document.querySelectorAll('#hh-wallpaper-btns .hh-pill-btn').forEach((btn) => {
+      btn.addEventListener('click', () => sendHumanHostConfig({ wallpaper: btn.dataset.wp }));
+    });
+    document.getElementById('hh-wp-upload').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const res = await fetch('/api/human-host/upload-wallpaper', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ dataUrl: reader.result }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            pushLog({ level: 'error', time: new Date().toLocaleTimeString('id-ID'), text: data.error || 'Gagal upload wallpaper.' });
+          } else if (data.humanHost) {
+            syncHumanHostUi(data.humanHost);
+          }
+        } catch (err) {
+          pushLog({ level: 'error', time: new Date().toLocaleTimeString('id-ID'), text: `Gagal upload wallpaper: ${err.message}` });
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('hh-toggle-guide').addEventListener('click', () => sendHumanHostConfig({ showGuide: !humanHostState.showGuide }));
+    document.getElementById('hh-toggle-ambient').addEventListener('click', () => sendHumanHostConfig({ ambientParticles: humanHostState.ambientParticles === false }));
+    document.getElementById('hh-toggle-plaque').addEventListener('click', () => sendHumanHostConfig({ showPromoPlaque: humanHostState.showPromoPlaque === false }));
+    document.getElementById('hh-toggle-autosync').addEventListener('click', () => sendHumanHostConfig({ autoSyncComments: humanHostState.autoSyncComments === false }));
+    document.getElementById('hh-toggle-spotlight').addEventListener('click', () => sendHumanHostConfig({ showCommentSpotlight: humanHostState.showCommentSpotlight === false }));
+    document.getElementById('hh-toggle-toast').addEventListener('click', () => sendHumanHostConfig({ showActivityToast: humanHostState.showActivityToast === false }));
+    document.getElementById('hh-toggle-autorotate').addEventListener('click', () => sendHumanHostConfig({ autoRotateCatalog: !humanHostState.autoRotateCatalog }));
+
+    document.getElementById('hh-fx-like').addEventListener('click', () => {
+      fetch('/api/human-host/effect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ effect: 'like_burst', count: 14 }) });
+    });
+    document.getElementById('hh-fx-gift').addEventListener('click', () => {
+      fetch('/api/human-host/effect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ effect: 'gift_burst', viewerName: 'Budi', giftName: 'Mawar' }) });
+    });
+    document.getElementById('hh-fx-follow').addEventListener('click', () => {
+      fetch('/api/human-host/effect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ effect: 'follow_toast', viewerName: 'Nadia' }) });
+    });
+    const unpinAction = () => fetch('/api/human-host/pin-comment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clear: true }) });
+    document.getElementById('hh-fx-unpin').addEventListener('click', unpinAction);
+    document.getElementById('hh-unpin-top-btn').addEventListener('click', unpinAction);
+    document.getElementById('hh-fx-clear-cards').addEventListener('click', () => {
+      fetch('/api/human-host/effect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ effect: 'clear_cards' }) });
+    });
+    document.getElementById('hh-fx-close-picker').addEventListener('click', () => {
+      fetch('/api/human-host/effect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ effect: 'close_picker' }) });
+    });
+
+    document.getElementById('hh-plaque-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendHumanHostConfig({
+        promoTag: document.getElementById('hh-promo-tag').value,
+        promoTitle: document.getElementById('hh-promo-title').value,
+        promoSub: document.getElementById('hh-promo-sub').value,
+      });
+    });
+
+    document.querySelectorAll('.picker-push-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cat = btn.dataset.cat;
+        fetch('/api/human-host/show-choices', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ category: cat, title: `Koleksi ${cat}` }),
+        });
+      });
+    });
+
+    function renderPreviewMuteUi() {
+      togglePreviewMuteBtn.innerHTML = previewMuted
+        ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg><span>Suara: Bisukan</span>'
+        : '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg><span>Suara: Aktif</span>';
+      togglePreviewMuteBtn.classList.toggle('warn-active', previewMuted);
+    }
+
+    previewStageIframe.addEventListener('load', () => {
+      if (previewStageIframe.contentWindow) {
+        previewStageIframe.contentWindow.postMessage({ type: 'SET_PREVIEW_MUTE', muted: previewMuted }, '*');
+      }
+    });
+
+    togglePreviewMuteBtn.addEventListener('click', () => {
+      previewMuted = !previewMuted;
+      try { localStorage.setItem('previewAudioMuted', String(previewMuted)); } catch {}
+      renderPreviewMuteUi();
+      if (previewStageIframe.contentWindow) {
+        previewStageIframe.contentWindow.postMessage({ type: 'SET_PREVIEW_MUTE', muted: previewMuted }, '*');
+      }
+    });
+
+    renderPreviewMuteUi();
+    if (previewStageIframe.getAttribute('src') !== buildPreviewStageSrc()) {
+      previewStageIframe.src = buildPreviewStageSrc();
+    }
+
+    toggleGuideBtn.addEventListener('click', () => {
+      guideOn = !guideOn;
+      previewStageIframe.src = buildPreviewStageSrc();
+      toggleGuideBtn.textContent = guideOn ? 'Batas: On' : 'Batas: Off';
+      toggleGuideBtn.classList.toggle('warn-active', guideOn);
+    });
+
+    connectWS();
+
+    async function sendComment(viewerName, comment, btn = null) {
+      const data = await apiPost('/api/simulate-comment', { viewerName, comment, forceSwitch: true }, { btn });
+      if (data?.instantGameCommand) {
+        showStudioToast(`Perintah game "${comment}" langsung dijalankan!`, 'ok');
+      } else if (data?.deduped) {
+        showStudioToast('Komentar sama barusan dikirim.', 'warn');
+      } else if (data?.ok) {
+        showStudioToast(`Komentar @${viewerName} masuk antrean (${data.queued}).`, 'ok');
+      }
+    }
+
+    document.getElementById('sim-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const viewer = document.getElementById('viewer-input').value.trim() || 'Penonton';
+      const commentEl = document.getElementById('comment-input');
+      const comment = commentEl.value.trim();
+      if (!comment) return;
+      commentEl.value = '';
+      await sendComment(viewer, comment);
+    });
+
+    document.getElementById('btn-sim-join').addEventListener('click', () => {
+      const viewer = document.getElementById('viewer-input').value.trim() || 'Siti';
+      fetch('/api/simulate-join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ viewerName: viewer }),
+      });
+    });
+
+    const randomNames = ['Andi', 'Nadia', 'Bima', 'Putri', 'Rizky', 'Tari', 'Fajar'];
+    document.getElementById('btn-sim-random-join').addEventListener('click', () => {
+      const pick = randomNames[Math.floor(Math.random() * randomNames.length)];
+      fetch('/api/simulate-join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ viewerName: pick }),
+      });
+    });
+
+    document.getElementById('btn-sim-leave').addEventListener('click', () => {
+      const viewer = document.getElementById('viewer-input').value.trim() || 'Siti';
+      fetch('/api/simulate-leave', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ viewerName: viewer }),
+      });
+    });
+
+    document.getElementById('btn-sim-random-leave').addEventListener('click', () => {
+      fetch('/api/simulate-leave', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+    });
+
+    document.querySelectorAll('.preset').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sendComment(btn.dataset.name, btn.dataset.msg, btn);
+      });
+    });
+
+    document.querySelectorAll('.ctrl-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        fetch('/api/control-demo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: btn.dataset.action,
+            section: btn.dataset.section || null,
+          }),
+        });
+      });
+    });
+
+    let gameState = { enabled: true, level: 1, xp: 0, xpTarget: 100, totalLikes: 0, worldMood: 'day', battle: { active: false } };
+    const gameStatusPill = document.getElementById('game-status-pill');
+    const gameStatusText = document.getElementById('game-status-text');
+    const gameToggleBtn = document.getElementById('game-toggle-btn');
+    const gameMoodBadge = document.getElementById('game-mood-badge');
+    const gameLikesBadge = document.getElementById('game-likes-badge');
+    const gameBattleStatusEl = document.getElementById('game-battle-status');
+    const gameBattleMatchupEl = document.getElementById('game-battle-matchup');
+    const gameBattleStartBtn = document.getElementById('game-battle-start');
+    const gameBattleFinishBtn = document.getElementById('game-battle-finish');
+    const gameBattleStopBtn = document.getElementById('game-battle-stop');
+    const MOOD_LABELS = { day: 'Siang', golden: 'Senja', evening: 'Malam' };
+
+    function syncGameUi(g) {
+      if (!g) return;
+      gameState = { ...gameState, ...g };
+      const active = Boolean(gameState.enabled);
+      gameStatusPill.className = active ? 'status-pill ok' : 'status-pill';
+      gameStatusText.textContent = active
+        ? `LVL ${gameState.level || 1} (${gameState.levelTitle || ''}) • ${gameState.xp || 0}/${gameState.xpTarget || 100} XP`
+        : 'Mode Game Nonaktif';
+      gameToggleBtn.textContent = active ? 'Mode Game: Aktif' : 'Mode Game: Nonaktif';
+      gameToggleBtn.classList.toggle('join', active);
+
+      const mood = gameState.worldMood || 'day';
+      gameMoodBadge.textContent = `Aktif: ${MOOD_LABELS[mood] || 'Siang'}`;
+      document.querySelectorAll('#game-mode-card [data-mood]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mood === mood);
+      });
+      gameLikesBadge.textContent = `${gameState.totalLikes || 0} Tap`;
+
+      const battleOn = Boolean(active && gameState.battle?.active);
+      gameBattleStatusEl.classList.toggle('visible', battleOn);
+      if (battleOn) {
+        const b = gameState.battle;
+        gameBattleMatchupEl.textContent = `[1] ${b.leftLabel} (${b.leftVotes})  vs  [2] ${b.rightLabel} (${b.rightVotes})`;
+      }
+      gameBattleStartBtn.textContent = battleOn ? 'Acak Ulang Battle' : 'Mulai Battle 2 Tema';
+      gameBattleFinishBtn.style.display = battleOn ? 'inline-flex' : 'none';
+      gameBattleStopBtn.style.display = battleOn ? 'inline-flex' : 'none';
+    }
+
+    gameToggleBtn.addEventListener('click', async () => {
+      const next = !gameState.enabled;
+      const data = await apiPost('/api/game/config', { enabled: next }, {
+        btn: gameToggleBtn,
+        successText: next ? 'Mode Game diaktifkan' : 'Mode Game dimatikan',
+      });
+      if (data?.game) syncGameUi(data.game);
+    });
+    document.querySelectorAll('#game-mode-card [data-mood]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const mood = btn.dataset.mood;
+        const data = await apiPost('/api/game/config', { worldMood: mood }, {
+          btn,
+          successText: `Suasana taman diubah ke ${MOOD_LABELS[mood] || mood}`,
+        });
+        if (data?.game) syncGameUi(data.game);
+      });
+    });
+    document.getElementById('game-party-btn').addEventListener('click', (e) => {
+      apiPost('/api/game/action', { action: 'party' }, { btn: e.currentTarget, successText: 'Pesta joget dimulai!' });
+    });
+    document.getElementById('game-levelup-btn').addEventListener('click', async (e) => {
+      const data = await apiPost('/api/game/action', { action: 'level_up' }, { btn: e.currentTarget, successText: 'Gerai naik Level!' });
+      if (data?.game) syncGameUi(data.game);
+    });
+    document.getElementById('game-reset-btn').addEventListener('click', async (e) => {
+      const data = await apiPost('/api/game/config', { resetScore: true, worldMood: 'day' }, { btn: e.currentTarget, successText: 'Skor & Level direset.' });
+      if (data?.game) syncGameUi(data.game);
+    });
+    gameBattleStartBtn.addEventListener('click', async () => {
+      const data = await apiPost('/api/game/action', { action: 'start_battle' }, { btn: gameBattleStartBtn, successText: 'Battle 2 Tema dimulai!' });
+      if (data?.game) syncGameUi(data.game);
+    });
+    gameBattleFinishBtn.addEventListener('click', async () => {
+      const data = await apiPost('/api/game/action', { action: 'finish_battle' }, { btn: gameBattleFinishBtn, successText: 'Pemenang Battle ditampilkan!' });
+      if (data?.game) syncGameUi(data.game);
+    });
+    gameBattleStopBtn.addEventListener('click', async () => {
+      const data = await apiPost('/api/game/action', { action: 'stop_battle' }, { btn: gameBattleStopBtn, successText: 'Battle dibatalkan.' });
+      if (data?.game) syncGameUi(data.game);
+    });
+    document.getElementById('game-sim-like').addEventListener('click', async (e) => {
+      await apiPost('/api/human-host/effect', { effect: 'like_burst', viewerName: 'Penonton', count: 25 }, {
+        btn: e.currentTarget,
+        successText: '+25 Tap Like dikirim!',
+      });
+    });
+  </script>
+</body>
+</html>

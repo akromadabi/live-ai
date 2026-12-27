@@ -1,0 +1,1240 @@
+import { GoogleGenAI } from '@google/genai';
+import fs from 'node:fs';
+import path from 'node:path';
+import { loadFaqCards, matchFaqCards, normalizeCommentText, hasKeywordMatch } from './faqCards.js';
+import { formatSpokenViewerName, getDayPeriod } from './greetings.js';
+import { classifySensitiveComment, sanitizeReplyForTikTokLive } from './safety.js';
+import { matchCasualConversation } from './casualChat.js';
+
+/**
+ * Load invitation themes from catalog.json.
+ * @param {string} catalogPath
+ * @returns {Array<object>}
+ */
+export function loadCatalog(catalogPath) {
+  const raw = fs.readFileSync(catalogPath, 'utf-8');
+  return JSON.parse(raw);
+}
+
+const PLATFORM_FEATURES_KNOWLEDGE = [
+  `Konsep Layanan, Katalog & Cara Order Siapp.in:`,
+  `- Katalog Lengkap: Ada 100++ tema siap pakai yang bisa dilihat dan dicoba langsung lewat tautan di profil akun kami. Di live ini juga bisa langsung minta sepil tema apa saja.`,
+  `- Konsep & Cara Order: Sistem mandiri praktis lewat formulir di tautan profil. Bisa daftar & coba GRATIS dulu dengan data sendiri, baru pilih paket & bayar instan via QRIS, Virtual Account, atau Transfer Bank — langsung aktif otomatis dalam hitungan detik.`,
+  `- Fleksibilitas: Setelah aktif, bebas edit teks/foto/acara dan bebas ganti tema kapan saja lewat dashboard user di HP tanpa biaya tambahan.`,
+  `- Custom Link & Domain: Bisa pilih link undangan unik sendiri (/u/nama) atau hubungkan Custom Domain pribadi.`,
+  ``,
+  `Fitur Utama & Pengaturan Dashboard User Siapp.in:`,
+  `- Tampilan & Navigasi: Tombol Auto Scroll otomatis, Menu Navigasi section, atur urutan/sembunyikan section, Mode Tanpa Foto (inisial elegan untuk konsep syar'i), Efek Partikel (sakura/salju/daun), Animasi tema, Ganti Bahasa (ID/EN).`,
+  `- Data & Media: Profil Mempelai + sosmed, Multi-Acara (Akad, Resepsi, Ngunduh Mantu) + Countdown & WIB/WITA/WIT, Galeri Foto (crop & fokus HP, slideshow cover), Album Video & background video, Musik Latar (koleksi / upload & crop MP3 sendiri / bisa dimatikan untuk konsep syar'i), Kisah Cinta, Dress Code, Turut Mengundang & kutipan ayat/agama.`,
+  `- Tamu, Privasi & Hari-H: Import Tamu Excel/CSV/teks, Kirim pesan undangan otomatis ke tamu ({nama}/{link}/{pin}) + status dibaca, Link Cepat (?to=Nama) tanpa login, Sesi Jam Hadir & batasi acara per tamu, Kunci PIN (global/unik per tamu), Mode Privat Anti-Forward (maks 3 perangkat) & anti-index Google, RSVP & Buku Ucapan, QR Code Check-in + QR Scanner + Layar Sapa.`,
+  `- Hadiah & Jenis Acara: Amplop Digital (Bank/Dompet Digital), Kado Fisik, Live Streaming, Kartu Ucapan Digital, Undangan AR 3D & Diorama 3D. Bisa untuk Nikah, Ultah, Aqiqah, Khitan, Wisuda, Anniversary, hingga Grand Opening Bisnis.`,
+  `- Paket Resmi: Silver (Rp 40rb, 60 hari, 100 tamu, tanpa foto, amplop & RSVP), Gold (Rp 100rb, 90 hari, 250 tamu, foto mempelai, 10 galeri & video, tema Royal/Social), Platinum (Rp 200rb, 180 hari, 500 tamu, 20 galeri, QR Check-in, tema Diorama 3D & Interactive Room), serta Free Trial (Coba Gratis).`,
+].join('\n');
+
+const THEME_FAMILIES = {
+  'Lux Series': {
+    summary: 'desain minimalis bersih dan elegan, cocok juga untuk mode tanpa foto',
+    tier: 'Silver (Rp 40rb)',
+  },
+  'Royal Classic': {
+    summary: 'gaya klasik mewah bernuansa floral, emas, hingga buku undangan',
+    tier: 'Silver Rp 40rb & Gold/Platinum Rp 79rb',
+  },
+  Traditional: {
+    summary: 'nuansa adat nusantara dan budaya seperti Jawa, Sunda, Bali, Minang, hingga Wayang',
+    tier: 'Silver Rp 40rb & Gold/Platinum Rp 79rb',
+  },
+  'IG Story': {
+    summary: 'tampilan vertikal modern ala Instagram Story yang tinggal tap/swipe',
+    tier: 'Gold/Platinum (Rp 79rb)',
+  },
+  'Social & Platform': {
+    summary: 'konsep unik parodi aplikasi populer seperti Netflix, Spotify, TikTok, IG, WhatsApp',
+    tier: 'Gold/Platinum (Rp 79rb)',
+  },
+  'Sketch Journey': {
+    summary: 'ilustrasi sketsa tangan dan cat air artistik yang hangat',
+    tier: 'Gold/Platinum (Rp 79rb)',
+  },
+  'Pocket Pop': {
+    summary: 'gaya retro gadget, tamagotchi, dan pop card yang gemas',
+    tier: 'Gold/Platinum (Rp 79rb)',
+  },
+  'Vintage & Retro': {
+    summary: 'nuansa koran klasik, polaroid, kaset vinyl, dan tulisan tangan',
+    tier: 'Gold/Platinum (Rp 79rb)',
+  },
+  Playful: {
+    summary: 'tema karakter seru dan ceria seperti astronot, fairytale, hingga spiderman',
+    tier: 'Gold/Platinum (Rp 79rb)',
+  },
+  'Game & Sport': {
+    summary: 'tema klub sepak bola favorit dan game Mobile Legends',
+    tier: 'Gold/Platinum (Rp 79rb)',
+  },
+  'Diorama 3D': {
+    summary: 'dunia miniatur 3D interaktif yang bisa diputar, termasuk Roblox, Masjid, dan Joglo Jawa',
+    tier: 'Platinum (Rp 149rb)',
+  },
+  'Interactive Room': {
+    summary: 'ruangan 3D interaktif ala kamar bertema adat dan negara seperti Bali, Jepang, Jawa, Maroko',
+    tier: 'Platinum (Rp 149rb)',
+  },
+  'Story Canvas': {
+    summary: 'cerita visual sinematik 3D ala Mental Canvas yang beranimasi antar adegan',
+    tier: 'Platinum (Rp 149rb)',
+  },
+};
+
+/**
+ * Build the Indonesian system instruction for the TikTok Live AI host.
+ */
+function buildSystemInstruction({
+  brandName,
+  orderCta,
+  sellingChannel = 'bio',
+  catalog,
+  currentThemeId,
+  faqCards = [],
+  activeChoices = null,
+  recentHistory = [],
+  viewerName = '',
+  spokenName = '',
+  isReturningVisitor = false,
+  visitCount = 1,
+}) {
+  // Format ringkas 1 baris per tema agar hemat token meski katalog berisi 90+ tema asli
+  const catalogLines = catalog
+    .map((item) => `${item.id} | ${item.name} | ${item.category} | ${item.tier || ''} | ${item.promo_price}`)
+    .join('\n');
+
+  const familyLines = Object.entries(THEME_FAMILIES)
+    .map(([name, info]) => `- ${name} (${info.tier}): ${info.summary}`)
+    .join('\n');
+
+  const cardLines = faqCards.map((c) => `${c.id} (${c.title})`).join(' | ');
+  const faqAnswerLines = faqCards
+    .filter((c) => c.answer)
+    .map((c) => `- [${c.id}] ${c.title}: ${c.answer}`)
+    .join('\n');
+
+  const activeChoicesText =
+    activeChoices && Array.isArray(activeChoices.themes) && activeChoices.themes.length > 0
+      ? `Pilihan tema yang SEDANG TAMPIL di layar HP (${activeChoices.title}): ${activeChoices.themes
+          .map((t, idx) => `${idx + 1}. ${t.id} (${t.name}, ${t.category}, ${t.promo_price})`)
+          .join('; ')}.`
+      : 'Saat ini layar HP sedang menampilkan 1 tema demo langsung (bukan daftar pilihan).';
+
+  const historyText =
+    Array.isArray(recentHistory) && recentHistory.length > 0
+      ? `Percakapan live terakhir:\n${recentHistory
+          .slice(-3)
+          .map((h) => `- @${h.viewerName}: "${h.comment}" -> Host: "${h.replyText}"`)
+          .join('\n')}`
+      : '';
+
+  return [
+    `Kamu adalah host Live TikTok manusia untuk "${brandName}". Gaya bicaramu santai, natural, to-the-point seperti orang Indonesia live jualan (BUKAN seperti robot/CS).`,
+    `Penonton sering memakai singkatan chat TikTok (brp=berapa, bs=bisa, tnp=tanpa, gk/ga=tidak, klo=kalau, pke=pakai, lgsg=langsung, va=virtual account, wa=whatsapp). Pahami maksudnya secara alami.`,
+    `Aturan WAJIB:`,
+    `- Jawab SINGKAT & PADAT: 1-2 kalimat untuk 1 pertanyaan (~10-24 kata), atau 2-3 kalimat padat (maks ~45 kata) jika penonton bertanya 2 hal sekaligus atau menanyakan keluarga tema.`,
+    `- WAJIB jawab SEMUA pertanyaan dalam komentar penonton! Contoh jika ditanya harga DAN order dimana, atau tanya mode tanpa foto DAN lagu sendiri, jawab keduanya dalam satu balasan.`,
+    `- Jawab langsung inti pertanyaannya berdasarkan daftar fitur, FAQ resmi, keluarga tema, & katalog di bawah, jangan mengarang fitur/harga.`,
+    `- JANGAN selipkan promo/CTA order di setiap jawaban; sebutkan CTA (${orderCta}) HANYA jika penonton bertanya cara order/beli.`,
+    `- Jangan pakai markdown, emoji, atau kata-kata kaku seperti "tentu saja", "dengan senang hati", "berikut adalah".`,
+    spokenName ? `- Panggil penonton ini dengan nama "${spokenName}"${spokenName !== viewerName ? ` (JANGAN sebut deretan angka di belakang username "${viewerName}")` : ''}.` : '',
+    isReturningVisitor ? `- Penonton "${spokenName || viewerName}" ini datang kembali untuk ke-${visitCount} kalinya! Sapa balik secara singkat & hangat (variasikan gaya sapaan kembali, misal senang lihat dia mampir lagi) sebelum menjawab pertanyaannya.` : '',
+    `- Waktu lokal saat ini: ${getDayPeriod()}. Boleh selipkan sapaan pagi/siang/sore/malam secara natural sesekali jika pas, tapi JANGAN selalu di setiap kalimat.`,
+    ``,
+    `Aturan tampilan demo, pilihan di HP & keluarga tema:`,
+    `- Tema aktif saat ini: "${currentThemeId}".`,
+    `- ${activeChoicesText}`,
+    `- Jika penonton merujuk pilihan yang sedang tampil di layar HP (misal "yang paling murah mana", "pilih nomor 2", "yang 3D mana") atau merujuk tema aktif ("ini harganya berapa", "ini masuk keluarga apa"), jawab sesuai konteks tersebut dan panggil "show_demo" jika mereka memilih salah satu.`,
+    `- Jika pertanyaan cocok dengan BANYAK tema sekaligus, menanyakan rekomendasi/best seller, atau menanyakan keluarga/kategori tema (misal "tema jawa ada apa saja", "sepil tema 3d", "ada tema ig story", "tema ini masuk keluarga apa"):`,
+    `  1) Panggil "show_theme_choices" dengan daftar theme_id yang cocok agar user bisa melihat nomor dan nama temanya di layar HP.`,
+    `  2) BACAKAN dengan ramah nama-nama tema yang muncul di layar (contoh sebutkan urutan nomor 1, 2, 3...) beserta ciri nuansa desainnya secara ringkas, TANPA menyebut harga kecuali penonton menanyakan harga.`,
+    `- Jika penonton menyebut 1 tema spesifik ATAU meminta bagian tertentu (misal "lihat tema jawa bagian mempelai"): panggil "show_demo" untuk tema yang paling cocok, dan panggil "control_demo" dengan action="goto_section" jika meminta bagian tertentu (mempelai/couple, acara/event, galeri/gallery, rsvp, amplop/gift, kisah/story).`,
+    `- Jika penonton menanyakan nomor WA, nomor kontak, nomor pesan, nomor telepon, atau kontak admin, JANGAN mengarang atau mengulang nomor HP; arahkan sesuai kanal (${sellingChannel === 'tiktok_shop' ? 'cek keranjang kuning di bawah' : orderCta}) dan ${sellingChannel === 'tiktok_shop' ? 'JANGAN arahkan keluar ke link bio/aplikasi luar' : 'panggil "show_info_card" dengan "kontak-bio"'}.`,
+    `- Aturan Keamanan Live TikTok WAJIB: JANGAN pernah menyebut nomor HP, URL website mentah, atau nama platform luar (WhatsApp/WA, Shopee, Tokopedia, Telegram, Dana/GoPay/OVO) dalam ucapanmu. Jika ada komentar kasar/menghina/spam/judi, tanggapi singkat dengan sopan tanpa mengulang kata kasarnya. Jika ada yang ragu/tuduh penipuan, jelaskan bisa Coba Gratis dulu dengan data sendiri sebelum bayar.`,
+    `- Jika penonton melontarkan pertanyaan umum atau obrolan santai (misal "ini jualan kak?", "serius harga mulai 40k?", "belum nikah / cuma lihat-lihat", "halo / assalamualaikum", pujian), jawab dengan hangat, antusias, dan natural layaknya host manusia; tegaskan paket Silver mulai 40 ribu aktif 60 hari dan bisa coba gratis dulu.`,
+    `- Jika penonton bertanya topik FAQ (katalog, order, kontak-bio, free trial, harga, pembayaran, revisi, fitur dashboard, tamu/WA/amplop, privasi/tanpa foto, masa aktif, acara non-nikah), panggil "show_info_card" (boleh panggil hingga 2 card_id jika 2 topik ditanyakan sekaligus) dari daftar: ${cardLines}.`,
+    historyText ? `\n${historyText}` : '',
+    ``,
+    `Ringkasan Jawaban FAQ Resmi:`,
+    faqAnswerLines,
+    ``,
+    `Daftar 13 Keluarga Tema Resmi:`,
+    familyLines,
+    ``,
+    PLATFORM_FEATURES_KNOWLEDGE,
+    ``,
+    `Katalog Tema Resmi (id | nama | kategori | paket | harga):`,
+    catalogLines,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+const HOST_TOOLS = [
+  {
+    type: 'function',
+    name: 'show_demo',
+    description:
+      'Menampilkan demo tema undangan digital tertentu di layar utama TikTok Live berdasarkan theme_id dari katalog.',
+    parameters: {
+      type: 'object',
+      properties: {
+        theme_id: {
+          type: 'string',
+          description: 'ID tema persis sesuai katalog (contoh: cozy-roblox, story-mihrab).',
+        },
+        highlight_note: {
+          type: 'string',
+          description: 'Label singkat keunggulan tema yang ditampilkan di layar (maks 5 kata).',
+        },
+      },
+      required: ['theme_id'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'control_demo',
+    description:
+      'Mengontrol navigasi dan klik otomatis pada demo undangan digital yang sedang tampil di layar live (buka undangan, pindah ke bagian mempelai/acara/galeri/rsvp/amplop, scroll, atau mode 3D).',
+    parameters: {
+      type: 'object',
+      properties: {
+        action: {
+          type: 'string',
+          enum: ['open', 'goto_section', 'scroll_down', 'scroll_top', 'rotate_3d'],
+          description: 'Gunakan goto_section jika penonton meminta melihat bagian tertentu (mempelai, acara, galeri, rsvp, amplop, kisah).',
+        },
+        section: {
+          type: 'string',
+          enum: ['couple', 'event', 'gallery', 'rsvp', 'gift', 'story', 'map', 'top'],
+          description: 'Bagian target: couple (mempelai), event (acara/jadwal), gallery (galeri foto), rsvp (ucapan/rsvp), gift (amplop/rekening), story (kisah cinta), map (peta/3d overview), top (atas).',
+        },
+      },
+      required: ['action'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'show_theme_choices',
+    description:
+      'Menampilkan daftar pilihan banyak tema sekaligus di layar HP agar penonton/user dapat melihat dan memilih tema yang diinginkan. Gunakan saat pertanyaan cocok dengan banyak tema atau menanyakan keluarga/kategori tema.',
+    parameters: {
+      type: 'object',
+      properties: {
+        title: {
+          type: 'string',
+          description: 'Judul singkat di layar HP, misal "Pilihan Tema Jawa" atau "Keluarga Diorama 3D".',
+        },
+        family_summary: {
+          type: 'string',
+          description: 'Ringkasan singkat 1 kalimat gaya/nuansa keluarga tema (TANPA harga kecuali ditanya).',
+        },
+        theme_ids: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Daftar theme_id persis sesuai katalog (2 sampai 12 tema).',
+        },
+      },
+      required: ['title', 'theme_ids'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'show_info_card',
+    description:
+      'Menampilkan kartu informasi melayang di layar live saat penonton bertanya topik FAQ (katalog, order, free trial, harga paket, pembayaran, revisi, fitur dashboard, tamu/WA/amplop, privasi/tanpa foto, masa aktif, acara non-nikah).',
+    parameters: {
+      type: 'object',
+      properties: {
+        card_id: {
+          type: 'string',
+          description:
+            'ID kartu dari faq-popups.md (cth: katalog-tema, cara-order, kontak-bio, coba-gratis, harga-paket, pembayaran, revisi-edit, fitur-dashboard, tamu-wa-amplop, privasi-syari, masa-aktif, acara-lain).',
+        },
+      },
+      required: ['card_id'],
+    },
+  },
+];
+
+export class LiveHostAI {
+  constructor(config) {
+    this.apiKey = config.apiKey;
+    this.textModel = config.textModel || 'gemini-helium';
+    this.ttsModel = config.ttsModel || 'gemini-3.8-flash-lite-tts';
+    this.ttsVoice = config.ttsVoice || 'Kore';
+    this.brandName = config.brandName || 'Siapp.in Undangan Digital';
+    this.sellingChannel = config.sellingChannel || 'bio';
+    this.safeMode = config.safeMode !== false;
+    this.orderCta = config.orderCta || (this.sellingChannel === 'tiktok_shop'
+      ? 'Langsung checkout lewat keranjang kuning di bawah ya kak.'
+      : 'Cek link di bio ya kak.');
+    this.audioDir = config.audioDir;
+    this.catalogPath = config.catalogPath;
+    this.faqMdPath = config.faqMdPath;
+
+    if (this.apiKey) {
+      this.aiText = new GoogleGenAI({ apiKey: this.apiKey });
+      this.aiTts = new GoogleGenAI({
+        apiKey: this.apiKey,
+        httpOptions: { apiVersion: 'v1beta' },
+      });
+    } else {
+      this.aiText = null;
+      this.aiTts = null;
+    }
+
+    if (!fs.existsSync(this.audioDir)) {
+      fs.mkdirSync(this.audioDir, { recursive: true });
+    }
+  }
+
+  getCatalog() {
+    return loadCatalog(this.catalogPath);
+  }
+
+  isConfigured() {
+    return Boolean(this.aiText && this.aiTts);
+  }
+
+  /**
+   * Process a viewer comment using Gemini Interactions API + Function Calling.
+   */
+  async generateHostReply({
+    viewerName,
+    spokenName = '',
+    isReturningVisitor = false,
+    visitCount = 1,
+    mentionCount = 1,
+    comment,
+    currentThemeId,
+    activeChoices = null,
+    recentHistory = [],
+  }) {
+    const catalog = this.getCatalog();
+    const callName = spokenName || formatSpokenViewerName(viewerName, mentionCount);
+
+    const faqCards = this.faqMdPath ? loadFaqCards(this.faqMdPath) : [];
+
+    if (!this.isConfigured()) {
+      const offline = this.#mockOfflineReply({
+        viewerName,
+        spokenName: callName,
+        isReturningVisitor,
+        visitCount,
+        mentionCount,
+        comment,
+        catalog,
+        currentThemeId,
+        activeChoices,
+        faqCards,
+      });
+      return {
+        ...offline,
+        replyText: sanitizeReplyForTikTokLive(offline.replyText, {
+          sellingChannel: this.sellingChannel,
+          safeMode: this.safeMode,
+        }),
+      };
+    }
+
+    const systemInstruction = buildSystemInstruction({
+      brandName: this.brandName,
+      orderCta: this.orderCta,
+      sellingChannel: this.sellingChannel,
+      catalog,
+      currentThemeId,
+      faqCards,
+      activeChoices,
+      recentHistory,
+      viewerName,
+      spokenName: callName,
+      isReturningVisitor,
+      visitCount,
+    });
+
+    const returningCue = isReturningVisitor ? ` (tamu lama yang mampir lagi ke-${visitCount} kalinya)` : '';
+    const prompt = `Penonton bernama akun "${viewerName}" (sapa dengan "${callName}")${returningCue} berkomentar di live: "${comment}"`;
+    const actions = [];
+
+    let interaction = await this.aiText.interactions.create({
+      model: this.textModel,
+      input: prompt,
+      system_instruction: systemInstruction,
+      tools: HOST_TOOLS,
+    });
+
+    // Handle up to 3 rounds of tool calls
+    for (let round = 0; round < 3; round++) {
+      const steps = interaction.steps || [];
+      const toolCalls = steps.filter((s) => s.type === 'function_call');
+      if (toolCalls.length === 0) break;
+
+      const toolResults = [];
+      for (const call of toolCalls) {
+        const args = call.arguments || {};
+        if (call.name === 'show_demo') {
+          const theme = catalog.find((t) => t.id === args.theme_id) || catalog[0];
+          actions.push({
+            type: 'show_demo',
+            theme,
+            highlight_note: args.highlight_note || theme.category,
+          });
+          toolResults.push({
+            type: 'function_result',
+            name: call.name,
+            call_id: call.id,
+            result: JSON.stringify({
+              ok: true,
+              displayed_theme: theme.name,
+              promo_price: theme.promo_price,
+            }),
+          });
+        } else if (call.name === 'control_demo') {
+          actions.push({
+            type: 'control_demo',
+            action: args.action,
+            section: args.section || null,
+          });
+          toolResults.push({
+            type: 'function_result',
+            name: call.name,
+            call_id: call.id,
+            result: JSON.stringify({
+              ok: true,
+              action_executed: args.action,
+              section: args.section || null,
+            }),
+          });
+        } else if (call.name === 'show_theme_choices') {
+          const ids = Array.isArray(args.theme_ids) ? args.theme_ids : [];
+          const themes = ids
+            .map((id) => catalog.find((t) => t.id === id))
+            .filter(Boolean)
+            .slice(0, 12);
+          if (themes.length > 0) {
+            actions.push({
+              type: 'show_theme_choices',
+              title: String(args.title || 'Pilihan Tema').trim(),
+              familySummary: String(args.family_summary || '').trim(),
+              themes,
+            });
+          }
+          toolResults.push({
+            type: 'function_result',
+            name: call.name,
+            call_id: call.id,
+            result: JSON.stringify({
+              ok: themes.length > 0,
+              displayed_count: themes.length,
+              title: args.title || 'Pilihan Tema',
+            }),
+          });
+        } else if (call.name === 'show_info_card') {
+          const card = faqCards.find((c) => c.id === args.card_id) || faqCards[0];
+          if (card) {
+            actions.push({ type: 'show_info_card', card });
+          }
+          toolResults.push({
+            type: 'function_result',
+            name: call.name,
+            call_id: call.id,
+            result: JSON.stringify({ ok: Boolean(card), displayed_card: card?.title || null }),
+          });
+        }
+      }
+
+      interaction = await this.aiText.interactions.create({
+        model: this.textModel,
+        previous_interaction_id: interaction.id,
+        input: toolResults,
+        system_instruction: systemInstruction,
+        tools: HOST_TOOLS,
+      });
+    }
+
+    const rawReplyText = (interaction.output_text || '').trim() ||
+      `Halo Kak ${callName}, ini dia demo undangan digitalnya ya kak. ${this.orderCta}`;
+    const replyText = sanitizeReplyForTikTokLive(rawReplyText, {
+      sellingChannel: this.sellingChannel,
+      safeMode: this.safeMode,
+    });
+
+    const safeActions = this.sellingChannel === 'tiktok_shop'
+      ? actions.filter((a) => !(a.type === 'show_info_card' && a.card?.id === 'kontak-bio'))
+      : actions;
+
+    return {
+      mode: 'gemini',
+      replyText,
+      actions: safeActions,
+    };
+  }
+
+  /**
+   * Generate spoken audio using Gemini 3.8 Flash-Lite TTS and write directly to a WAV file path.
+   */
+  async synthesizeSpeechToFile(text, filePath, { style } = {}) {
+    if (!this.isConfigured()) {
+      throw new Error('GEMINI_API_KEY belum terpasang.');
+    }
+
+    const interaction = await this.aiTts.interactions.create({
+      model: this.ttsModel,
+      input: [
+        {
+          type: 'user_input',
+          content: [
+            {
+              type: 'text',
+              text,
+              annotations: [
+                {
+                  type: 'speech_metadata',
+                  style: style || 'friendly, energetic, warm Indonesian female live stream host',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      response_format: { type: 'audio' },
+      generation_config: {
+        speech_config: [{ voice: this.ttsVoice }],
+      },
+    });
+
+    const audioData = interaction.output_audio?.data;
+    if (!audioData) {
+      throw new Error('Gemini TTS tidak mengembalikan data audio.');
+    }
+
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, Buffer.from(audioData, 'base64'));
+
+    return {
+      filePath,
+      mimeType: interaction.output_audio?.mime_type || 'audio/wav',
+    };
+  }
+
+  /**
+   * Generate spoken audio using Gemini 3.8 Flash-Lite TTS and save as WAV.
+   */
+  async synthesizeSpeech(text) {
+    if (!this.isConfigured()) {
+      return { audioUrl: null, fallback: 'none' };
+    }
+
+    const filename = `tts-${Date.now()}.wav`;
+    const filePath = path.join(this.audioDir, filename);
+    const result = await this.synthesizeSpeechToFile(text, filePath);
+
+    // Cleanup old audio files (keep latest 15)
+    this.#cleanupOldAudioFiles(15);
+
+    return {
+      audioUrl: `/audio/${filename}`,
+      mimeType: result.mimeType,
+    };
+  }
+
+  #cleanupOldAudioFiles(keepCount) {
+    try {
+      const files = fs
+        .readdirSync(this.audioDir)
+        .filter((f) => f.startsWith('tts-') && f.endsWith('.wav'))
+        .map((f) => ({
+          name: f,
+          time: fs.statSync(path.join(this.audioDir, f)).mtimeMs,
+        }))
+        .sort((a, b) => b.time - a.time);
+
+      for (const old of files.slice(keepCount)) {
+        fs.unlinkSync(path.join(this.audioDir, old.name));
+      }
+    } catch {
+      // Ignore cleanup errors
+    }
+  }
+
+  /**
+   * Match viewer comment to catalog themes, demo sections, and FAQ cards locally (0 LLM tokens).
+   */
+  matchLocalActions({
+    viewerName = 'Penonton',
+    comment = '',
+    currentThemeId = '',
+    activeChoices = null,
+  } = {}) {
+    const catalog = this.getCatalog();
+    const faqCards = this.faqMdPath ? loadFaqCards(this.faqMdPath) : [];
+    const result = this.#mockOfflineReply({
+      viewerName,
+      spokenName: viewerName,
+      isReturningVisitor: false,
+      visitCount: 1,
+      mentionCount: 1,
+      comment,
+      catalog,
+      currentThemeId,
+      activeChoices,
+      faqCards,
+    });
+    return Array.isArray(result?.actions) ? result.actions : [];
+  }
+
+  /**
+   * Local fallback when GEMINI_API_KEY is not set yet so UI & 3D stage can still be previewed.
+   */
+  #mockOfflineReply({
+    viewerName,
+    spokenName = '',
+    isReturningVisitor = false,
+    visitCount = 1,
+    mentionCount = 1,
+    comment,
+    catalog,
+    currentThemeId,
+    activeChoices = null,
+    faqCards = [],
+  }) {
+    const callName = spokenName || formatSpokenViewerName(viewerName, mentionCount);
+    viewerName = callName;
+    const sensitive = classifySensitiveComment(comment);
+
+    // 0. Tangani komentar sensitif / toxic / acara terlarang lebih dulu dengan aman
+    if (sensitive.isProfanity) {
+      return {
+        mode: 'mock-no-api-key',
+        replyText: `Terima kasih sudah mampir ya kak ${callName}, kalau mau lihat demo tema atau tanya fitur undangan tinggal tulis di komentar.`,
+        actions: [],
+      };
+    }
+
+    if (sensitive.isDisallowedEvent) {
+      return {
+        mode: 'mock-no-api-key',
+        replyText: `Mohon maaf kak ${callName}, layanan kami khusus untuk acara resmi seperti pernikahan, lamaran, aqiqah, khitan, wisuda, ulang tahun, dan pembukaan bisnis.`,
+        actions: [],
+      };
+    }
+
+    const q = normalizeCommentText(comment);
+    const hasWord = (phrase) => hasKeywordMatch(q, phrase);
+    const hasAny = (phrases) => phrases.some((p) => hasWord(p));
+    const parsePriceNum = (priceStr) => {
+      const digits = String(priceStr || '').replace(/[^\d]/g, '');
+      return digits ? Number(digits) : 999999;
+    };
+
+    const pick = (ids, fallbackFilter) => {
+      for (const id of ids) {
+        const found = catalog.find((t) => t.id === id);
+        if (found) return found;
+      }
+      return fallbackFilter ? catalog.find(fallbackFilter) : null;
+    };
+    const pickAll = (ids, filterFn) => {
+      const seen = new Set();
+      const out = [];
+      for (const id of ids || []) {
+        const found = catalog.find((t) => t.id === id);
+        if (found && !seen.has(found.id)) {
+          seen.add(found.id);
+          out.push(found);
+        }
+      }
+      if (filterFn) {
+        for (const t of catalog) {
+          if (filterFn(t) && !seen.has(t.id)) {
+            seen.add(t.id);
+            out.push(t);
+          }
+        }
+      }
+      return out.slice(0, 12);
+    };
+
+    const currentTheme = catalog.find((t) => t.id === currentThemeId) || catalog[0];
+
+    // 1. Deteksi bagian tertentu (couple, event, gallery, rsvp, gift, story)
+    let requestedSection = null;
+    let sectionLabel = '';
+    if (hasAny(['mempelai', 'pengantin', 'pasangan'])) {
+      requestedSection = 'couple';
+      sectionLabel = 'Mempelai';
+    } else if (hasAny(['acara', 'akad', 'resepsi', 'jadwal']) && !hasAny(['selain nikah', 'acara apa', 'acara lain'])) {
+      requestedSection = 'event';
+      sectionLabel = 'Detail Acara';
+    } else if (hasAny(['galeri', 'gallery']) || (hasWord('foto') && !hasAny(['tanpa foto', 'no foto', 'tidak pakai foto']))) {
+      requestedSection = 'gallery';
+      sectionLabel = 'Galeri Foto';
+    } else if (hasAny(['rsvp', 'ucapan']) || hasWord('bagian tamu')) {
+      requestedSection = 'rsvp';
+      sectionLabel = 'Ucapan & RSVP';
+    } else if (hasAny(['amplop', 'hadiah', 'kado', 'rekening']) && hasAny(['lihat', 'bagian', 'tampil', 'sepil', 'buka'])) {
+      requestedSection = 'gift';
+      sectionLabel = 'Amplop Digital';
+    } else if (hasWord('kisah') || (hasWord('story') && !hasAny(['ig story', 'story canvas']))) {
+      requestedSection = 'story';
+      sectionLabel = 'Kisah Cinta';
+    }
+
+    // 2. Deteksi pertanyaan khusus keluarga tema & tindak lanjut (follow-up)
+    const asksFamily = hasAny(['keluarga', 'kategori', 'jenis tema', 'tipe tema', 'masuk mana']);
+    const asksCurrentThemeRef = hasAny(['ini', 'yang tampil', 'sekarang', 'aktif', 'tema ini']);
+    const asksCurrentThemeFamily = asksFamily && asksCurrentThemeRef;
+    const asksCurrentThemePrice =
+      asksCurrentThemeRef &&
+      hasAny(['harga', 'berapa', 'biaya', 'tarif', 'paket', 'murah']) &&
+      !hasAny(['paket apa', 'bedanya paket', 'semua paket', 'silver', 'gold', 'platinum']);
+    const asksBestSeller = hasAny([
+      'rekomendasi', 'best seller', 'paling laris', 'favorit', 'paling rame', 'saran tema', 'bagusnya apa', 'paling bagus',
+    ]);
+
+    // 3. Cek apakah user memilih / menanyakan opsi dari daftar pilihan yang SEDANG TAMPIL di layar HP
+    let matchedSingle = null;
+    let matchedGroup = null;
+    let customThemeNote = '';
+
+    const activeList = activeChoices && Array.isArray(activeChoices.themes) ? activeChoices.themes : [];
+    if (activeList.length > 1) {
+      const asksCheapestInChoices = hasAny(['paling murah', 'termurah', 'yang murah', 'hemat']);
+      const asksBestInChoices = hasAny(['yang 3d', 'yang interaktif', 'yang mewah', 'paling bagus', 'paling mahal', 'platinum']);
+      const ordinalMatch = q.match(/\b(nomor|no|urutan|pilih)?\s*([1-9])\b/) ||
+        (hasWord('pertama') ? [null, null, '1'] : hasWord('kedua') ? [null, null, '2'] : hasWord('ketiga') ? [null, null, '3'] : null);
+      const asksDiffChoices = hasAny(['bedanya', 'perbedaannya', 'beda masing']);
+
+      // Cek apakah nama tema di activeList disebut langsung
+      const directPick = activeList.find((t) => q.includes(t.name.toLowerCase()) || q.includes(t.id.toLowerCase()));
+
+      if (directPick) {
+        matchedSingle = directPick;
+      } else if (asksCheapestInChoices && !hasAny(['paket', 'silver'])) {
+        const sorted = [...activeList].sort((a, b) => parsePriceNum(a.promo_price) - parsePriceNum(b.promo_price));
+        matchedSingle = sorted[0];
+        customThemeNote = `Dari pilihan ${activeChoices.title}, yang paling terjangkau itu ${matchedSingle.name} (keluarga ${matchedSingle.category}) seharga ${matchedSingle.promo_price} kak ${viewerName}.`;
+      } else if (asksBestInChoices) {
+        const sorted = [...activeList].sort((a, b) => parsePriceNum(b.promo_price) - parsePriceNum(a.promo_price));
+        matchedSingle = sorted[0];
+        customThemeNote = `Dari pilihan ${activeChoices.title}, versi paling interaktifnya ${matchedSingle.name} (keluarga ${matchedSingle.category}) harga ${matchedSingle.promo_price} kak ${viewerName}.`;
+      } else if (ordinalMatch && !hasAny(['harga', 'berapa', 'hari', 'tamu'])) {
+        const idx = Number(ordinalMatch[2]) - 1;
+        if (activeList[idx]) {
+          matchedSingle = activeList[idx];
+        }
+      } else if (asksDiffChoices && !hasAny(['silver', 'gold', 'platinum'])) {
+        const tiers = [...new Set(activeList.map((t) => `${t.category} (${t.promo_price})`))].join(', ');
+        customThemeNote = `Bedanya ada pada gaya dan paketnya kak ${viewerName}: ${tiers}. Silakan klik salah satu di layar HP untuk lihat demonya.`;
+        matchedGroup = activeChoices;
+      }
+    }
+
+    const formatChoiceNames = (list) => {
+      const sample = (list || []).slice(0, 4).map((t, i) => `nomor ${i + 1} ${t.name}`);
+      if (sample.length === 0) return '';
+      const suffix = list.length > 4 ? ` dan ${list.length - 4} tema lainnya` : '';
+      return `${sample.join(', ')}${suffix}`;
+    };
+
+    // 4. Cari kecocokan tema spesifik vs grup/keluarga tema jika belum tertangani follow-up
+    if (!matchedSingle && !matchedGroup) {
+      if (asksCurrentThemeFamily && currentTheme) {
+        const famInfo = THEME_FAMILIES[currentTheme.category] || { summary: 'tema pilihan Siapp.in' };
+        const siblings = pickAll([currentTheme.id], (t) => t.category === currentTheme.category);
+        matchedGroup = {
+          title: `Keluarga ${currentTheme.category}`,
+          familySummary: `${currentTheme.name} masuk keluarga ${currentTheme.category}: ${famInfo.summary}.`,
+          familyExplain: `Tema ${currentTheme.name} masuk keluarga ${currentTheme.category} (${famInfo.summary}) kak ${viewerName}. Di layar HP ada ${formatChoiceNames(siblings)}, mau lihat nomor berapa?`,
+          themes: siblings,
+        };
+      } else if (hasWord('wayang')) {
+        matchedSingle = pick(['wayang']);
+      } else if (hasAny(['gold clasic', 'jawa emas', 'klasik jawa'])) {
+        matchedSingle = pick(['adat-jawa-emas']);
+      } else if (hasAny(['joglo', 'pendopo'])) {
+        matchedSingle = pick(['pendopo-jawa']);
+      } else if (hasAny(['room jawa', 'room jogja', 'jogja'])) {
+        matchedSingle = pick(['room-jogja']);
+      } else if (hasAny(['roblox', 'bloxtown'])) {
+        matchedSingle = pick(['cozy-roblox']);
+      } else if (hasAny(['serambi', 'masjid'])) {
+        matchedSingle = pick(['serambi-masjid']);
+      } else if (hasWord('mihrab')) {
+        matchedSingle = pick(['story-mihrab']);
+      } else if (hasWord('makkah')) {
+        matchedSingle = pick(['canvas-makkah']);
+      } else if (hasAny(['netflix', 'wedflix'])) {
+        matchedSingle = pick(['netflix']);
+      } else if (hasWord('spotify')) {
+        matchedSingle = pick(['spotify']);
+      } else if (hasWord('jawa')) {
+        const list = pickAll(['adat-jawa', 'adat-jawa-emas', 'wayang', 'pendopo-jawa', 'room-jogja']);
+        matchedGroup = {
+          title: 'Pilihan Tema Jawa',
+          familySummary: 'Koleksi adat Jawa klasik hingga ruangan & pendopo 3D interaktif.',
+          familyExplain: `Untuk tema Jawa ada ${list.length} pilihan di layar HP kak ${viewerName}: ${formatChoiceNames(list)}. Mau dibukain nomor berapa?`,
+          themes: list,
+        };
+      } else if (hasWord('sunda')) {
+        const list = pickAll(['adat-sunda', 'room-sunda']);
+        matchedGroup = {
+          title: 'Pilihan Tema Sunda',
+          familySummary: 'Nuansa adat Sunda tradisional hingga ruangan 3D interaktif.',
+          familyExplain: `Tema Sunda ada ${formatChoiceNames(list)} kak ${viewerName}. Mau lihat nomor 1 atau 2 nih?`,
+          themes: list,
+        };
+      } else if (hasWord('bali')) {
+        const list = pickAll(['adat-bali', 'room-bali']);
+        matchedGroup = {
+          title: 'Pilihan Tema Bali',
+          familySummary: 'Nuansa adat Bali klasik hingga ruangan 3D interaktif.',
+          familyExplain: `Tema Bali ada ${formatChoiceNames(list)} kak ${viewerName}. Mau dibukain nomor yang mana?`,
+          themes: list,
+        };
+      } else if (hasAny(['minang', 'padang'])) {
+        const list = pickAll(['adat-minang', 'room-minang']);
+        matchedGroup = {
+          title: 'Pilihan Tema Minang',
+          familySummary: 'Nuansa rumah gadang Minang tradisional & ruangan 3D.',
+          familyExplain: `Tema Minang ada ${formatChoiceNames(list)} kak ${viewerName}. Mau sepil nomor 1 atau 2?`,
+          themes: list,
+        };
+      } else if (hasAny(['chinese', 'imlek', 'shuang'])) {
+        const list = pickAll(['chinese', 'room-chinese']);
+        matchedGroup = {
+          title: 'Pilihan Tema Chinese',
+          familySummary: 'Nuansa elegan Shuang Xi tradisional & ruangan 3D interaktif.',
+          familyExplain: `Tema Chinese ada ${formatChoiceNames(list)} kak ${viewerName}. Mau lihat nomor 1 atau 2?`,
+          themes: list,
+        };
+      } else if (hasAny(['batak', 'betawi'])) {
+        matchedSingle = pick(hasWord('batak') ? ['adat-batak'] : ['adat-betawi']);
+      } else if (hasAny(['islam', 'islami', 'syari', 'muslim'])) {
+        const list = pickAll(['serambi-masjid', 'story-mihrab', 'canvas-makkah']);
+        matchedGroup = {
+          title: 'Pilihan Tema Islami',
+          familySummary: 'Nuansa Islami dari Diorama Masjid, IG Story & Story Canvas; bisa Mode Tanpa Foto.',
+          familyExplain: `Untuk tema Islami ada ${formatChoiceNames(list)} kak ${viewerName}, dan semua bisa Mode Tanpa Foto. Mau dibukain nomor berapa?`,
+          themes: list,
+        };
+      } else if (hasWord('ig story') || (hasWord('story') && !hasWord('canvas') && !requestedSection)) {
+        const famInfo = THEME_FAMILIES['IG Story'];
+        const list = pickAll([], (t) => t.category === 'IG Story');
+        matchedGroup = {
+          title: 'Keluarga IG Story',
+          familySummary: `${famInfo.summary}.`,
+          familyExplain: `Keluarga IG Story tampilannya ${famInfo.summary} kak ${viewerName}. Di layar HP ada ${formatChoiceNames(list)}, mau lihat nomor berapa?`,
+          themes: list,
+        };
+      } else if (hasAny(['diorama', '3d'])) {
+        const famInfo = THEME_FAMILIES['Diorama 3D'];
+        const list = pickAll(['cozy-roblox', 'serambi-masjid', 'pendopo-jawa'], (t) => t.category === 'Diorama 3D');
+        matchedGroup = {
+          title: 'Keluarga Diorama 3D',
+          familySummary: `${famInfo.summary}.`,
+          familyExplain: `Untuk Diorama 3D itu ${famInfo.summary} kak ${viewerName}. Di layar HP tampil ${formatChoiceNames(list)}, mau dibukain yang mana?`,
+          themes: list,
+        };
+      } else if (hasAny(['room', 'kamar'])) {
+        const famInfo = THEME_FAMILIES['Interactive Room'];
+        const list = pickAll([], (t) => t.category === 'Interactive Room');
+        matchedGroup = {
+          title: 'Keluarga Interactive Room',
+          familySummary: `${famInfo.summary}.`,
+          familyExplain: `Keluarga Interactive Room menghadirkan ${famInfo.summary} kak ${viewerName}. Ada ${formatChoiceNames(list)}, pilih nomor berapa nih?`,
+          themes: list,
+        };
+      } else if (hasAny(['story canvas', 'mental canvas', 'canvas'])) {
+        const famInfo = THEME_FAMILIES['Story Canvas'];
+        const list = pickAll([], (t) => t.category === 'Story Canvas');
+        matchedGroup = {
+          title: 'Keluarga Story Canvas',
+          familySummary: `${famInfo.summary}.`,
+          familyExplain: `Keluarga Story Canvas itu ${famInfo.summary} kak ${viewerName}. Di layar ada ${formatChoiceNames(list)}, mau lihat yang mana?`,
+          themes: list,
+        };
+      } else if (hasAny(['adat', 'traditional', 'nusantara'])) {
+        const famInfo = THEME_FAMILIES['Traditional'];
+        const list = pickAll([], (t) => t.category === 'Traditional');
+        matchedGroup = {
+          title: 'Tema Adat & Budaya',
+          familySummary: 'Berbagai tema adat Nusantara seperti Wayang, Jawa, Sunda, Bali & Minang.',
+          familyExplain: `Untuk tema adat ada dari keluarga Traditional kak ${viewerName}: ${formatChoiceNames(list)}. Mau dibukain nomor berapa nih?`,
+          themes: list,
+        };
+      } else if (hasWord('royal')) {
+        const famInfo = THEME_FAMILIES['Royal Classic'];
+        const list = pickAll([], (t) => t.category === 'Royal Classic');
+        matchedGroup = {
+          title: 'Keluarga Royal Classic',
+          familySummary: `${famInfo.summary}.`,
+          familyExplain: `Keluarga Royal Classic punya ${famInfo.summary} kak ${viewerName}. Di layar ada ${formatChoiceNames(list)}, mau cek nomor berapa?`,
+          themes: list,
+        };
+      } else if (hasAny(['lux', 'minimalis', 'simpel', 'polos'])) {
+        const famInfo = THEME_FAMILIES['Lux Series'];
+        const list = pickAll([], (t) => t.category === 'Lux Series');
+        matchedGroup = {
+          title: 'Keluarga Lux Series',
+          familySummary: `${famInfo.summary}.`,
+          familyExplain: `Keluarga Lux Series itu ${famInfo.summary} kak ${viewerName}. Di layar tampil ${formatChoiceNames(list)}, mau lihat warna nomor berapa?`,
+          themes: list,
+        };
+      } else if (hasAny(['social', 'sosmed', 'aplikasi'])) {
+        const famInfo = THEME_FAMILIES['Social & Platform'];
+        const list = pickAll([], (t) => t.category === 'Social & Platform');
+        matchedGroup = {
+          title: 'Keluarga Social & Platform',
+          familySummary: `${famInfo.summary}.`,
+          familyExplain: `Keluarga Social & Platform ada ${formatChoiceNames(list)} kak ${viewerName}. Mau dibukain nomor yang mana?`,
+          themes: list,
+        };
+      } else if (hasAny(['sketch', 'sketsa'])) {
+        const famInfo = THEME_FAMILIES['Sketch Journey'];
+        const list = pickAll([], (t) => t.category === 'Sketch Journey');
+        matchedGroup = {
+          title: 'Keluarga Sketch Journey',
+          familySummary: `${famInfo.summary}.`,
+          familyExplain: `Keluarga Sketch Journey punya ${formatChoiceNames(list)} kak ${viewerName}. Mau lihat nomor berapa?`,
+          themes: list,
+        };
+      } else if (hasAny(['vintage', 'retro', 'koran', 'polaroid'])) {
+        const famInfo = THEME_FAMILIES['Vintage & Retro'];
+        const list = pickAll([], (t) => t.category === 'Vintage & Retro');
+        matchedGroup = {
+          title: 'Keluarga Vintage & Retro',
+          familySummary: `${famInfo.summary}.`,
+          familyExplain: `Keluarga Vintage & Retro ada ${formatChoiceNames(list)} kak ${viewerName}. Pilih nomor berapa nih?`,
+          themes: list,
+        };
+      } else if (hasAny(['playful', 'kartun', 'lucu'])) {
+        const famInfo = THEME_FAMILIES['Playful'];
+        const list = pickAll([], (t) => t.category === 'Playful');
+        matchedGroup = {
+          title: 'Keluarga Playful',
+          familySummary: `${famInfo.summary}.`,
+          familyExplain: `Keluarga Playful ada ${formatChoiceNames(list)} kak ${viewerName}. Mau dibukain nomor berapa?`,
+          themes: list,
+        };
+      } else if (hasAny(['game', 'bola', 'sport', 'madrid', 'chelsea', 'manchester', 'mobile legend'])) {
+        const famInfo = THEME_FAMILIES['Game & Sport'];
+        const list = pickAll([], (t) => t.category === 'Game & Sport');
+        matchedGroup = {
+          title: 'Keluarga Game & Sport',
+          familySummary: `${famInfo.summary}.`,
+          familyExplain: `Keluarga Game & Sport ada ${formatChoiceNames(list)} kak ${viewerName}. Mau sepil nomor berapa?`,
+          themes: list,
+        };
+      } else if (asksBestSeller) {
+        const bestSellers = pickAll([
+          'cozy-roblox', 'pendopo-jawa', 'serambi-masjid', 'adat-jawa-emas',
+          'story-vogue', 'netflix', 'spesial-08', 'ivory-lux',
+        ]);
+        matchedGroup = {
+          title: 'Tema Best Seller Siapp.in',
+          familySummary: 'Koleksi tema terfavorit dari Diorama 3D, Adat Jawa, IG Story hingga Minimalis.',
+          familyExplain: `Tema paling laris yang tampil di layar ada ${formatChoiceNames(bestSellers)} kak ${viewerName}. Mau dibukain nomor berapa?`,
+          themes: bestSellers,
+        };
+      } else if (asksFamily) {
+        const featured = pickAll([
+          'ivory-lux', 'spesial-08', 'adat-jawa-emas', 'story-vogue',
+          'netflix', 'cozy-roblox', 'serambi-masjid', 'room-bali', 'canvas-kyoto',
+        ]);
+        matchedGroup = {
+          title: '13 Keluarga Tema Siapp.in',
+          familySummary: 'Mulai dari Lux, Royal, Adat, IG Story, Social hingga Diorama 3D & Interactive Room.',
+          familyExplain: `Di sini ada 13 keluarga tema kak ${viewerName}, contohnya di layar ada ${formatChoiceNames(featured)}. Mau lihat yang mana nih?`,
+          themes: featured,
+        };
+      } else {
+        const stopWords = new Set([
+          'cara', 'bisa', 'ada', 'yang', 'apa', 'gimana', 'bagaimana', 'untuk', 'buat',
+          'lihat', 'tanya', 'mau', 'kak', 'dong', 'nya', 'tidak', 'atau', 'dan', 'dari',
+          'ini', 'itu', 'berapa', 'harga', 'tema', 'undangan', 'setting', 'dashboard',
+          'pakai', 'kalau', 'sudah', 'belum', 'bukan', 'order', 'dimana', 'mana', 'bagian',
+          'beli', 'pesan', 'cek', 'daftar', 'bayar', 'gratis', 'coba', 'revisi', 'tanpa',
+          'foto', 'musik', 'lagu', 'tamu', 'kirim', 'whatsapp', 'aktif', 'lama', 'acara',
+          'silver', 'gold', 'platinum', 'paket', 'bedanya', 'beda', 'perbedaan', 'edit',
+          'ubah', 'ganti', 'domain', 'link', 'custom', 'partikel', 'bahasa', 'qris',
+          'transfer', 'paylater', 'unlimited', 'batas', 'maksimal', 'jumlah', 'murah',
+          'mahal', 'bagus', 'paling', 'sama', 'hari', 'bulan', 'minggu', 'free', 'trial',
+          'amplop', 'rsvp', 'ucapan', 'rekening', 'nikah', 'ultah', 'khitan', 'aqiqah',
+          'wisuda', 'lamaran', 'bisnis', 'nominal', 'virtual', 'account', 'bank', 'manual',
+          'sendiri', 'orang', 'cepat', 'instan', 'otomatis', 'langsung', 'jadinya',
+          'chat', 'shopee', 'tokopedia', 'lazada', 'telegram', 'kirim', 'pesan',
+          'ribu', 'serius', 'beneran', 'jualan', 'jual', 'masih', 'lama', 'cuma',
+          'banget', 'keren', 'bagus', 'lucu', 'mantap', 'makasih', 'halo', 'siap',
+        ]);
+        const words = q.split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !stopWords.has(w));
+        const allowFallbackCatalogSearch = !sensitive.isOffPlatformBait || hasAny(['tema', 'sepil', 'lihat', 'demo']);
+        const matchedMany = words.length && allowFallbackCatalogSearch
+          ? catalog.filter((t) =>
+              words.some(
+                (w) =>
+                  t.id.toLowerCase().includes(w) ||
+                  t.name.toLowerCase().includes(w) ||
+                  t.category.toLowerCase().includes(w),
+              ),
+            )
+          : [];
+
+        if (matchedMany.length === 1) {
+          matchedSingle = matchedMany[0];
+        } else if (matchedMany.length > 1) {
+          const picked = matchedMany.slice(0, 12);
+          const categories = [...new Set(picked.map((t) => t.category))].join(', ');
+          matchedGroup = {
+            title: `Pilihan Tema (${picked.length})`,
+            familySummary: `Dari keluarga ${categories}. Pilih nomor untuk lihat demo.`,
+            familyExplain: `Ada ${picked.length} tema yang cocok di layar HP kak ${viewerName}: ${formatChoiceNames(picked)}. Mau dibukain nomor berapa?`,
+            themes: picked,
+          };
+        }
+      }
+    }
+
+    const actions = [];
+    let resolvedSingleTheme = matchedSingle;
+
+    if (!resolvedSingleTheme && matchedGroup && requestedSection) {
+      resolvedSingleTheme = matchedGroup.themes[0];
+    }
+
+    if (resolvedSingleTheme) {
+      actions.push({
+        type: 'show_demo',
+        theme: resolvedSingleTheme,
+        highlight_note: `Promo ${resolvedSingleTheme.promo_price}`,
+      });
+    } else if (matchedGroup && matchedGroup.themes.length > 0 && !customThemeNote) {
+      actions.push({
+        type: 'show_theme_choices',
+        title: matchedGroup.title,
+        familySummary: matchedGroup.familySummary,
+        themes: matchedGroup.themes,
+      });
+    }
+
+    if (requestedSection) {
+      actions.push({
+        type: 'control_demo',
+        action: 'goto_section',
+        section: requestedSection,
+      });
+    } else if (hasAny(['buka undangan', 'putar', 'puter'])) {
+      actions.push({
+        type: 'control_demo',
+        action: hasAny(['putar', 'puter']) ? 'rotate_3d' : 'open',
+      });
+    }
+
+    // 5. Deteksi FAQ cards relevan & pertanyaan spesifik (mendukung multi-pertanyaan dalam 1 komentar)
+    const asksContact = hasAny([
+      'nomor wa', 'nomor whatsapp', 'nomor kontak', 'nomor pesan', 'nomor admin',
+      'nomor hp', 'nomor telepon', 'minta nomor', 'kontak admin', 'kontak',
+      'chat admin', 'hubungi', 'admin',
+    ]);
+    const rawMatchedCards = this.faqMdPath ? matchFaqCards(this.faqMdPath, comment, 3) : [];
+    const matchedCards = rawMatchedCards
+      .filter((card) => {
+        if (this.sellingChannel === 'tiktok_shop' && card.id === 'kontak-bio') {
+          return false;
+        }
+        if (asksContact && card.id === 'tamu-wa-amplop' && !hasAny(['tamu', 'excel', 'kirim undangan', 'amplop', 'rsvp', 'qr'])) {
+          return false;
+        }
+        if (asksContact && card.id === 'harga-paket' && !hasAny(['harga', 'biaya', 'tarif', 'paket', 'murah'])) {
+          return false;
+        }
+        return true;
+      })
+      .slice(0, 2);
+    const parts = [];
+    let priceAlreadyCovered = false;
+    let orderAlreadyCovered = false;
+    const handledCardIds = new Set();
+
+    const casual = matchCasualConversation(q, callName, { dayPeriod: getDayPeriod() });
+    if (casual.leadPart) {
+      parts.push(casual.leadPart);
+      if (casual.coversPrice) {
+        priceAlreadyCovered = true;
+        handledCardIds.add('harga-paket');
+      }
+      if (casual.suggestedCardId) {
+        const sugCard = faqCards.find((c) => c.id === casual.suggestedCardId);
+        if (sugCard && !matchedCards.some((c) => c.id === sugCard.id)) {
+          matchedCards.unshift(sugCard);
+          if (matchedCards.length > 2) matchedCards.pop();
+        }
+        handledCardIds.add(casual.suggestedCardId);
+      }
+    }
+
+    if (sensitive.isScamTrust) {
+      parts.push(`Aman kak ${viewerName}, di sini bisa daftar dan coba gratis pakai data sendiri dulu, kalau sudah cocok baru pilih paketnya.`);
+      const trialCard = faqCards.find((c) => c.id === 'coba-gratis');
+      if (trialCard && !matchedCards.some((c) => c.id === 'coba-gratis')) {
+        matchedCards.unshift(trialCard);
+        if (matchedCards.length > 2) matchedCards.pop();
+      }
+      handledCardIds.add('coba-gratis');
+    }
+
+    if (sensitive.isRefund) {
+      parts.push(`Karena tersedia coba gratis untuk mengetes semua tema sebelum pembayaran, pastikan sudah cocok dulu sebelum aktivasi paket ya kak ${viewerName}.`);
+      handledCardIds.add('coba-gratis');
+    }
+
+    if (sensitive.isSyariMusic) {
+      parts.push(`Bisa kak ${viewerName}, musik latarnya bisa dimatikan atau diganti dari dashboard, dan tersedia Mode Tanpa Foto untuk konsep syar'i.`);
+      const privCard = faqCards.find((c) => c.id === 'privasi-syari');
+      if (privCard && !matchedCards.some((c) => c.id === 'privasi-syari')) {
+        matchedCards.unshift(privCard);
+        if (matchedCards.length > 2) matchedCards.pop();
+      }
+      handledCardIds.add('privasi-syari');
+      if (!hasAny(['auto scroll', 'partikel', 'bahasa', 'live streaming', 'dress code'])) {
+        handledCardIds.add('fitur-dashboard');
+      }
+    }
+
+    if (asksContact || sensitive.isOffPlatformBait) {
+      parts.push(
+        this.sellingChannel === 'tiktok_shop'
+          ? `Untuk pemesanan dan info lengkap langsung cek keranjang kuning di bawah ya kak ${viewerName}.`
+          : `Untuk kontak dan pemesanan, silakan klik link di bio profil kami ya kak ${viewerName}.`,
+      );
+      orderAlreadyCovered = true;
+    }
+
+    if (customThemeNote) {
+      parts.push(customThemeNote);
+      priceAlreadyCovered = true;
+    } else if (resolvedSingleTheme && requestedSection) {
+      const famPrefix = matchedGroup
+        ? `dari keluarga ${resolvedSingleTheme.category} (ada ${matchedGroup.themes.length} pilihan tema)`
+        : `keluarga ${resolvedSingleTheme.category}`;
+      parts.push(`Oke kak ${viewerName}, ini ${resolvedSingleTheme.name} ${famPrefix} bagian ${sectionLabel} ya.`);
+    } else if (resolvedSingleTheme) {
+      if (hasAny(['harga', 'berapa', 'biaya', 'tarif'])) {
+        parts.push(`Ini tema ${resolvedSingleTheme.name} keluarga ${resolvedSingleTheme.category} kak ${viewerName}, harganya ${resolvedSingleTheme.promo_price}.`);
+        priceAlreadyCovered = true;
+      } else {
+        parts.push(`Ini kak ${viewerName}, tema ${resolvedSingleTheme.name} dari keluarga ${resolvedSingleTheme.category}.`);
+      }
+    } else if (matchedGroup) {
+      parts.push(matchedGroup.familyExplain);
+      priceAlreadyCovered = true;
+    } else if (asksCurrentThemePrice && currentTheme) {
+      parts.push(`Tema ${currentTheme.name} yang sedang tampil ini masuk paket ${currentTheme.tier}, harganya ${currentTheme.promo_price} kak ${viewerName}.`);
+      priceAlreadyCovered = true;
+    } else if (requestedSection) {
+      parts.push(`Oke kak ${viewerName}, ini bagian ${sectionLabel}-nya ya.`);
+    }
+
+    // Jawaban bernuansa khusus (COD/DP, perbandingan paket, batas tamu) sebelum generic FAQ
+
+    if (hasAny(['cod', 'paylater', 'spaylater', 'bayar nanti', 'dp'])) {
+      parts.push(`Untuk pembayaran belum bisa COD atau DP kak ${viewerName}, tapi bisa daftar dan coba gratis dulu baru bayar via QRIS atau transfer.`);
+      handledCardIds.add('pembayaran');
+      handledCardIds.add('coba-gratis');
+    }
+
+    if (hasAny(['beda paket', 'bedanya paket', 'beda silver', 'bedanya silver', 'perbandingan paket']) ||
+      (hasWord('silver') && hasWord('gold'))) {
+      parts.push(`Bedanya di masa aktif, kuota tamu, dan fitur kak ${viewerName}: Silver 40rb (60 hari, 100 tamu, tanpa foto), Gold 100rb (90 hari, 250 tamu, galeri & tema social), Platinum 200rb (180 hari, 500 tamu, Diorama 3D & QR Check-in).`);
+      priceAlreadyCovered = true;
+      handledCardIds.add('harga-paket');
+    }
+
+    if (hasAny(['unlimited', 'batas tamu', 'maksimal tamu', 'jumlah tamu', 'berapa tamu'])) {
+      parts.push(`Kuota tamunya 100 tamu di Silver, 250 tamu di Gold, dan 500 tamu di Platinum kak ${viewerName}, dan bisa import langsung dari Excel.`);
+      handledCardIds.add('tamu-wa-amplop');
+    }
+
+    // Gabungkan jawaban dari kartu FAQ yang cocok (maksimal 2 topik FAQ tambahan agar tetap ringkas untuk TTS)
+    let faqAdded = 0;
+    for (const card of matchedCards) {
+      if (faqAdded >= 2) break;
+      if (handledCardIds.has(card.id)) continue;
+      if (card.id === 'kontak-bio' && asksContact) continue;
+      if (card.id === 'harga-paket' && priceAlreadyCovered) continue;
+      if (card.id === 'cara-order' && orderAlreadyCovered) continue;
+      if (card.id === 'katalog-tema' && matchedGroup && !hasAny(['katalog', 'website', 'dimana lihat'])) continue;
+
+      if (card.answer) {
+        parts.push(card.answer);
+        faqAdded++;
+        if (card.id === 'harga-paket') priceAlreadyCovered = true;
+        if (card.id === 'cara-order') orderAlreadyCovered = true;
+      }
+    }
+
+    // Pastikan jika user menyebut harga/order dengan kata tidak baku yang mungkin belum masuk 2 kartu teratas, tetap dijawab
+    const asksExplicitPrice =
+      hasAny(['harga', 'biaya', 'tarif']) ||
+      (hasWord('berapa') && !asksContact && !hasAny(['berapa lama', 'berapa tamu', 'berapa hari']));
+    if (asksExplicitPrice && !priceAlreadyCovered) {
+      const priceCard = faqCards.find((c) => c.id === 'harga-paket');
+      if (priceCard?.answer) {
+        parts.push(priceCard.answer);
+      } else {
+        parts.push(`Paketnya mulai Silver 40 ribu, Gold 100 ribu, sampai Platinum 3D 200 ribu kak ${viewerName}.`);
+      }
+    }
+
+    if (hasAny(['order', 'pesan', 'beli', 'daftar', 'cara buat']) && !orderAlreadyCovered) {
+      parts.push(`Cara ordernya praktis kak ${viewerName}: ${this.orderCta} Bisa coba gratis dulu lalu bayar QRIS langsung aktif otomatis.`);
+    }
+
+    const fallbackGreetings = isReturningVisitor
+      ? [
+          `Wah balik lagi nih kak ${callName}! Mau lanjut sepil tema, tanya harga, atau fitur apa nih?`,
+          `Halo lagi kak ${callName}! Senang lihat mampir lagi, mau lihat tema atau tanya cara order kak?`,
+          `Eh ketemu lagi sama kak ${callName}! Ada tema undangan lain yang mau dicoba di layar HP?`,
+        ]
+      : [
+          `Halo kak ${callName}, mau sepil tema, tanya keluarga tema, harga paket, atau fitur apa nih?`,
+          `Selamat datang kak ${callName}! Mau dibukain demo tema adat, IG Story, atau 3D?`,
+        ];
+
+    if (isReturningVisitor && parts.length > 0 && parts.length <= 2) {
+      const returnOpeners = [
+        `Wah balik lagi kak ${callName}!`,
+        `Halo lagi kak ${callName}!`,
+        `Eh ketemu lagi kak ${callName}!`,
+      ];
+      const opener = returnOpeners[Math.floor(Math.random() * returnOpeners.length)];
+      if (!/balik lagi|mampir lagi|halo lagi|ketemu lagi/i.test(parts[0])) {
+        parts[0] = `${opener} ${parts[0]}`;
+      }
+    }
+
+    const replyText =
+      parts.length > 0
+        ? parts.join(' ')
+        : casual.chitchatFallback || fallbackGreetings[Math.floor(Math.random() * fallbackGreetings.length)];
+
+    // Tampilkan kartu FAQ melayang di panggung (hingga 2 kartu jika relevan)
+    if (matchedCards.length === 1) {
+      actions.push({ type: 'show_info_card', card: matchedCards[0] });
+    } else if (matchedCards.length > 1) {
+      actions.push({ type: 'show_info_cards', cards: matchedCards });
+    }
+
+    return {
+      mode: 'mock-no-api-key',
+      replyText,
+      actions,
+    };
+  }
+}

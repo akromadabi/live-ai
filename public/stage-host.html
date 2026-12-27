@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Panggung Host Live — Groovy Media</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lora:ital,wght@0,600;1,600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-display: 'Fredoka', 'Trebuchet MS', sans-serif;
+      --font-body: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-serif: 'Lora', Georgia, serif;
+
+      --wood-main: #8c5227;
+      --wood-light: #a36434;
+      --wood-dark: #693c18;
+
+      --paper: #fcf6e6;
+      --paper-bright: #fdf9ee;
+      --paper-dash: #d6c5a3;
+
+      --ink: #5a3214;
+      --ink-muted: #8c5227;
+
+      --sage: #739144;
+      --sage-dark: #4f672c;
+      --rose: #de8c88;
+      --rose-dark: #9e3d41;
+      --sky-bg: #f5fcff;
+      --sky-border: #63aecb;
+      --sky-shadow: #3d7d96;
+      --honey: #ffda73;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      min-height: 100dvh;
+      background: #181b20;
+      color: var(--ink);
+      font-family: var(--font-body);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+
+    .mobile-fs-btn {
+      position: fixed;
+      right: 10px;
+      bottom: 10px;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      gap: 5px;
+      background: rgba(252, 246, 230, 0.92);
+      border: 2px solid var(--wood-dark);
+      box-shadow: 0 2px 0 var(--wood-dark);
+      color: var(--ink);
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* 9:16 Fixed Logical Stage (360x640) — Auto-scaled uniformly */
+    .stage {
+      position: relative;
+      width: 360px;
+      height: 640px;
+      flex-shrink: 0;
+      transform-origin: center center;
+      background: #f6eedc;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    /* === 2D WALLPAPER SYSTEM (6 Curated Wallpapers + Custom Image) === */
+    .wallpaper-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      transition: background 0.65s ease;
+    }
+
+    .wp-custom-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+      z-index: 1;
+    }
+    .stage.wp-custom .wp-custom-img { display: block; }
+
+    /* Wallpaper 1: Cozy Cream Room (Default) */
+    .stage.wp-cozy-cream .wallpaper-layer {
+      background:
+        radial-gradient(circle at 78% 18%, rgba(255, 250, 232, 0.95), transparent 46%),
+        linear-gradient(125deg, rgba(255, 246, 214, 0.62) 0%, rgba(255, 246, 214, 0) 52%),
+        linear-gradient(180deg, #fcf6e8 0%, #f5ead4 58%, #ead9bc 100%);
+    }
+
+    /* Wallpaper 2: Sage Botanical */
+    .stage.wp-sage-botanical .wallpaper-layer {
+      background:
+        radial-gradient(circle at 80% 15%, rgba(255, 255, 245, 0.85), transparent 45%),
+        radial-gradient(circle at 18% 82%, rgba(169, 196, 138, 0.35), transparent 50%),
+        linear-gradient(180deg, #eef4e6 0%, #dfe9d4 54%, #cfdcc1 100%);
+    }
+
+    /* Wallpaper 3: Soft Peach Golden Hour */
+    .stage.wp-soft-peach .wallpaper-layer {
+      background:
+        radial-gradient(circle at 82% 20%, rgba(255, 239, 200, 0.9), transparent 48%),
+        radial-gradient(circle at 20% 78%, rgba(235, 173, 145, 0.32), transparent 52%),
+        linear-gradient(180deg, #fff1e4 0%, #fce0cb 55%, #f3cbb0 100%);
+    }
+
+    /* Wallpaper 4: Cafe Wood Wainscoting */
+    .stage.wp-cafe-wood .wallpaper-layer {
+      background:
+        radial-gradient(circle at 75% 14%, rgba(255, 241, 202, 0.75), transparent 45%),
+        linear-gradient(180deg, #faf3e4 0%, #f2e4ca 62%, #d8b88d 62.2%, #c79f6f 100%);
+    }
+    .stage.wp-cafe-wood .wallpaper-layer::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; bottom: 0; top: 62%;
+      background: repeating-linear-gradient(
+        90deg,
+        rgba(105, 60, 24, 0.08) 0px,
+        rgba(105, 60, 24, 0.08) 2px,
+        transparent 2px,
+        transparent 28px
+      );
+      border-top: 4px solid #a87b4c;
+    }
+
+    /* Wallpaper 5: Evening Bokeh Twilight */
+    .stage.wp-evening-bokeh .wallpaper-layer {
+      background:
+        radial-gradient(circle at 80% 18%, rgba(255, 214, 130, 0.22), transparent 42%),
+        radial-gradient(circle at 22% 75%, rgba(99, 174, 203, 0.18), transparent 48%),
+        linear-gradient(180deg, #1b2f40 0%, #243d50 52%, #192b38 100%);
+    }
+
+    /* Wallpaper 6: Clean Minimal Studio */
+    .stage.wp-clean-minimal .wallpaper-layer {
+      background:
+        radial-gradient(circle at 72% 24%, rgba(255, 255, 255, 0.95), transparent 55%),
+        linear-gradient(180deg, #f9fafb 0%, #eff3f6 58%, #e4eaef 100%);
+    }
+
+    /* Decorative Architectural Arch & Botanical SVG Backdrop */
+    .wp-decor-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+    .stage.wp-custom .wp-decor-svg { opacity: 0; }
+
+    .wp-sunbeam {
+      position: absolute;
+      top: -15%;
+      right: -12%;
+      width: 85%;
+      height: 85%;
+      background: conic-gradient(from 215deg at 80% 10%, rgba(255, 255, 240, 0.34), transparent 28%, rgba(255, 255, 240, 0.22) 45%, transparent 65%);
+      filter: blur(12px);
+      z-index: 2;
+      pointer-events: none;
+      animation: beamSway 10s ease-in-out infinite alternate;
+    }
+    .stage.wp-evening-bokeh .wp-sunbeam,
+    .stage.wp-custom .wp-sunbeam { opacity: 0.18; }
+
+    /* Interactive Warm Reaction Pulse over Wallpaper */
+    .wallpaper-pulse {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at 76% 50%, rgba(255, 218, 115, 0.28), transparent 62%);
+      transition: opacity 0.45s ease;
+    }
+    .stage.pulse-warm .wallpaper-pulse { opacity: 1; }
+
+    /* Ambient Floating Bokeh & Petals */
+    .ambient-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .stage.no-ambient .ambient-layer { display: none; }
+
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.85), rgba(255, 224, 150, 0.25) 65%, transparent 100%);
+      opacity: 0.55;
+      animation: orbDrift var(--dur, 14s) ease-in-out infinite alternate;
+    }
+    .stage.wp-evening-bokeh .ambient-orb {
+      background: radial-gradient(circle at 35% 35%, rgba(255, 232, 163, 0.9), rgba(255, 198, 92, 0.32) 60%, transparent 100%);
+      opacity: 0.72;
+    }
+
+    /* Cozy Pastoral Bunting Garland */
+    .sky-garland {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 6.5%;
+      z-index: 4;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* Visual TikTok Safe-Zone + Host Face Alignment Guide (?guide=1 or Admin toggle) */
+    .tiktok-guide {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      pointer-events: none;
+    }
+    .tiktok-guide.active { display: block; }
+
+    .tg-top {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 10.5%;
+      background: rgba(239, 68, 68, 0.22);
+      border-bottom: 2px dashed rgba(254, 202, 202, 0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8.5px;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+
+    .tg-bottom {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 20.5%;
+      background: rgba(239, 68, 68, 0.22);
+      border-top: 2px dashed rgba(254, 202, 202, 0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 14px;
+      font-size: 9px;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+
+    .tg-host-zone {
+      position: absolute;
+      top: 29%;
+      right: 10px;
+      width: 43%;
+      height: 44%;
+      border: 2.5px dashed #ffda73;
+      border-radius: 20px;
+      background: rgba(255, 218, 115, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px;
+      text-align: center;
+      color: #fff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+      font-size: 9.5px;
+      font-weight: 800;
+    }
+
+    /* Upper-Right Zone: Promo Plaque, Price Stamp, Like Counter & Floating FAQ Cards */
+    .upper-right-sky {
+      position: absolute;
+      top: 10.8%;
+      right: 11px;
+      width: 42%;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .idle-sky-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    .stage.has-popup .idle-sky-stack,
+    .stage.hide-plaque .idle-sky-stack {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.95);
+    }
+
+    .idle-sky-plaque {
+      position: relative;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      animation: chFloatCard 4.2s ease-in-out infinite;
+    }
+
+    .idle-ropes {
+      width: 68%;
+      height: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .idle-ropes span {
+      width: 2.5px;
+      height: 100%;
+      background: #efe3c8;
+      box-shadow: 1px 0 0 var(--wood-dark);
+    }
+
+    .idle-plaque-board {
+      width: 100%;
+      background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood-main) 100%);
+      border: 2.5px solid var(--wood-dark);
+      border-radius: 13px;
+      padding: 3.5px;
+      box-shadow: 0 4px 0 var(--wood-dark), 0 10px 18px rgba(42, 24, 8, 0.24);
+    }
+
+    .idle-plaque-inner {
+      background: var(--paper-bright);
+      border: 1.5px dashed var(--paper-dash);
+      border-radius: 8px;
+      padding: 5.5px 7px;
+      text-align: center;
+    }
+
+    .idle-plaque-tag {
+      display: inline-block;
+      background: var(--sage);
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: 7.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      margin-bottom: 3px;
+    }
+
+    .idle-plaque-title {
+      font-family: var(--font-display);
+      font-size: 10.6px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.18;
+    }
+
+    .idle-plaque-sub {
+      margin-top: 2px;
+      font-size: 8.2px;
+      font-weight: 800;
+      color: var(--ink-muted);
+    }
+
+    .sky-badges-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .price-stamp {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--sky-bg);
+      border: 2px solid var(--sky-border);
+      box-shadow: 0 2.5px 0 var(--sky-shadow), 0 5px 12px rgba(20, 44, 58, 0.18);
+      color: #2b6f8a;
+      padding: 3.5px 9px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: 9.8px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .like-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--paper-bright);
+      border: 2px solid var(--rose-dark);
+      box-shadow: 0 2px 0 var(--rose-dark), 0 4px 10px rgba(42, 24, 8, 0.16);
+      color: var(--rose-dark);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: 9.2px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .like-pill.pop { transform: scale(1.14); }
+
+    /* Main Safe-Zone UI Layer */
+    .ui-layer {
+      position: absolute;
+      top: 10.6%;
+      left: 11px;
+      right: 11px;
+      bottom: 20.8%;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .top-header {
+      width: 54%;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      flex-shrink: 0;
+      transition: width 0.28s ease;
+    }
+    .stage.layout-host-focus .top-header { width: 50%; }
+
+    .brand-plaque {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood-main) 100%);
+      border: 2px solid var(--wood-dark);
+      box-shadow: 0 2.5px 0 var(--wood-dark), 0 5px 12px rgba(34, 18, 6, 0.22);
+      padding: 3px 10px 3px 4px;
+      border-radius: 999px;
+      color: #fff8e7;
+    }
+
+    .brand-logo-badge {
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      background: var(--paper-bright);
+      border: 1.5px solid var(--paper-dash);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .brand-logo-badge img { width: 100%; height: 100%; object-fit: contain; }
+
+    .brand-copy { display: flex; flex-direction: column; line-height: 1.05; }
+    .brand-name { font-family: var(--font-display); font-size: 11px; font-weight: 700; color: #fff8e7; letter-spacing: 0.02em; }
+    .brand-sub { font-family: var(--font-body); font-size: 7.8px; font-weight: 800; color: #f4e2b8; letter-spacing: 0.04em; text-transform: uppercase; }
+
+    .theme-ribbon {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--paper);
+      border: 2px solid var(--wood-main);
+      box-shadow: 0 2px 0 var(--wood-dark), 0 4px 9px rgba(42, 24, 8, 0.16);
+      border-radius: 999px;
+      padding: 2px 9px;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    .theme-ribbon .label { font-size: 8px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sage-dark); font-weight: 800; flex-shrink: 0; }
+    .theme-ribbon .name { font-family: var(--font-display); font-size: 10px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Middle Stage: Phone on Left + Host Zone on Right */
+    .kiosk-wrap { position: relative; flex: 1; min-height: 0; }
+
+    .phone-kiosk {
+      position: absolute;
+      top: 4%;
+      left: 0;
+      width: 54%;
+      height: 94%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1000px;
+      pointer-events: auto;
+      transition: width 0.28s ease, height 0.28s ease, top 0.28s ease;
+    }
+    .stage.layout-host-focus .phone-kiosk { width: 49%; height: 89%; top: 7%; }
+
+    .phone-device-3d {
+      position: relative;
+      height: 100%;
+      aspect-ratio: 9 / 19.1;
+      max-width: 100%;
+      transform-style: preserve-3d;
+      transform: rotateY(4deg) rotateX(1.5deg);
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+    .phone-device-3d.switching { transform: rotateY(8deg) scale(0.95); opacity: 0.82; }
+
+    .phone-extrusion {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      border-radius: 16.5% / 7.8%;
+      transform: translate3d(-2.5px, 1.5px, -2px);
+      background: linear-gradient(160deg, #5c616c 0%, #2c2f36 38%, #16181c 72%, #4a4e58 100%);
+      box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.22);
+      pointer-events: none;
+    }
+
+    .phone-btn { position: absolute; background: linear-gradient(180deg, #6b707c, #3d414a); pointer-events: none; z-index: 1; }
+    .phone-btn-mute  { left: -2px; top: 19%; width: 2px; height: 3.8%; border-radius: 2px 0 0 2px; }
+    .phone-btn-volup { left: -2px; top: 25.5%; width: 2px; height: 6.8%; border-radius: 2px 0 0 2px; }
+    .phone-btn-voldn { left: -2px; top: 34.5%; width: 2px; height: 6.8%; border-radius: 2px 0 0 2px; }
+    .phone-btn-power { right: -2px; top: 27%; width: 2px; height: 9.5%; border-radius: 0 2px 2px 0; }
+
+    .phone-titanium {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      padding: 2.4%;
+      border-radius: 16.5% / 7.8%;
+      background: linear-gradient(142deg, #696e79 0%, #2a2d34 20%, #131418 52%, #282b33 80%, #5c616c 100%);
+      box-shadow:
+        -10px 20px 34px -6px rgba(15, 20, 12, 0.45),
+        -3px 8px 14px -3px rgba(15, 20, 12, 0.28),
+        inset 0 0 0 0.75px rgba(255, 255, 255, 0.28),
+        inset 0 1px 1.5px rgba(255, 255, 255, 0.22);
+    }
+
+    .phone-oled {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #050507;
+      padding: 2.6%;
+      border-radius: 14.5% / 6.8%;
+      box-shadow: inset 0 0 0 0.75px rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+    }
+
+    .phone-screen { position: relative; width: 100%; height: 100%; border-radius: 12.5% / 5.9%; overflow: hidden; background: #0b0c10; }
+    .phone-screen iframe { position: absolute; top: 0; left: 0; border: none; transform-origin: top left; background: #fff; }
+
+    .phone-island {
+      pointer-events: none;
+      position: absolute;
+      top: 1.6%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 26%;
+      height: 2.5%;
+      min-height: 5px;
+      max-height: 9px;
+      background: #040406;
+      border-radius: 999px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 0 5%;
+      box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 1px 3px rgba(0, 0, 0, 0.55);
+    }
+
+    .phone-lens {
+      height: 58%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 32%, #4c6ef5 0%, #1e293b 45%, #020617 100%);
+      box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.22);
+    }
+
+    .phone-glass-glare {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      border-radius: 12.5% / 5.9%;
+      background: linear-gradient(122deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.03) 22%, rgba(255, 255, 255, 0) 42%, rgba(255, 255, 255, 0.02) 88%, rgba(255, 255, 255, 0.07) 100%);
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.18), inset 0 0 0 0.75px rgba(255, 255, 255, 0.11);
+    }
+
+    .phone-home-bar {
+      pointer-events: none;
+      position: absolute;
+      bottom: 1.6%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 32%;
+      height: 2px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.48);
+      z-index: 30;
+    }
+
+    /* In-phone Theme Picker Overlay */
+    .phone-picker-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      display: none;
+      flex-direction: column;
+      background: linear-gradient(180deg, #fcf6e6 0%, #f3e8cc 100%);
+      color: var(--ink);
+      overflow: hidden;
+    }
+    .phone-picker-overlay.visible { display: flex; animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    .phone-picker-head {
+      padding: 22px 9px 8px;
+      background: linear-gradient(180deg, #fffdf7 0%, #f7edd4 100%);
+      border-bottom: 1.5px dashed #cbb58e;
+      color: var(--ink);
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(74, 38, 10, 0.08);
+    }
+    .phone-picker-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 5px; }
+    .phone-picker-badge { background: var(--sage); color: #fffdf5; font-family: var(--font-display); font-size: 7.5px; font-weight: 700; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 999px; box-shadow: 0 1.5px 0 var(--sage-dark); }
+    .phone-picker-close { background: #fff9ec; border: 1.5px solid #c9b48a; color: var(--wood-dark); font-family: var(--font-display); font-size: 7.8px; font-weight: 700; padding: 1.5px 7px; border-radius: 999px; cursor: pointer; }
+    .phone-picker-title { font-family: var(--font-display); font-size: 11px; font-weight: 700; color: var(--wood-dark); line-height: 1.18; }
+    .phone-picker-summary { margin-top: 2.5px; font-size: 7.7px; line-height: 1.28; color: var(--ink-muted); font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .phone-picker-list { flex: 1; overflow-y: auto; padding: 7px 7px 14px; display: flex; flex-direction: column; gap: 5.5px; scrollbar-width: none; }
+    .phone-picker-list::-webkit-scrollbar { display: none; }
+
+    .phone-theme-card {
+      position: relative; display: flex; align-items: center; gap: 7px; background: #fffdf8; border: 1.5px solid #dfd1b4;
+      border-left: 3.5px solid var(--accent-strip, var(--sage)); box-shadow: 0 2px 0 #d6c5a3, 0 3px 8px rgba(74, 38, 10, 0.06);
+      border-radius: 10px; padding: 6px 7px; cursor: pointer; text-align: left; width: 100%; color: var(--ink);
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .phone-theme-card:hover, .phone-theme-card.active { border-color: var(--sage); background: #f2f9e6; transform: translateY(-1px); }
+    .phone-theme-num { width: 18px; height: 18px; border-radius: 50%; background: #f3ead3; border: 1.5px solid #cfb88c; color: var(--wood-dark); font-family: var(--font-display); font-size: 8.2px; font-weight: 700; display: grid; place-items: center; flex-shrink: 0; }
+    .phone-theme-card.active .phone-theme-num { background: var(--sage); border-color: var(--sage-dark); color: #fff; }
+    .phone-theme-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1.5px; }
+    .phone-theme-card-name { font-family: var(--font-display); font-size: 9.2px; font-weight: 700; color: var(--ink); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .phone-theme-card-cat { font-size: 7.4px; font-weight: 800; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .phone-reopen-picker {
+      position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%); z-index: 7; display: none;
+      align-items: center; gap: 4px; background: var(--wood-main); border: 1.5px solid var(--wood-dark);
+      box-shadow: 0 2px 0 var(--wood-dark), 0 4px 10px rgba(0, 0, 0, 0.28); color: #fff8e7;
+      font-family: var(--font-display); font-size: 8.2px; font-weight: 700; padding: 3px 9px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    }
+    .phone-reopen-picker.visible { display: inline-flex; }
+
+    /* Cozy Wooden PIP Camera Frame (Active in layout-pip-frame) */
+    .host-cam-slot {
+      position: absolute;
+      right: 0;
+      top: 26%;
+      width: 43%;
+      aspect-ratio: 3 / 4.1;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .stage.layout-pip-frame .host-cam-slot { display: flex; animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    .host-cam-pin {
+      position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
+      width: 20px; height: 20px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #f5979b, #d86468); border: 2px solid #9e3d41;
+      box-shadow: 0 3px 5px rgba(58, 18, 18, 0.28); display: flex; align-items: center; justify-content: center; color: #fff; z-index: 4;
+    }
+
+    .host-cam-frame {
+      width: 100%; height: 100%;
+      background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood-main) 100%);
+      border: 2.5px solid var(--wood-dark); border-radius: 18px; padding: 5px;
+      box-shadow: 0 5px 0 var(--wood-dark), 0 12px 24px rgba(34, 18, 6, 0.26); position: relative;
+    }
+
+    .host-cam-inner {
+      width: 100%; height: 100%; border-radius: 12px; border: 1.5px dashed var(--paper-dash);
+      background: rgba(252, 246, 230, 0.2); overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+
+    .host-cam-placeholder {
+      padding: 10px; text-align: center; color: var(--paper-bright);
+      text-shadow: 0 1px 4px rgba(42, 24, 8, 0.65); font-family: var(--font-display); font-size: 9.5px; font-weight: 600; line-height: 1.3;
+    }
+
+    .host-cam-badge {
+      position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%);
+      background: var(--sage); border: 2px solid var(--sage-dark); box-shadow: 0 2px 0 var(--sage-dark);
+      color: #fffdf5; font-family: var(--font-display); font-size: 8.5px; font-weight: 700; padding: 2px 10px;
+      border-radius: 999px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; z-index: 4;
+    }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #ff5c6c; border: 1px solid #fff; animation: pulse 1.2s infinite; }
+
+    /* Floating FAQ Cards */
+    .floating-faq-stack { position: absolute; top: 4px; left: 0; right: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; pointer-events: none; z-index: 12; }
+    .floating-faq-card {
+      position: relative; width: 100%; background: var(--paper-bright); border: 2.5px solid var(--wood-main);
+      border-radius: 16px; padding: 5px; box-shadow: 0 5px 0 var(--wood-dark), 0 14px 26px rgba(42, 24, 8, 0.28);
+      opacity: 0; transform: translateY(14px) scale(0.92) rotate(-1.2deg); pointer-events: none;
+      transition: opacity 0.32s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .floating-faq-card.visible { opacity: 1; transform: translateY(0) scale(1) rotate(-1.2deg); animation: chFloatCard 3.6s ease-in-out infinite; }
+    .floating-faq-stack.multi .faq-card-inner { padding: 8px 8px 6px; }
+    .floating-faq-stack.multi .faq-card-list { gap: 3px; }
+    .floating-faq-stack.multi .faq-card-list li { font-size: 8.4px; line-height: 1.22; }
+    .faq-wax-pin {
+      position: absolute; top: -11px; left: 50%; transform: translateX(-50%); width: 22px; height: 22px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #f5979b, #d86468); border: 2px solid #9e3d41;
+      box-shadow: 0 3px 5px rgba(58, 18, 18, 0.28); display: flex; align-items: center; justify-content: center; color: #fff;
+    }
+    .faq-card-inner { border: 1.5px dashed var(--paper-dash); border-radius: 11px; padding: 10px 8px 7px; background: linear-gradient(180deg, #fdf9ee 0%, #f8f0dc 100%); }
+    .faq-card-badge { display: inline-block; background: var(--sky-bg); border: 1.8px solid var(--sky-border); box-shadow: 0 2px 0 var(--sky-shadow); color: #2f7591; font-family: var(--font-display); font-size: 7.6px; font-weight: 700; letter-spacing: 0.06em; padding: 2px 7px; border-radius: 8px; transform: rotate(1.5deg); margin-bottom: 5px; }
+    .faq-card-header { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+    .faq-card-icon-box { width: 21px; height: 21px; border-radius: 7px; background: var(--wood-main); border: 1.5px solid var(--wood-dark); box-shadow: 0 2px 0 var(--wood-dark); display: flex; align-items: center; justify-content: center; color: #fff8e7; flex-shrink: 0; }
+    .faq-card-title { font-family: var(--font-display); font-size: 10.6px; font-weight: 700; color: var(--ink); line-height: 1.18; }
+    .faq-card-list { list-style: none; display: flex; flex-direction: column; gap: 4.5px; }
+    .faq-card-list li { display: flex; align-items: flex-start; gap: 5px; font-size: 9px; font-weight: 700; line-height: 1.26; color: var(--ink); }
+    .faq-step-num { width: 14px; height: 14px; border-radius: 50%; background: var(--sage); border: 1.5px solid var(--sage-dark); color: #fff; font-family: var(--font-display); font-size: 8px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+
+    /* Viewer Question Spotlight Card */
+    .comment-spotlight {
+      position: absolute; left: 11px; right: 11px; bottom: 20.8%; z-index: 14; pointer-events: none;
+      opacity: 0; transform: translateY(10px) scale(0.95);
+      transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .comment-spotlight.visible { opacity: 1; transform: translateY(0) scale(1); }
+    .spotlight-tag {
+      display: inline-flex; align-items: center; gap: 5px; background: var(--honey); border: 2px solid var(--wood-dark);
+      box-shadow: 0 2px 0 var(--wood-dark); color: var(--ink); font-family: var(--font-display); font-size: 8.6px;
+      font-weight: 700; padding: 2px 9px 2px 4px; border-radius: 999px; margin-left: 10px; margin-bottom: -7px; position: relative; z-index: 2;
+    }
+    .spotlight-tag img { width: 15px; height: 15px; border-radius: 50%; object-fit: cover; border: 1.5px solid #fff; }
+    .spotlight-box { background: var(--paper); border: 2.5px solid var(--wood-main); border-radius: 14px; padding: 3.5px; box-shadow: 0 4px 0 var(--wood-dark), 0 10px 20px rgba(34, 18, 6, 0.24); }
+    .spotlight-inner { border: 1.5px dashed var(--paper-dash); border-radius: 10px; padding: 9px 10px 6px; font-size: 10.4px; font-weight: 800; line-height: 1.3; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    /* Follow / Gift Celebration Toast */
+    .activity-toast {
+      position: absolute; top: 5.8%; left: 50%; transform: translateX(-50%) translateY(-14px) scale(0.92); z-index: 20;
+      pointer-events: none; opacity: 0; transition: opacity 0.26s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1); max-width: 90%;
+    }
+    .activity-toast.visible { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    .activity-toast-pill {
+      display: inline-flex; align-items: center; gap: 7px; background: var(--paper-bright); border: 2.5px solid var(--wood-dark);
+      box-shadow: 0 3px 0 var(--wood-dark), 0 8px 18px rgba(34, 18, 6, 0.26); border-radius: 999px;
+      padding: 4px 12px 4px 5px; font-family: var(--font-display); font-size: 10px; font-weight: 700; color: var(--ink); white-space: nowrap;
+    }
+    .activity-toast-pill.gift { background: #fff4cc; border-color: #9e6514; }
+    .activity-toast-icon { width: 22px; height: 22px; border-radius: 50%; background: var(--rose); border: 1.5px solid var(--rose-dark); color: #fff; display: grid; place-items: center; flex-shrink: 0; }
+    .activity-toast-pill.gift .activity-toast-icon { background: #f0b336; border-color: #8c5227; }
+
+    /* Floating Reaction Particles */
+    #reaction-layer { position: absolute; inset: 0; z-index: 15; pointer-events: none; overflow: hidden; }
+    .float-particle { position: absolute; bottom: 22%; will-change: transform, opacity; animation: floatUpParticle var(--dur, 2.4s) cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes floatUpParticle {
+      0% { opacity: 0; transform: translate(0, 12px) scale(0.5) rotate(-10deg); }
+      18% { opacity: 1; transform: translate(var(--dx1, -8px), -34px) scale(1.08) rotate(8deg); }
+      100% { opacity: 0; transform: translate(var(--dx2, 16px), -230px) scale(0.85) rotate(-14deg); }
+    }
+    @keyframes beamSway {
+      0% { transform: rotate(-3deg) scale(1); }
+      100% { transform: rotate(4deg) scale(1.05); }
+    }
+    @keyframes orbDrift {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(12px, -18px) scale(1.12); }
+    }
+    @keyframes chFloatCard {
+      0%, 100% { transform: translateY(0px) rotate(-1.2deg); }
+      50% { transform: translateY(-5px) rotate(-0.4deg); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.86) translateY(4px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage wp-cozy-cream" id="stage">
+    <!-- 2D Interactive Wallpaper Layer -->
+    <div class="wallpaper-layer" id="wallpaper-layer">
+      <img class="wp-custom-img" id="wp-custom-img" alt="Wallpaper Custom" />
+      <div class="wp-sunbeam"></div>
+      <svg class="wp-decor-svg" id="wp-decor-svg" viewBox="0 0 360 640" preserveAspectRatio="none" aria-hidden="true">
+        <!-- Soft studio arch silhouette on right behind host -->
+        <path d="M185 640 L185 255 A88 88 0 0 1 361 255 L361 640 Z" fill="rgba(255,255,255,0.26)" />
+        <path d="M202 640 L202 272 A72 72 0 0 1 346 272 L346 640 Z" fill="none" stroke="rgba(140,82,39,0.08)" stroke-width="2" />
+        <!-- Subtle botanical leaf silhouettes in lower-right & upper-right corner -->
+        <g opacity="0.16" fill="#4f672c">
+          <path d="M352 470 C320 450, 295 475, 315 510 C335 495, 345 482, 352 470 Z" />
+          <path d="M358 510 C318 498, 290 526, 318 558 C338 542, 350 525, 358 510 Z" />
+          <path d="M348 555 C312 552, 296 582, 326 604 C342 588, 348 570, 348 555 Z" />
+        </g>
+      </svg>
+    </div>
+
+    <div class="wallpaper-pulse"></div>
+    <div class="ambient-layer" id="ambient-layer"></div>
+    <div id="reaction-layer"></div>
+
+    <div class="sky-garland" aria-hidden="true">
+      <svg width="100%" height="100%" viewBox="0 0 360 44" preserveAspectRatio="none">
+        <path d="M-8 5 Q90 22 180 10 Q270 22 368 5" fill="none" stroke="#8c5227" stroke-width="2.2"/>
+        <polygon points="16,9 36,12 24,27" fill="#739144" stroke="#4f672c" stroke-width="1.3"/>
+        <polygon points="50,13 70,15 58,30" fill="#fcf6e6" stroke="#8c5227" stroke-width="1.3"/>
+        <polygon points="86,15 106,15 96,31" fill="#de8c88" stroke="#9e3d41" stroke-width="1.3"/>
+        <polygon points="122,14 142,12 133,28" fill="#ffda73" stroke="#8c5227" stroke-width="1.3"/>
+        <polygon points="158,11 178,11 168,27" fill="#63aecb" stroke="#3d7d96" stroke-width="1.3"/>
+        <polygon points="194,12 214,14 203,29" fill="#de8c88" stroke="#9e3d41" stroke-width="1.3"/>
+        <polygon points="230,15 250,15 240,31" fill="#fcf6e6" stroke="#8c5227" stroke-width="1.3"/>
+        <polygon points="266,15 286,13 277,29" fill="#739144" stroke="#4f672c" stroke-width="1.3"/>
+        <polygon points="302,12 322,9 314,25" fill="#ffda73" stroke="#8c5227" stroke-width="1.3"/>
+      </svg>
+    </div>
+
+    <div class="activity-toast" id="activity-toast">
+      <div class="activity-toast-pill" id="activity-toast-pill">
+        <span class="activity-toast-icon" id="activity-toast-icon"></span>
+        <span id="activity-toast-text">Terima kasih sudah follow!</span>
+      </div>
+    </div>
+
+    <div class="tiktok-guide" id="tiktok-guide">
+      <div class="tg-top">AREA UI TIKTOK ATAS (Profil Host • Penonton • Tutup)</div>
+      <div class="tg-host-zone">
+        <span>POSISI WAJAH HOST</span>
+        <span style="font-size:8px;opacity:0.9;">Taruh layer kamera TikTok Studio di area kanan ini agar tidak menutupi katalog HP</span>
+      </div>
+      <div class="tg-bottom">AREA UI TIKTOK BAWAH (Komentar Penonton • Keranjang Kuning • Gift)</div>
+    </div>
+
+    <!-- Upper-Right Zone -->
+    <div class="upper-right-sky">
+      <div class="idle-sky-stack">
+        <div class="idle-sky-plaque">
+          <div class="idle-ropes"><span></span><span></span></div>
+          <div class="idle-plaque-board">
+            <div class="idle-plaque-inner">
+              <div class="idle-plaque-tag" id="promo-tag">COBA GRATIS</div>
+              <div class="idle-plaque-title" id="promo-title">100++ Tema Undangan</div>
+              <div class="idle-plaque-sub" id="promo-sub">Tanya tema di komentar</div>
+            </div>
+          </div>
+        </div>
+        <div class="sky-badges-row">
+          <div class="price-stamp">
+            <span id="price-now">Mulai Rp 40.000</span>
+          </div>
+          <div class="like-pill" id="like-pill">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            <span id="like-count-label">0</span>
+          </div>
+        </div>
+      </div>
+      <div class="floating-faq-stack" id="floating-faq-stack"></div>
+    </div>
+
+    <div class="ui-layer">
+      <div class="top-header">
+        <div class="brand-plaque">
+          <span class="brand-logo-badge"><img src="/assets/groovy-logo.png" alt="Groovy Media"></span>
+          <div class="brand-copy">
+            <span class="brand-name">Groovy Media</span>
+            <span class="brand-sub">Undangan Digital</span>
+          </div>
+        </div>
+        <div class="theme-ribbon">
+          <span class="label">Tema</span>
+          <span class="name" id="theme-name">Memuat Tema...</span>
+        </div>
+      </div>
+
+      <div class="kiosk-wrap">
+        <div class="phone-kiosk">
+          <div class="phone-device-3d" id="phone-frame">
+            <div class="phone-extrusion"></div>
+            <div class="phone-btn phone-btn-mute"></div>
+            <div class="phone-btn phone-btn-volup"></div>
+            <div class="phone-btn phone-btn-voldn"></div>
+            <div class="phone-btn phone-btn-power"></div>
+            <div class="phone-titanium">
+              <div class="phone-oled">
+                <div class="phone-screen" id="phone-screen">
+                  <iframe id="demo-iframe" src="about:blank"></iframe>
+                  <div class="phone-picker-overlay" id="phone-picker-overlay">
+                    <div class="phone-picker-head">
+                      <div class="phone-picker-top">
+                        <span class="phone-picker-badge" id="phone-picker-badge">PILIH TEMA</span>
+                        <button type="button" class="phone-picker-close" id="phone-picker-close">Tutup</button>
+                      </div>
+                      <div class="phone-picker-title" id="phone-picker-title">Pilihan Tema</div>
+                      <div class="phone-picker-summary" id="phone-picker-summary"></div>
+                    </div>
+                    <div class="phone-picker-list" id="phone-picker-list"></div>
+                  </div>
+                  <button type="button" class="phone-reopen-picker" id="phone-reopen-picker">Pilih Tema Lain</button>
+                  <div class="phone-island"><div class="phone-lens"></div></div>
+                  <div class="phone-glass-glare"></div>
+                  <div class="phone-home-bar"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cozy Wooden Camera Frame (for PIP-Frame mode) -->
+        <div class="host-cam-slot" id="host-cam-slot">
+          <div class="host-cam-pin" aria-hidden="true">
+            <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          </div>
+          <div class="host-cam-frame">
+            <div class="host-cam-inner">
+              <div class="host-cam-placeholder">Slot Kamera Host<br><span style="font-size:8px;opacity:0.85;">Taruh layer kamera TikTok Studio di kotak ini</span></div>
+            </div>
+          </div>
+          <div class="host-cam-badge">
+            <span class="live-dot"></span>
+            <span>HOST LIVE</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="comment-spotlight" id="comment-spotlight">
+      <div class="spotlight-tag">
+        <img id="spotlight-avatar" src="" alt="" />
+        <span id="spotlight-name">@penonton</span>
+      </div>
+      <div class="spotlight-box">
+        <div class="spotlight-inner" id="spotlight-text">Pertanyaan penonton tampil di sini...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const FAQ_ICONS = {
+      palette: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>',
+      bolt: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+      gift: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>',
+      tag: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>',
+      phone: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
+      sparkles: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/></svg>',
+      wallet: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>',
+      edit: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+      users: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+      shield: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+      clock: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+    };
+
+    const stageEl = document.getElementById('stage');
+    const phoneScreen = document.getElementById('phone-screen');
+    const demoIframe = document.getElementById('demo-iframe');
+    const wpCustomImg = document.getElementById('wp-custom-img');
+    const ambientLayer = document.getElementById('ambient-layer');
+    const STAGE_DESIGN_W = 360;
+    const STAGE_DESIGN_H = 640;
+    const TARGET_MOBILE_WIDTH = 390;
+    const urlParams = new URLSearchParams(window.location.search);
+
+    function fitStageToViewport() {
+      const vw = window.visualViewport?.width || window.innerWidth || STAGE_DESIGN_W;
+      const vh = window.visualViewport?.height || window.innerHeight || STAGE_DESIGN_H;
+      const aspect = vh / vw;
+      if (aspect > STAGE_DESIGN_H / STAGE_DESIGN_W + 0.02) {
+        const dynamicH = Math.min(920, Math.round(STAGE_DESIGN_W * aspect));
+        stageEl.style.width = `${STAGE_DESIGN_W}px`;
+        stageEl.style.height = `${dynamicH}px`;
+        stageEl.style.transform = `scale(${vw / STAGE_DESIGN_W})`;
+      } else {
+        stageEl.style.width = `${STAGE_DESIGN_W}px`;
+        stageEl.style.height = `${STAGE_DESIGN_H}px`;
+        const scale = Math.min(vw / STAGE_DESIGN_W, vh / STAGE_DESIGN_H);
+        stageEl.style.transform = `scale(${scale})`;
+      }
+    }
+    window.addEventListener('resize', fitStageToViewport);
+    window.visualViewport?.addEventListener('resize', fitStageToViewport);
+    fitStageToViewport();
+
+    function fitMobileViewport() {
+      const w = phoneScreen.clientWidth;
+      const h = phoneScreen.clientHeight;
+      if (!w || !h) return;
+      const scale = w / TARGET_MOBILE_WIDTH;
+      demoIframe.style.width = `${TARGET_MOBILE_WIDTH}px`;
+      demoIframe.style.height = `${Math.ceil(h / scale)}px`;
+      demoIframe.style.transform = `scale(${scale})`;
+    }
+    new ResizeObserver(fitMobileViewport).observe(phoneScreen);
+    window.addEventListener('resize', fitMobileViewport);
+    fitMobileViewport();
+
+    // Populate subtle ambient bokeh orbs over wallpaper
+    for (let i = 0; i < 14; i++) {
+      const orb = document.createElement('div');
+      orb.className = 'ambient-orb';
+      const size = 10 + (i % 5) * 9;
+      orb.style.width = `${size}px`;
+      orb.style.height = `${size}px`;
+      orb.style.left = `${(i * 23 + 8) % 92}%`;
+      orb.style.top = `${(i * 19 + 10) % 86}%`;
+      orb.style.setProperty('--dur', `${8 + (i % 6) * 2.5}s`);
+      orb.style.animationDelay = `${-(i * 1.3)}s`;
+      ambientLayer.appendChild(orb);
+    }
+
+    // === WALLPAPER, LAYOUT & INTERACTIVE REACTIONS ===
+    const reactionLayer = document.getElementById('reaction-layer');
+    const likePillEl = document.getElementById('like-pill');
+    const likeCountLabel = document.getElementById('like-count-label');
+    const toastEl = document.getElementById('activity-toast');
+    const toastPillEl = document.getElementById('activity-toast-pill');
+    const toastIconEl = document.getElementById('activity-toast-icon');
+    const toastTextEl = document.getElementById('activity-toast-text');
+    const spotlightEl = document.getElementById('comment-spotlight');
+    const spotlightAvatarEl = document.getElementById('spotlight-avatar');
+    const spotlightNameEl = document.getElementById('spotlight-name');
+    const spotlightTextEl = document.getElementById('spotlight-text');
+    const promoTagEl = document.getElementById('promo-tag');
+    const promoTitleEl = document.getElementById('promo-title');
+    const promoSubEl = document.getElementById('promo-sub');
+
+    const WALLPAPER_CLASSES = [
+      'wp-cozy-cream',
+      'wp-sage-botanical',
+      'wp-soft-peach',
+      'wp-cafe-wood',
+      'wp-evening-bokeh',
+      'wp-clean-minimal',
+      'wp-custom',
+    ];
+
+    let humanHostConfig = {
+      layout: 'cutout-right',
+      wallpaper: 'cozy-cream',
+      customWallpaperUrl: '',
+      ambientParticles: true,
+      showPromoPlaque: true,
+      showCommentSpotlight: true,
+      showActivityToast: true,
+      showGuide: false,
+      likeCount: 0,
+    };
+    let toastTimer = null;
+    let spotlightTimer = null;
+    let pulseTimer = null;
+    let isPinnedQuestion = false;
+
+    function triggerWarmPulse() {
+      stageEl.classList.add('pulse-warm');
+      if (pulseTimer) clearTimeout(pulseTimer);
+      pulseTimer = setTimeout(() => stageEl.classList.remove('pulse-warm'), 950);
+    }
+
+    function applyHumanHostConfig(cfg) {
+      if (!cfg) return;
+      humanHostConfig = { ...humanHostConfig, ...cfg };
+
+      stageEl.classList.remove('layout-cutout-right', 'layout-pip-frame', 'layout-host-focus');
+      stageEl.classList.add(`layout-${humanHostConfig.layout || 'cutout-right'}`);
+      stageEl.classList.toggle('hide-plaque', humanHostConfig.showPromoPlaque === false);
+      stageEl.classList.toggle('no-ambient', humanHostConfig.ambientParticles === false);
+
+      WALLPAPER_CLASSES.forEach((cls) => stageEl.classList.remove(cls));
+      const wp = humanHostConfig.wallpaper || 'cozy-cream';
+      stageEl.classList.add(`wp-${wp}`);
+      if (wp === 'custom' && humanHostConfig.customWallpaperUrl) {
+        if (wpCustomImg.getAttribute('src') !== humanHostConfig.customWallpaperUrl) {
+          wpCustomImg.src = humanHostConfig.customWallpaperUrl;
+        }
+      }
+
+      promoTagEl.textContent = humanHostConfig.promoTag || 'COBA GRATIS';
+      promoTitleEl.textContent = humanHostConfig.promoTitle || '100++ Tema Undangan';
+      promoSubEl.textContent = humanHostConfig.promoSub || 'Tanya tema di komentar';
+
+      const guideParam = urlParams.get('guide') === '1';
+      document.getElementById('tiktok-guide').classList.toggle('active', guideParam || Boolean(humanHostConfig.showGuide));
+
+      if (typeof humanHostConfig.likeCount === 'number') {
+        likeCountLabel.textContent = formatCompactCount(humanHostConfig.likeCount);
+      }
+
+      if (humanHostConfig.pinnedQuestion) {
+        showCommentSpotlight(humanHostConfig.pinnedQuestion, { pinned: true });
+      }
+    }
+
+    function formatCompactCount(n) {
+      const val = Number(n || 0);
+      if (val >= 1000) return `${(val / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+      return String(val);
+    }
+
+    function spawnReactionParticles(kind = 'heart', count = 8) {
+      const maxParticles = Math.min(18, Math.max(3, count));
+      for (let i = 0; i < maxParticles; i++) {
+        setTimeout(() => {
+          const el = document.createElement('div');
+          el.className = 'float-particle';
+          const rightPct = 4 + Math.random() * 34;
+          el.style.right = `${rightPct}%`;
+          el.style.setProperty('--dx1', `${(Math.random() - 0.5) * 32}px`);
+          el.style.setProperty('--dx2', `${(Math.random() - 0.5) * 48}px`);
+          el.style.setProperty('--dur', `${1.9 + Math.random() * 1.1}s`);
+
+          if (kind === 'gift') {
+            el.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="#ffda73" stroke="#8c5227" stroke-width="2"><path d="M12 2l2.6 6.4L21 9.3l-4.8 4.4L17.5 21 12 17.5 6.5 21l1.3-7.3L3 9.3l6.4-.9L12 2z"/></svg>';
+          } else {
+            const colors = ['#de8c88', '#f4a4a8', '#ffda73', '#739144'];
+            const fill = colors[i % colors.length];
+            el.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="${fill}" stroke="#693c18" stroke-width="1.6"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+          }
+          reactionLayer.appendChild(el);
+          setTimeout(() => el.remove(), 3200);
+        }, i * 85);
+      }
+    }
+
+    function showActivityToast(kind, text) {
+      if (humanHostConfig.showActivityToast === false) return;
+      toastPillEl.classList.toggle('gift', kind === 'gift');
+      toastIconEl.innerHTML = kind === 'gift'
+        ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/></svg>'
+        : '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+      toastTextEl.textContent = text;
+      toastEl.classList.add('visible');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 4600);
+    }
+
+    function showCommentSpotlight(entry, { pinned = false } = {}) {
+      if (!entry) {
+        isPinnedQuestion = false;
+        spotlightEl.classList.remove('visible');
+        return;
+      }
+      if (!pinned && isPinnedQuestion) return;
+      if (!pinned && humanHostConfig.showCommentSpotlight === false) return;
+
+      isPinnedQuestion = pinned;
+      spotlightAvatarEl.src = entry.avatarUrl || '';
+      spotlightAvatarEl.style.display = entry.avatarUrl ? 'block' : 'none';
+      spotlightNameEl.textContent = pinned ? `PIN • @${entry.viewerName}` : `@${entry.viewerName}`;
+      spotlightTextEl.textContent = entry.comment || '';
+      spotlightEl.classList.add('visible');
+
+      if (spotlightTimer) clearTimeout(spotlightTimer);
+      if (!pinned) {
+        spotlightTimer = setTimeout(() => {
+          if (!isPinnedQuestion) spotlightEl.classList.remove('visible');
+        }, 9000);
+      }
+    }
+
+    // === PHONE CATALOG, PICKER, & FLOATING FAQ CARDS ===
+    const phoneFrame = document.getElementById('phone-frame');
+    const themeNameEl = document.getElementById('theme-name');
+    const priceNow = document.getElementById('price-now');
+    const faqStackEl = document.getElementById('floating-faq-stack');
+    const phonePickerOverlay = document.getElementById('phone-picker-overlay');
+    const phonePickerBadge = document.getElementById('phone-picker-badge');
+    const phonePickerTitle = document.getElementById('phone-picker-title');
+    const phonePickerSummary = document.getElementById('phone-picker-summary');
+    const phonePickerList = document.getElementById('phone-picker-list');
+    const phonePickerCloseBtn = document.getElementById('phone-picker-close');
+    const phoneReopenPickerBtn = document.getElementById('phone-reopen-picker');
+    let faqCardTimer = null;
+    let lastThemeChoices = null;
+    let isDemoIframeLoading = false;
+    let pendingDemoControls = [];
+
+    function renderFaqCardElement(card) {
+      const cardEl = document.createElement('div');
+      cardEl.className = 'floating-faq-card';
+      const pin = document.createElement('div');
+      pin.className = 'faq-wax-pin';
+      pin.innerHTML = '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+
+      const inner = document.createElement('div');
+      inner.className = 'faq-card-inner';
+      const badge = document.createElement('div');
+      badge.className = 'faq-card-badge';
+      badge.textContent = card.badge || 'INFO LIVE';
+
+      const header = document.createElement('div');
+      header.className = 'faq-card-header';
+      const iconBox = document.createElement('div');
+      iconBox.className = 'faq-card-icon-box';
+      iconBox.innerHTML = FAQ_ICONS[card.icon] || FAQ_ICONS.sparkles;
+      const title = document.createElement('div');
+      title.className = 'faq-card-title';
+      title.textContent = card.title || '';
+      header.append(iconBox, title);
+
+      const list = document.createElement('ul');
+      list.className = 'faq-card-list';
+      (card.points || []).forEach((pt, idx) => {
+        const li = document.createElement('li');
+        const num = document.createElement('span');
+        num.className = 'faq-step-num';
+        num.textContent = String(idx + 1);
+        const textSpan = document.createElement('span');
+        textSpan.textContent = pt;
+        li.append(num, textSpan);
+        list.appendChild(li);
+      });
+
+      inner.append(badge, header, list);
+      cardEl.append(pin, inner);
+      return cardEl;
+    }
+
+    function showFloatingFaqCards(cards) {
+      const list = (Array.isArray(cards) ? cards : [cards]).filter(Boolean).slice(0, 2);
+      if (list.length === 0) return;
+
+      faqStackEl.innerHTML = '';
+      faqStackEl.classList.toggle('multi', list.length > 1);
+      const els = list.map((card) => {
+        const el = renderFaqCardElement(card);
+        faqStackEl.appendChild(el);
+        return el;
+      });
+      stageEl.classList.add('has-popup');
+      requestAnimationFrame(() => els.forEach((el) => el.classList.add('visible')));
+
+      if (faqCardTimer) clearTimeout(faqCardTimer);
+      faqCardTimer = setTimeout(clearFloatingFaqCards, 13000);
+    }
+
+    function clearFloatingFaqCards() {
+      if (faqCardTimer) clearTimeout(faqCardTimer);
+      faqStackEl.querySelectorAll('.floating-faq-card').forEach((el) => el.classList.remove('visible'));
+      stageEl.classList.remove('has-popup');
+    }
+
+    function getCategoryAccentColor(category) {
+      const cat = String(category || '').toLowerCase();
+      if (cat.includes('diorama')) return '#739144';
+      if (cat.includes('traditional')) return '#c27b38';
+      if (cat.includes('ig story')) return '#d86468';
+      if (cat.includes('room')) return '#4ea1c4';
+      if (cat.includes('social')) return '#8f6db8';
+      if (cat.includes('royal')) return '#cfa03c';
+      return '#8c5227';
+    }
+
+    function showThemeChoicesOnPhone(payload) {
+      if (!payload || !Array.isArray(payload.themes) || payload.themes.length === 0) return;
+      lastThemeChoices = payload;
+      phonePickerBadge.textContent = `PILIHAN TEMA • ${payload.themes.length}`;
+      phonePickerTitle.textContent = payload.title || 'Pilihan Tema';
+      phonePickerSummary.textContent = payload.familySummary || '';
+      phonePickerSummary.style.display = payload.familySummary ? 'block' : 'none';
+
+      phonePickerList.innerHTML = '';
+      payload.themes.forEach((theme, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'phone-theme-card';
+        btn.style.setProperty('--accent-strip', getCategoryAccentColor(theme.category));
+        const numEl = document.createElement('span');
+        numEl.className = 'phone-theme-num';
+        numEl.textContent = String(idx + 1);
+        const bodyEl = document.createElement('div');
+        bodyEl.className = 'phone-theme-body';
+        const nameEl = document.createElement('span');
+        nameEl.className = 'phone-theme-card-name';
+        nameEl.textContent = theme.name;
+        const catEl = document.createElement('span');
+        catEl.className = 'phone-theme-card-cat';
+        catEl.textContent = theme.category || 'Tema Undangan';
+        bodyEl.append(nameEl, catEl);
+        btn.append(numEl, bodyEl);
+        btn.addEventListener('click', () => {
+          phonePickerList.querySelectorAll('.phone-theme-card').forEach((el) => el.classList.remove('active'));
+          btn.classList.add('active');
+          fetch('/api/manual-demo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ themeId: theme.id, source: 'phone-picker' }),
+          }).catch(() => {});
+        });
+        phonePickerList.appendChild(btn);
+      });
+
+      phonePickerOverlay.classList.add('visible');
+      phoneReopenPickerBtn.classList.remove('visible');
+    }
+
+    function hideThemePicker({ keepReopenButton = false } = {}) {
+      phonePickerOverlay.classList.remove('visible');
+      if (keepReopenButton && lastThemeChoices) {
+        phoneReopenPickerBtn.classList.add('visible');
+      } else {
+        phoneReopenPickerBtn.classList.remove('visible');
+      }
+    }
+
+    phonePickerCloseBtn.addEventListener('click', () => hideThemePicker({ keepReopenButton: true }));
+    phoneReopenPickerBtn.addEventListener('click', () => {
+      if (lastThemeChoices) showThemeChoicesOnPhone(lastThemeChoices);
+    });
+
+    function silenceDemoIframeMedia() {
+      try {
+        const win = demoIframe.contentWindow;
+        const doc = demoIframe.contentDocument;
+        if (!win || !doc) return;
+        const muteElement = (el) => {
+          if (!el) return;
+          if (el.tagName === 'AUDIO' || el.tagName === 'VIDEO') {
+            el.muted = true;
+            el.volume = 0;
+            if (el.tagName === 'AUDIO' && !el.paused) el.pause();
+          }
+        };
+        if (!win.__liveAiMediaMuted) {
+          win.__liveAiMediaMuted = true;
+          const origPlay = win.HTMLMediaElement?.prototype?.play;
+          if (typeof origPlay === 'function') {
+            win.HTMLMediaElement.prototype.play = function () {
+              this.muted = true;
+              this.volume = 0;
+              if (this.tagName === 'AUDIO') { this.pause(); return Promise.resolve(); }
+              return origPlay.apply(this, arguments);
+            };
+          }
+        }
+        doc.querySelectorAll('audio, video').forEach(muteElement);
+      } catch {
+        // Cross-origin fallback
+      }
+    }
+
+    demoIframe.addEventListener('load', () => {
+      isDemoIframeLoading = false;
+      silenceDemoIframeMedia();
+      if (demoIframe.contentWindow) {
+        demoIframe.contentWindow.postMessage({ type: 'LIVE_CONTROL', action: 'mute' }, '*');
+        demoIframe.contentWindow.postMessage({ type: 'MUTE_AUDIO' }, '*');
+      }
+      if (pendingDemoControls.length > 0) {
+        const queued = pendingDemoControls.splice(0);
+        setTimeout(() => {
+          for (const ctrl of queued) {
+            if (demoIframe.contentWindow) {
+              demoIframe.contentWindow.postMessage({ type: 'LIVE_CONTROL', action: ctrl.action, section: ctrl.section }, '*');
+            }
+          }
+          silenceDemoIframeMedia();
+        }, 350);
+      }
+    });
+
+    function applyTheme(theme) {
+      if (!theme) return;
+      const inCurrentChoices = Boolean(
+        lastThemeChoices && Array.isArray(lastThemeChoices.themes) && lastThemeChoices.themes.some((t) => t.id === theme.id),
+      );
+      if (!inCurrentChoices) lastThemeChoices = null;
+      hideThemePicker({ keepReopenButton: inCurrentChoices });
+
+      phoneFrame.classList.add('switching');
+      setTimeout(() => phoneFrame.classList.remove('switching'), 350);
+
+      themeNameEl.textContent = theme.name;
+      let targetDemoUrl = theme.demo_url;
+      if (/^http:\/\/(127\.0\.0\.1|localhost):8787/i.test(targetDemoUrl)) {
+        targetDemoUrl = targetDemoUrl.replace(/^http:\/\/(127\.0\.0\.1|localhost):8787/i, window.location.origin);
+      }
+      if (demoIframe.getAttribute('src') !== targetDemoUrl) {
+        isDemoIframeLoading = true;
+        pendingDemoControls = [];
+        demoIframe.src = targetDemoUrl;
+      }
+    }
+
+    function sendControlToDemo(action, section = null) {
+      if (isDemoIframeLoading) {
+        pendingDemoControls.push({ action, section });
+        return;
+      }
+      if (demoIframe.contentWindow) {
+        demoIframe.contentWindow.postMessage({ type: 'LIVE_CONTROL', action, section }, '*');
+      }
+    }
+
+    function connectWebSocket() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${proto}//${location.host}/ws`);
+
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ type: 'register_role', role: 'stage-host' }));
+      };
+
+      ws.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+        if (msg.type === 'init') {
+          if (Array.isArray(msg.state.catalog) && msg.state.catalog.length > 0) {
+            const parseNum = (s) => Number(String(s || '').replace(/[^\d]/g, '')) || Infinity;
+            let cheapest = null;
+            for (const item of msg.state.catalog) {
+              const val = parseNum(item.promo_price || item.price);
+              if (!cheapest || val < cheapest.val) cheapest = { val, item };
+            }
+            if (cheapest && Number.isFinite(cheapest.val)) {
+              const nowText = cheapest.item.promo_price || cheapest.item.price || '';
+              priceNow.textContent = nowText ? `Mulai ${nowText}` : '';
+            }
+          }
+          applyTheme(msg.state.currentTheme);
+          if (msg.state.activeChoices) showThemeChoicesOnPhone(msg.state.activeChoices);
+          if (msg.state.humanHost) applyHumanHostConfig(msg.state.humanHost);
+        } else if (msg.type === 'human_host_config') {
+          applyHumanHostConfig(msg.humanHost);
+        } else if (msg.type === 'human_host_pin') {
+          showCommentSpotlight(msg.pinnedQuestion, { pinned: Boolean(msg.pinnedQuestion) });
+        } else if (msg.type === 'show_demo') {
+          applyTheme(msg.theme);
+        } else if (msg.type === 'show_theme_choices') {
+          showThemeChoicesOnPhone(msg);
+        } else if (msg.type === 'close_theme_choices') {
+          lastThemeChoices = null;
+          hideThemePicker({ keepReopenButton: false });
+        } else if (msg.type === 'control_demo') {
+          sendControlToDemo(msg.action, msg.section || null);
+        } else if (msg.type === 'show_info_card') {
+          showFloatingFaqCards([msg.card]);
+        } else if (msg.type === 'show_info_cards') {
+          showFloatingFaqCards(msg.cards);
+        } else if (msg.type === 'clear_info_cards') {
+          clearFloatingFaqCards();
+        } else if (msg.type === 'viewer_ask') {
+          showCommentSpotlight(
+            { viewerName: msg.viewerName, avatarUrl: msg.avatarUrl, comment: msg.comment },
+            { pinned: false },
+          );
+        } else if (msg.type === 'tiktok_like') {
+          if (typeof msg.totalLikeCount === 'number') {
+            likeCountLabel.textContent = formatCompactCount(msg.totalLikeCount);
+          }
+          likePillEl.classList.add('pop');
+          setTimeout(() => likePillEl.classList.remove('pop'), 220);
+          triggerWarmPulse();
+          spawnReactionParticles('heart', Math.min(14, Math.max(4, msg.likeCount || 6)));
+        } else if (msg.type === 'tiktok_follow') {
+          showActivityToast('follow', `Makasih @${msg.viewerName} sudah follow!`);
+          triggerWarmPulse();
+          spawnReactionParticles('heart', 8);
+        } else if (msg.type === 'tiktok_gift') {
+          const gLabel = msg.repeatCount > 1 ? `${msg.repeatCount}x ${msg.giftName}` : msg.giftName;
+          showActivityToast('gift', `Makasih @${msg.viewerName} atas ${gLabel}!`);
+          triggerWarmPulse();
+          spawnReactionParticles('gift', 16);
+        }
+      };
+
+      ws.onclose = () => setTimeout(connectWebSocket, 1500);
+    }
+
+    if (urlParams.get('guide') === '1') {
+      document.getElementById('tiktok-guide').classList.add('active');
+    }
+
+    connectWebSocket();
+  </script>
+</body>
+</html>
