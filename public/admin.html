@@ -1164,7 +1164,7 @@
       position: fixed;
       right: 18px;
       bottom: 18px;
-      z-index: 99;
+      z-index: 140;
       background: var(--bg-elevated);
       border: 1px solid var(--border-strong);
       color: var(--text-primary);
@@ -1182,6 +1182,312 @@
     .studio-toast.ok { border-color: var(--emerald); color: var(--ok-text); }
     .studio-toast.warn { border-color: var(--amber); color: var(--warn-text); }
     .studio-toast.err { border-color: var(--rose); color: var(--danger-text); }
+
+    /* Simplified Studio UX: Clickable Status Pills, Settings Modal & Visual Battle Picker */
+    .status-pill.clickable {
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .status-pill.clickable:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-hover);
+      transform: translateY(-1px);
+    }
+    .btn-settings-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: 1px solid transparent;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .btn-settings-trigger:hover { opacity: 0.9; }
+    .btn-settings-trigger:active { transform: scale(0.97); }
+
+    /* Settings Popup Modal */
+    .settings-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(5, 7, 11, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .settings-backdrop.open { display: flex; }
+    .settings-modal {
+      width: min(940px, 100%);
+      max-height: min(88vh, 840px);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .settings-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-elevated);
+    }
+    .settings-head-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .settings-close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .settings-close-btn:hover { background: var(--bg-hover); }
+    .settings-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-canvas);
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+    .settings-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .settings-tab:hover { color: var(--text-primary); background: var(--bg-elevated); }
+    .settings-tab.active {
+      background: var(--bg-surface);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+      box-shadow: var(--seg-shadow);
+    }
+    .settings-body {
+      padding: 16px 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .settings-pane { display: none; flex-direction: column; gap: 14px; }
+    .settings-pane.active { display: flex; }
+
+    /* Visual Battle Arena Panel */
+    .battle-teams-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 10px;
+      align-items: stretch;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 720px) {
+      .battle-teams-grid { grid-template-columns: 1fr; }
+    }
+    .battle-team-card {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .battle-team-card.team-1 { border-left: 3px solid var(--emerald); }
+    .battle-team-card.team-2 { border-left: 3px solid var(--rose); }
+    .battle-team-card.selecting {
+      border-color: var(--sky);
+      box-shadow: 0 0 0 2px var(--sky-soft);
+    }
+    .battle-team-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .battle-team-badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .team-1 .battle-team-badge { color: var(--ok-text); }
+    .team-2 .battle-team-badge { color: var(--danger-text); }
+    .battle-team-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .battle-team-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .battle-vs-sep {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--warn-text);
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 999px;
+      padding: 4px 10px;
+      align-self: center;
+    }
+    .battle-quick-picker {
+      display: none;
+      background: var(--bg-canvas);
+      border: 1px solid var(--sky);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      margin-bottom: 10px;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .battle-quick-picker.open { display: flex; }
+    .battle-picker-results {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 6px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+    .battle-pick-chip {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 9px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .battle-pick-chip:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+    .battle-pick-chip small { font-size: 10.5px; color: var(--text-muted); font-weight: 500; }
+
+    /* Upgraded Theme Card + VS quick buttons */
+    .theme-search-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .theme-search-row .theme-search-wrap { flex: 1; min-width: 220px; }
+    .theme-search-clear {
+      position: absolute;
+      right: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: 6px;
+      width: 22px;
+      height: 22px;
+      font-size: 13px;
+      cursor: pointer;
+      display: none;
+      place-items: center;
+    }
+    .theme-search-clear.visible { display: grid; }
+    .theme-item-wrap {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: all 0.14s ease;
+    }
+    .theme-item-wrap:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+    .theme-item-wrap.active {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.09);
+    }
+    .theme-item-main {
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      width: 100%;
+    }
+    .theme-item-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 5px;
+      border-top: 1px dashed var(--border);
+    }
+    .theme-vs-btns {
+      display: flex;
+      gap: 4px;
+    }
+    .theme-vs-btn {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .theme-vs-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
+    .theme-vs-btn.is-t1 { background: var(--emerald-soft); border-color: var(--emerald); color: var(--ok-text); }
+    .theme-vs-btn.is-t2 { background: var(--rose-soft); border-color: var(--rose); color: var(--danger-text); }
   </style>
   <script>
     (function () {
@@ -1214,13 +1520,13 @@
         </div>
         <span class="status-pill" id="ws-status"><span class="status-dot"></span><span>Menghubungkan...</span></span>
         <span class="status-pill" id="gemini-status"><span class="status-dot"></span><span>Memeriksa AI...</span></span>
-        <button type="button" class="status-pill warn" id="tts-status" style="cursor:pointer;border:none;font-family:inherit;" title="Klik untuk aktif/nonaktifkan suara TTS saat menjawab komentar"><span class="status-dot"></span><span>TTS: Cek...</span></button>
+        <button type="button" class="status-pill warn clickable" id="tts-status" style="border:none;font-family:inherit;" title="Klik untuk aktif/nonaktifkan suara TTS saat menjawab komentar"><span class="status-dot"></span><span>TTS: Cek...</span></button>
+        <button type="button" class="status-pill clickable" id="topbar-tiktok-pill" style="font-family:inherit;" title="Klik untuk mengatur akun TikTok Live di Pengaturan"><span class="status-dot"></span><span>TikTok: Belum Terhubung</span></button>
         <span class="status-pill" id="queue-status">Antrean: 0</span>
-        <div class="obs-chip">
-          <code id="obs-url">http://localhost:3456/stage</code>
-          <button type="button" class="btn-ghost-xs" id="copy-obs-btn">Salin URL</button>
-          <a class="btn-ghost-xs" id="open-stage-link" href="/stage" target="_blank" rel="noopener">Buka Stage</a>
-        </div>
+        <button type="button" class="btn-settings-trigger" id="open-settings-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Pengaturan</span>
+        </button>
         <button type="button" class="theme-toggle-btn" id="theme-mode-btn" title="Ganti Mode Siang / Malam"></button>
       </div>
     </div>
@@ -1228,510 +1534,173 @@
 
   <main class="workspace">
     <div class="col-main" id="col-main">
-      <!-- 0. Koneksi TikTok Live Real-Time -->
-      <section class="card" id="tiktok-card" style="padding:13px 16px;">
-        <div class="card-head" style="margin-bottom:10px;">
-          <h2 class="card-title">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>
-            Koneksi TikTok Live (Real-Time)
-          </h2>
-          <span class="status-pill" id="tiktok-status"><span class="status-dot"></span><span>Belum Terhubung</span></span>
-        </div>
-        <form id="tiktok-connect-form" style="display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;">
-          <input id="tiktok-username-input" class="input-field" type="text" placeholder="Username TikTok yang sedang live (cth: groovymedia.id tanpa @)" required />
-          <button type="submit" class="btn-primary" id="btn-tiktok-connect">Hubungkan Live</button>
-          <button type="button" class="btn-action leave" id="btn-tiktok-disconnect" style="display:none;">Putuskan</button>
-        </form>
-        <p id="tiktok-help" style="margin-top:8px;font-size:11.5px;color:var(--text-muted);">
-          Saat terhubung, komentar penonton &amp; tamu masuk langsung diarahkan ke panggung 3D + dijawab otomatis oleh Gemini AI &amp; suara TTS.
-        </p>
-      </section>
+      <div class="game-restart-alert" id="game-restart-alert">
+        Proses Node.js yang sedang berjalan masih versi lama (sebelum update tombol/API terbaru). Silakan <strong>Restart aplikasi Node</strong> di aaPanel (atau <code style="font-family:var(--font-mono);">Ctrl+C</code> lalu <code style="font-family:var(--font-mono);">npm start</code> di terminal), lalu refresh halaman ini.
+      </div>
 
-      <!-- 0A. Mode Game Interaktif (Untuk Live Faceless Kategori Game) -->
-      <section class="card" id="game-mode-card" style="padding:14px 16px;">
+      <!-- 1. MODE BATTLE 2 TEMA (MUDAH & VISUAL) -->
+      <section class="card" id="battle-main-card" style="padding:14px 16px;">
         <div class="card-head" style="margin-bottom:10px;">
           <h2 class="card-title">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-            Mode Game Interaktif (Kategori Game Live)
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Mode Battle 2 Tema
           </h2>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span class="status-pill ok" id="game-status-pill"><span class="status-dot"></span><span id="game-status-text">LVL 1 • 0/100 XP</span></span>
-            <button type="button" class="btn-action" id="game-playmode-btn" title="Sembunyikan katalog HP agar panggung fokus pada penonton yang bermain, joget, dan berinteraksi di taman 3D">Mode Asyik (Tanpa Katalog): Nonaktif</button>
-            <button type="button" class="btn-action join" id="game-toggle-btn">Mode Game: Aktif</button>
+            <button type="button" class="btn-action" id="open-scene-settings-btn">Suasana &amp; Suara</button>
           </div>
         </div>
 
-        <div class="game-restart-alert" id="game-restart-alert">
-          Proses Node.js yang sedang berjalan masih versi lama (sebelum update tombol/API terbaru). Silakan <strong>Restart aplikasi Node</strong> di aaPanel (atau <code style="font-family:var(--font-mono);">Ctrl+C</code> lalu <code style="font-family:var(--font-mono);">npm start</code> di terminal), lalu refresh halaman ini.
+        <div class="battle-teams-grid">
+          <div class="battle-team-card team-1" id="battle-card-1">
+            <div class="battle-team-top">
+              <span class="battle-team-badge">Tim #1 (Komen 1)</span>
+              <button type="button" class="btn-ghost-xs" id="battle-pick-1-btn">Cari / Pilih</button>
+            </div>
+            <div class="battle-team-name" id="battle-card-1-name">Acak / Tema Aktif</div>
+            <div class="battle-team-meta" id="battle-card-1-meta">Klik "VS 1" di katalog atau Cari di sini</div>
+          </div>
+
+          <span class="battle-vs-sep">VS</span>
+
+          <div class="battle-team-card team-2" id="battle-card-2">
+            <div class="battle-team-top">
+              <span class="battle-team-badge">Tim #2 (Komen 2)</span>
+              <button type="button" class="btn-ghost-xs" id="battle-pick-2-btn">Cari / Pilih</button>
+            </div>
+            <div class="battle-team-name" id="battle-card-2-name">Acak (Random)</div>
+            <div class="battle-team-meta" id="battle-card-2-meta">Klik "VS 2" di katalog atau Cari di sini</div>
+          </div>
         </div>
 
-        <div class="game-studio-grid">
-          <div class="game-box">
-            <div class="game-box-label">
-              <span>Suasana Taman 3D</span>
-              <span id="game-mood-badge" style="color:var(--text-primary);">Aktif: Siang</span>
-            </div>
-            <div class="segment-row" style="width:fit-content;">
-              <button type="button" class="seg-btn active" id="game-mood-day" data-mood="day">Siang</button>
-              <button type="button" class="seg-btn" id="game-mood-golden" data-mood="golden">Senja</button>
-              <button type="button" class="seg-btn" id="game-mood-evening" data-mood="evening">Malam</button>
-            </div>
+        <!-- Quick Search Picker khusus untuk Tim #1 / Tim #2 -->
+        <div class="battle-quick-picker" id="battle-quick-picker">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:12px;font-weight:700;color:var(--sky);" id="battle-picker-heading">Pilih Tema untuk Tim #1</span>
+            <button type="button" class="btn-ghost-xs" id="battle-picker-close">Tutup</button>
           </div>
+          <input type="text" id="battle-picker-search" class="input-field" placeholder="Ketik nama atau kategori tema (cth: jawa, netflix, 3d, royal)..." />
+          <div class="battle-picker-results" id="battle-picker-results"></div>
+        </div>
 
-          <div class="game-box">
-            <div class="game-box-label">
-              <span>Event &amp; Level Panggung</span>
-              <span id="game-likes-badge">0 Tap</span>
-            </div>
-            <div class="game-btn-row">
-              <button type="button" class="btn-action" id="game-sim-like">+25 Tap Like</button>
-              <button type="button" class="btn-action" id="game-party-btn">Pesta Joget</button>
-              <button type="button" class="btn-action" id="game-levelup-btn">Naik Level</button>
-              <button type="button" class="btn-action join" id="game-camera-auto-btn">Kamera 3D: Auto Random</button>
-              <button type="button" class="btn-action" id="game-camera-now-btn">Acak Sudut Kamera</button>
-              <button type="button" class="btn-action leave" id="game-reset-btn">Reset Skor</button>
-            </div>
-          </div>
+        <!-- Select tersembunyi untuk kompatibilitas -->
+        <div style="display:none;">
+          <select id="battle-left-select"><option value="">Tim #1: Acak / Tema Aktif</option></select>
+          <select id="battle-right-select"><option value="">Tim #2: Acak (Random)</option></select>
+        </div>
 
-          <div class="game-box game-box-full">
-            <div class="game-box-label">
-              <span>Mini-Game Battle 2 Tema</span>
-              <span style="font-weight:500;text-transform:none;letter-spacing:0;">Penonton vote via komentar <code style="font-family:var(--font-mono);">1</code> atau <code style="font-family:var(--font-mono);">2</code></span>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-bottom:8px;">
-              <select id="battle-left-select" class="input-field" style="min-width:0;padding:7px 9px;font-size:12px;" aria-label="Pilih Tema 1">
-                <option value="">Tim #1: Acak / Tema Aktif</option>
-              </select>
-              <span style="font-size:11px;font-weight:800;color:var(--text-muted);">VS</span>
-              <select id="battle-right-select" class="input-field" style="min-width:0;padding:7px 9px;font-size:12px;" aria-label="Pilih Tema 2">
-                <option value="">Tim #2: Acak (Random)</option>
-              </select>
-            </div>
-            <div class="game-battle-status" id="game-battle-status">
-              <span id="game-battle-matchup">1. Tema A (0) vs 2. Tema B (0)</span>
-              <span style="color:var(--ok-text);" id="game-battle-live-tag">Sedang Berlangsung</span>
-            </div>
-            <div class="game-btn-row">
-              <button type="button" class="btn-action join" id="game-battle-start">Mulai Battle 2 Tema</button>
-              <button type="button" class="btn-action" id="battle-randomize-pair">Acak 2 Tema</button>
-              <button type="button" class="btn-action" id="game-battle-finish" style="display:none;">Umumkan Pemenang</button>
-              <button type="button" class="btn-action leave" id="game-battle-stop" style="display:none;">Batalkan</button>
-            </div>
-          </div>
+        <div class="game-battle-status" id="game-battle-status" style="margin-bottom:10px;">
+          <span id="game-battle-matchup">1. Tema A (0) vs 2. Tema B (0)</span>
+          <span style="color:var(--ok-text);" id="game-battle-live-tag">Sedang Berlangsung</span>
+        </div>
 
-          <div class="game-box game-box-full">
-            <div class="game-box-label">
-              <span>Tes Perintah Penonton (Instan 0ms, Tanpa Antre AI)</span>
-            </div>
-            <div class="game-btn-row">
-              <button type="button" class="btn-action preset" data-name="Rina" data-msg="!joget">!joget</button>
-              <button type="button" class="btn-action preset" data-name="Bima" data-msg="!lompat">!lompat</button>
-              <button type="button" class="btn-action preset" data-name="Nadia" data-msg="!putar">!putar</button>
-              <button type="button" class="btn-action preset" data-name="Siti" data-msg="!hati">!hati</button>
-              <button type="button" class="btn-action preset" data-name="Dina" data-msg="!dadah">!dadah</button>
-              <button type="button" class="btn-action preset" data-name="Tari" data-msg="!hore">!hore</button>
-              <button type="button" class="btn-action preset" data-name="Andi" data-msg="!vote 1">Vote #1</button>
-              <button type="button" class="btn-action preset" data-name="Putri" data-msg="!vote 2">Vote #2</button>
-            </div>
-          </div>
-
-          <div class="game-box game-box-full" id="quick-bgm-box">
-            <div class="game-box-label">
-              <span>Kontrol Suara Latar (Musik &amp; Volume)</span>
-              <span id="quick-bgm-badge" style="color:var(--text-primary);">Aktif • 28%</span>
-            </div>
-            <div class="game-btn-row" style="margin-bottom:8px;">
-              <button type="button" class="btn-action join" id="quick-bgm-toggle">Musik: Aktif</button>
-              <select id="quick-bgm-track" class="input-field" style="width:auto;min-width:170px;padding:6px 9px;font-size:12px;" aria-label="Pilih Suara Latar">
-                <option value="upbeat-pop">1. Upbeat Pop Live</option>
-                <option value="happy-acoustic">2. Akustik Ceria</option>
-                <option value="electro-groove">3. Electro Party</option>
-                <option value="cozy-lofi">4. Santai Lo-Fi Taman</option>
-                <option value="party-arcade">5. Pesta Joget Arcade</option>
-                <option value="custom" id="quick-bgm-custom-opt" style="display:none;">6. Audio Custom</option>
-              </select>
-              <button type="button" class="btn-action" id="quick-bgm-next">Ganti Lagu</button>
-              <button type="button" class="btn-action" id="quick-bgm-autorotate">Auto Ganti: Off</button>
-              <button type="button" class="btn-action" id="quick-bgm-upload-btn">Upload MP3/Audio</button>
-              <input type="file" id="bgm-file-input" accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/aac,.mp3,.wav,.ogg,.m4a" style="display:none;" />
-            </div>
-            <div class="game-btn-row" style="align-items:center;">
-              <button type="button" class="btn-action" id="quick-bgm-down">-10%</button>
-              <label class="bgm-slider-box" style="flex:1;min-width:160px;padding:5px 10px;">
-                <span>Volume</span>
-                <input type="range" id="quick-bgm-volume" min="0" max="100" value="28" />
-                <span id="quick-bgm-volume-label" style="font-family:var(--font-mono);min-width:36px;text-align:right;">28%</span>
-              </label>
-              <button type="button" class="btn-action" id="quick-bgm-up">+10%</button>
-              <button type="button" class="btn-action" data-bgm-preset="10">Pelan 10%</button>
-              <button type="button" class="btn-action" data-bgm-preset="25">Sedang 25%</button>
-              <button type="button" class="btn-action" data-bgm-preset="45">Rame 45%</button>
-            </div>
-          </div>
+        <div class="game-btn-row">
+          <button type="button" class="btn-action join" id="game-battle-start">Mulai Battle 2 Tema</button>
+          <button type="button" class="btn-action" id="battle-use-current-btn">Tema Aktif → #1</button>
+          <button type="button" class="btn-action" id="battle-randomize-pair">Acak 2 Tema</button>
+          <button type="button" class="btn-action" data-quick-duel="netflix|spotify">Duel: Wedflix vs Spotify</button>
+          <button type="button" class="btn-action" data-quick-duel="adat-jawa-emas|room-bali">Duel: Jawa vs Bali</button>
+          <button type="button" class="btn-action voice-topic-btn" data-topic="battle" id="battle-play-voice-btn">Putar Suara Battle</button>
+          <button type="button" class="btn-action" id="game-battle-finish" style="display:none;">Umumkan Pemenang</button>
+          <button type="button" class="btn-action leave" id="game-battle-stop" style="display:none;">Batalkan</button>
         </div>
       </section>
 
-      <!-- 0B. Kontrol Mode Host Wajah Sendiri (Kamera Asli TikTok Studio + Background Interaktif) -->
-      <section class="card" id="human-host-panel" style="display:none;">
-        <div class="card-head">
+      <!-- 2. KATALOG & PEMILIHAN TEMA (PENCARIAN + REMOTE HP) -->
+      <section class="card" id="studio-deck-card">
+        <div class="card-head" style="margin-bottom:10px;">
           <h2 class="card-title">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
-            Mode Host Wajah Sendiri (Kamera Asli TikTok Studio)
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            Katalog &amp; Pemilihan Tema
+            <span class="badge-count" id="theme-count">0</span>
           </h2>
-          <span class="status-pill ok" id="human-host-status"><span class="status-dot"></span><span>Suara AI Dimatikan (Host Bicara Langsung)</span></span>
-        </div>
-
-        <div class="hh-tip-banner">
-          <strong>Setup TikTok Studio:</strong> Tambahkan sumber <strong>Link / Browser</strong> ke <code id="hh-stage-url" style="font-family:var(--font-mono);">/stage-host</code> (rasio 9:16), lalu taruh layer <strong>Kamera Asli</strong> Anda di atasnya (pakai fitur <em>Hapus Latar Belakang</em> TikTok Studio pada layout Cutout Kanan, atau pas-kan ke Bingkai Kamera).
-        </div>
-
-        <div class="human-host-grid">
-          <div class="hh-group">
-            <span class="hh-label">Layout Area Wajah Host</span>
-            <div class="hh-btn-row" id="hh-layout-btns">
-              <button type="button" class="hh-pill-btn active" data-layout="cutout-right">Cutout Kanan (Hapus BG)</button>
-              <button type="button" class="hh-pill-btn" data-layout="pip-frame">Bingkai Kamera Cozy</button>
-              <button type="button" class="hh-pill-btn" data-layout="host-focus">Fokus Host Lega</button>
-            </div>
-            <div class="hh-btn-row">
-              <button type="button" class="hh-pill-btn" id="hh-toggle-guide">Panduan Posisi Wajah: Off</button>
-            </div>
-          </div>
-
-          <div class="hh-group">
-            <span class="hh-label">Pilih Wallpaper Background</span>
-            <div class="hh-btn-row" id="hh-wallpaper-btns">
-              <button type="button" class="hh-pill-btn active" data-wp="cozy-cream">Ruang Krem</button>
-              <button type="button" class="hh-pill-btn" data-wp="sage-botanical">Sage Botanical</button>
-              <button type="button" class="hh-pill-btn" data-wp="soft-peach">Senja Peach</button>
-              <button type="button" class="hh-pill-btn" data-wp="cafe-wood">Kafe Kayu</button>
-              <button type="button" class="hh-pill-btn" data-wp="evening-bokeh">Malam Bokeh</button>
-              <button type="button" class="hh-pill-btn" data-wp="clean-minimal">Putih Studio</button>
-              <button type="button" class="hh-pill-btn" data-wp="custom" id="hh-wp-custom-btn" style="display:none;">Custom Gambar</button>
-            </div>
-            <div class="hh-btn-row">
-              <label class="hh-pill-btn" style="cursor:pointer;">
-                Upload Wallpaper Sendiri
-                <input type="file" id="hh-wp-upload" accept="image/png,image/jpeg,image/webp" style="display:none;" />
-              </label>
-              <button type="button" class="hh-pill-btn active" id="hh-toggle-ambient">Partikel Bokeh: On</button>
-              <button type="button" class="hh-pill-btn active" id="hh-toggle-plaque">Plakat Promo: On</button>
-            </div>
-          </div>
-
-          <div class="hh-group">
-            <span class="hh-label">Otomasi &amp; Interaksi Komen</span>
-            <div class="hh-btn-row">
-              <button type="button" class="hh-pill-btn active" id="hh-toggle-autosync">Auto-Sync Katalog: On</button>
-              <button type="button" class="hh-pill-btn active" id="hh-toggle-spotlight">Spotlight Komen: On</button>
-              <button type="button" class="hh-pill-btn active" id="hh-toggle-toast">Toast Follow/Gift: On</button>
-              <button type="button" class="hh-pill-btn" id="hh-toggle-autorotate">Putar Katalog: Off</button>
-            </div>
-          </div>
-
-          <div class="hh-group">
-            <span class="hh-label">Efek &amp; Aksi Cepat Background</span>
-            <div class="hh-btn-row">
-              <button type="button" class="hh-pill-btn" id="hh-fx-like">Burst Tap-Tap / Hati</button>
-              <button type="button" class="hh-pill-btn" id="hh-fx-gift">Efek Gift &amp; Bintang</button>
-              <button type="button" class="hh-pill-btn" id="hh-fx-follow">Test Toast Follow</button>
-              <button type="button" class="hh-pill-btn" id="hh-fx-unpin">Hapus Pin Komen</button>
-              <button type="button" class="hh-pill-btn" id="hh-fx-clear-cards">Tutup Kartu FAQ</button>
-              <button type="button" class="hh-pill-btn" id="hh-fx-close-picker">Tutup Pilihan HP</button>
-            </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span id="theme-match-count" style="font-size:11.5px;color:var(--text-muted);"></span>
+            <button type="button" class="btn-action" id="open-faq-settings-btn">Kartu FAQ <span class="badge-count" id="faq-count">0</span></button>
           </div>
         </div>
 
-        <form id="hh-plaque-form" class="plaque-form">
-          <input id="hh-promo-tag" class="input-field" type="text" placeholder="Tag (cth: COBA GRATIS)" value="COBA GRATIS" />
-          <input id="hh-promo-title" class="input-field" type="text" placeholder="Judul plakat" value="100++ Tema Undangan" />
-          <input id="hh-promo-sub" class="input-field" type="text" placeholder="Subjudul plakat" value="Tanya tema di komentar" />
-          <button type="submit" class="btn-action join">Update Plakat</button>
-        </form>
+        <div class="remote-strip">
+          <span class="remote-label">Navigasi HP</span>
+          <button type="button" class="ctrl-btn" data-action="open">Buka</button>
+          <button type="button" class="ctrl-btn" data-action="goto_section" data-section="couple">Mempelai</button>
+          <button type="button" class="ctrl-btn" data-action="goto_section" data-section="event">Acara</button>
+          <button type="button" class="ctrl-btn" data-action="goto_section" data-section="gallery">Galeri</button>
+          <button type="button" class="ctrl-btn" data-action="goto_section" data-section="rsvp">RSVP</button>
+          <button type="button" class="ctrl-btn" data-action="goto_section" data-section="gift">Amplop</button>
+          <button type="button" class="ctrl-btn" data-action="rotate_3d">3D</button>
+          <button type="button" class="ctrl-btn" data-action="scroll_down">Scroll</button>
+          <button type="button" class="ctrl-btn" data-action="scroll_top">Atas</button>
+        </div>
+
+        <div class="theme-toolbar">
+          <div class="theme-search-row">
+            <div class="theme-search-wrap">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="theme-search" class="input-field" type="text" placeholder="Cari tema, kategori, atau harga (cth: jawa, 3d, netflix, silver, mihrab)..." />
+              <button type="button" class="theme-search-clear" id="theme-search-clear" title="Hapus pencarian">&times;</button>
+            </div>
+            <select id="theme-tier-filter" class="input-field" style="width:auto;padding:8px 10px;font-size:12.5px;" aria-label="Filter Paket">
+              <option value="ALL">Semua Paket</option>
+              <option value="Silver">Silver (40rb)</option>
+              <option value="Gold">Gold / Platinum</option>
+            </select>
+            <select id="picker-push-select" class="input-field" style="width:auto;padding:8px 10px;font-size:12.5px;" aria-label="Kirim Daftar ke HP">
+              <option value="">Kirim Daftar ke HP...</option>
+              <option value="Traditional">Adat &amp; Traditional</option>
+              <option value="IG Story">IG Story</option>
+              <option value="Diorama 3D">Diorama 3D</option>
+              <option value="Interactive Room">Interactive Room</option>
+              <option value="Social & Platform">Social &amp; Platform</option>
+              <option value="Lux Series">Lux Series</option>
+              <option value="Royal Classic">Royal Classic</option>
+            </select>
+          </div>
+          <div class="segment-row wrap" id="category-filter-row"></div>
+        </div>
+
+        <div class="theme-grid" id="manual-themes" style="max-height:320px;"></div>
       </section>
 
-      <!-- 0C. Feed Komentar Live + Asisten Katalog Cepat (Khusus Mode Host Asli) -->
+      <!-- 2B. Feed Komentar Live (Khusus Mode 2: Wajah Sendiri) -->
       <section class="card" id="human-comments-card" style="display:none;">
         <div class="card-head">
           <h2 class="card-title">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-            Feed Komentar Live &amp; Asisten Katalog
+            Feed Komentar &amp; Aksi Host Asli
           </h2>
-          <button type="button" class="btn-action" id="hh-unpin-top-btn">Bersihkan Pin Layar</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn-action" id="hh-fx-like">Tap Hati</button>
+            <button type="button" class="btn-action" id="hh-fx-gift">Efek Gift</button>
+            <button type="button" class="btn-action" id="hh-unpin-top-btn">Hapus Pin</button>
+          </div>
         </div>
         <div class="live-comments-list" id="hh-live-comments">
           <div style="font-size:12px;color:var(--text-muted);">Belum ada komentar masuk. Komentar TikTok Live atau Simulator akan muncul di sini lengkap dengan tombol Pin &amp; saran tema 1-klik.</div>
         </div>
       </section>
 
-      <!-- 1. Simulator Penonton & Pintu Gerai -->
-      <section class="card" id="sim-card">
-        <div class="card-head">
-          <h2 class="card-title">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            Simulator Komentar &amp; Tamu Live
-          </h2>
-          <div class="segment-row" id="preset-tabs">
-            <button type="button" class="seg-btn active" data-group="popular">Populer</button>
-            <button type="button" class="seg-btn" data-group="multi">Multi-Tanya &amp; HP</button>
-            <button type="button" class="seg-btn" data-group="faq">FAQ &amp; Slang</button>
-            <button type="button" class="seg-btn" data-group="safety">Aman &amp; Sensitif</button>
-            <button type="button" class="seg-btn" data-group="all">Semua</button>
-          </div>
-        </div>
-
-        <form id="sim-form" class="composer">
-          <input id="viewer-input" class="input-field" type="text" value="Siti" placeholder="Nama akun" />
-          <input id="comment-input" class="input-field" type="text" placeholder="Ketik komentar penonton... (cth: Kak ada tema jawa apa saja?)" required />
-          <button type="submit" class="btn-primary">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-            Kirim
-          </button>
-        </form>
-
-        <div class="presence-bar">
-          <div class="presence-group">
-            <button type="button" class="btn-action join" id="btn-sim-join">+ Masuk Pintu</button>
-            <button type="button" class="btn-action" id="btn-sim-random-join">+ Tamu Random</button>
-          </div>
-          <div class="presence-group">
-            <button type="button" class="btn-action leave" id="btn-sim-leave">- Keluar Live</button>
-            <button type="button" class="btn-action" id="btn-sim-random-leave">- 1 Tamu Keluar</button>
-          </div>
-        </div>
-
-        <div class="preset-section">
-          <div class="preset-grid" id="preset-grid">
-            <button type="button" class="preset-card preset" data-group="popular" data-name="Rina" data-msg="Kak sepil tema Diorama 3D dong, harganya berapa?">
-              <span class="preset-card-label">Sepil Diorama 3D</span>
-              <span class="preset-card-msg">Kak sepil tema Diorama 3D dong, harganya berapa?</span>
-            </button>
-            <button type="button" class="preset-card preset" data-group="popular" data-name="Ahmad" data-msg="Ada tema islami masjid atau mihrab nggak kak?">
-              <span class="preset-card-label">Pilihan Tema Islami</span>
-              <span class="preset-card-msg">Ada tema islami masjid atau mihrab nggak kak?</span>
-            </button>
-            <button type="button" class="preset-card preset" data-group="popular" data-name="Dewi" data-msg="Lihat tema IG Story kak, cara ordernya gimana?">
-              <span class="preset-card-label">IG Story + Cara Order</span>
-              <span class="preset-card-msg">Lihat tema IG Story kak, cara ordernya gimana?</span>
-            </button>
-            <button type="button" class="preset-card preset" data-group="popular" data-name="Bagus" data-msg="Sepil tema Wayang atau adat Jawa dong!">
-              <span class="preset-card-label">Sepil Tema Wayang</span>
-              <span class="preset-card-msg">Sepil tema Wayang atau adat Jawa dong!</span>
-            </button>
-            <button type="button" class="preset-card preset" data-group="popular" data-name="Dina" data-msg="Kak punya tema ala Netflix atau Spotify nggak?">
-              <span class="preset-card-label">Tema Netflix / Social</span>
-              <span class="preset-card-msg">Kak punya tema ala Netflix atau Spotify nggak?</span>
-            </button>
-            <button type="button" class="preset-card preset" data-group="popular" data-name="Rizki" data-msg="rekomen tema best seller dong">
-              <span class="preset-card-label">Rekomendasi Best Seller</span>
-              <span class="preset-card-msg">rekomen tema best seller dong</span>
-            </button>
-
-            <button type="button" class="preset-card preset" data-group="multi" data-name="Rara" data-msg="kak lihat tema jawa bagian mempelai?">
-              <span class="preset-card-label">Tema Jawa + Mempelai</span>
-              <span class="preset-card-msg">kak lihat tema jawa bagian mempelai?</span>
-            </button>
-            <button type="button" class="preset-card preset" data-group="multi" data-name="Tono" data-msg="kak harga berapa order dimana?">
-              <span class="preset-card-label">Harga + Order Dimana</span>
-              <span class="preset-card-msg">kak harga berapa order dimana?</span>
-            </button>
-            <button type="button" class="preset-card preset" data-group="multi" data-name="Nia" data-msg="kak ada tema jawa apa saja?">
-              <span class="preset-card-label">Pilih Tema Jawa di HP</span>
-              <span class="preset-card-msg">kak ada tema jawa apa saja?</span>
-            </button>
-            <button type="button" class="preset-card preset" data-group="multi" data-name="Fajar" data-msg="tema ini masuk keluarga apa kak?">
-              <span class="preset-card-label">Tanya Keluarga Tema</span>
-              <span class="preset-card-msg">tema ini masuk keluarga apa kak?</span>
-            </button>
-            <button type="button" class="preset-card preset" data-group="multi" data-name="Budi" data-msg="Kak lihat bagian mempelainya dong!">
-              <span class="preset-card-label">Lompat ke Mempelai</span>
-              <span class="preset-card-msg">Kak lihat bagian mempelainya dong!</span>
-            </button>
-            <button type="button" class="preset-card preset" data-group="multi" data-name="Lia" data-msg="Tunjukin tampilan acara dan galeri foto dong kak">
-              <span class="preset-card-label">Lompat ke Acara</span>
-              <span class="preset-card-msg">Tunjukin tampilan acara dan galeri foto dong kak</span>
-            </button>
-
-            <button type="button" class="preset-card preset" data-group="faq" data-name="Siti" data-msg="dimana lihat katalog nya">
-              <span class="preset-card-label">Tanya Katalog</span>
-              <span class="preset-card-msg">dimana lihat katalog nya</span>
-            </button>
-            <button type="button" class="preset-card preset" data-group="faq" data-name="Eka" data-msg="cara order dan konsepnya gimana kak?">
-              <span class="preset-card-label">Konsep &amp; Cara Order</span>
-              <span class="preset-card-msg">cara order dan konsepnya gimana kak?</span>
-            </button>
-            <button type="button" class="preset-card preset" data-group="faq" data-name="Vina" data-msg="kk bs tnp foto sm pake lagu sndiri gk?">
-              <span class="preset-card-label">Slang: Tanpa Foto + Lagu</span>
-              <span class="preset-card-msg">kk bs tnp foto sm pake lagu sndiri gk?</span>
-            </button>
-            <button type="button" class="preset-card preset" data-group="faq" data-name="Putra" data-msg="bedanya paket silver gold platinum apa & bs revisi?">
-              <span class="preset-card-label">Beda Paket + Revisi</span>
-              <span class="preset-card-msg">bedanya paket silver gold platinum apa &amp; bs revisi?</span>
-            </button>
-            <button type="button" class="preset-card preset" data-group="faq" data-name="Maya" data-msg="bisa bayar cod atau qris? aktifnya brp lama?">
-              <span class="preset-card-label">COD/QRIS + Masa Aktif</span>
-              <span class="preset-card-msg">bisa bayar cod atau qris? aktifnya brp lama?</span>
-            </button>
-            <button type="button" class="preset-card preset" data-group="popular" data-name="Yanti" data-msg="ini jualan kak?">
-              <span class="preset-card-label">Tanya: Ini Jualan?</span>
-              <span class="preset-card-msg">ini jualan kak?</span>
-            </button>
-            <button type="button" class="preset-card preset" data-group="popular" data-name="Galih" data-msg="serius harga mulai 40k">
-              <span class="preset-card-label">Kaget Harga 40k</span>
-              <span class="preset-card-msg">serius harga mulai 40k</span>
-            </button>
-
-            <button type="button" class="preset-card preset" data-group="safety" data-name="Hana" data-msg="kak minta nomer wa atau noper pesan dong">
-              <span class="preset-card-label">Minta Nomer WA / Kontak</span>
-              <span class="preset-card-msg">kak minta nomer wa atau noper pesan dong</span>
-            </button>
-            <button type="button" class="preset-card preset" data-group="safety" data-name="Doni" data-msg="amanah gak takut ketipu kak?">
-              <span class="preset-card-label">Tanya Amanah / Trust</span>
-              <span class="preset-card-msg">amanah gak takut ketipu kak?</span>
-            </button>
-            <button type="button" class="preset-card preset" data-group="safety" data-name="Salsa" data-msg="bisa tanpa musik buat syari dan bisa refund?">
-              <span class="preset-card-label">Tanpa Musik + Refund</span>
-              <span class="preset-card-msg">bisa tanpa musik buat syari dan bisa refund?</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 2. Studio Control Deck (Tabs: Demo & Tema | Kartu FAQ | Musik Latar) -->
-      <section class="card" id="studio-deck-card">
-        <div class="deck-tabs" role="tablist">
-          <button type="button" class="deck-tab active" data-pane="pane-themes">
-            Demo &amp; Katalog <span class="badge-count" id="theme-count">0</span>
-          </button>
-          <button type="button" class="deck-tab" data-pane="pane-faq">
-            Kartu FAQ <span class="badge-count" id="faq-count">0</span>
-          </button>
-          <button type="button" class="deck-tab" data-pane="pane-bgm">
-            Musik Latar
-          </button>
-          <button type="button" class="deck-tab" data-pane="pane-voice">
-            Suara AI Default <span class="badge-count" id="voice-ready-count">0</span>
-          </button>
-        </div>
-
-        <!-- Pane 1: Demo & Theme Catalog -->
-        <div class="deck-pane active" id="pane-themes">
-          <div class="remote-strip">
-            <span class="remote-label">Navigasi HP</span>
-            <button type="button" class="ctrl-btn" data-action="open">Buka Undangan</button>
-            <button type="button" class="ctrl-btn" data-action="goto_section" data-section="couple">Mempelai</button>
-            <button type="button" class="ctrl-btn" data-action="goto_section" data-section="event">Acara</button>
-            <button type="button" class="ctrl-btn" data-action="goto_section" data-section="gallery">Galeri</button>
-            <button type="button" class="ctrl-btn" data-action="goto_section" data-section="rsvp">RSVP</button>
-            <button type="button" class="ctrl-btn" data-action="goto_section" data-section="gift">Amplop</button>
-            <button type="button" class="ctrl-btn" data-action="rotate_3d">Peta / 3D</button>
-            <button type="button" class="ctrl-btn" data-action="scroll_down">Scroll Bawah</button>
-            <button type="button" class="ctrl-btn" data-action="scroll_top">Atas</button>
-          </div>
-
-          <div class="remote-strip" id="picker-push-strip">
-            <span class="remote-label">Kirim Daftar Pilihan ke HP</span>
-            <button type="button" class="ctrl-btn picker-push-btn" data-cat="Traditional">Adat &amp; Traditional</button>
-            <button type="button" class="ctrl-btn picker-push-btn" data-cat="IG Story">IG Story</button>
-            <button type="button" class="ctrl-btn picker-push-btn" data-cat="Diorama 3D">Diorama 3D</button>
-            <button type="button" class="ctrl-btn picker-push-btn" data-cat="Interactive Room">Interactive Room</button>
-            <button type="button" class="ctrl-btn picker-push-btn" data-cat="Social & Platform">Social &amp; Platform</button>
-            <button type="button" class="ctrl-btn picker-push-btn" data-cat="Lux Series">Lux Series</button>
-            <button type="button" class="ctrl-btn picker-push-btn" data-cat="Royal Classic">Royal Classic</button>
-          </div>
-
-          <div class="theme-toolbar">
-            <div class="theme-search-wrap">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input id="theme-search" class="input-field" type="text" placeholder="Cari tema atau kategori (cth: 3d, jawa, lux, room, story)..." />
-            </div>
-            <div class="segment-row wrap" id="category-filter-row"></div>
-          </div>
-
-          <div class="theme-grid" id="manual-themes"></div>
-        </div>
-
-        <!-- Pane 2: Floating FAQ Cards -->
-        <div class="deck-pane" id="pane-faq">
-          <div class="faq-grid" id="faq-card-buttons"></div>
-        </div>
-
-        <!-- Pane 3: BGM Console -->
-        <div class="deck-pane" id="pane-bgm">
-          <div class="bgm-controls">
-            <button type="button" id="bgm-toggle" class="btn-action">Musik: Aktif</button>
-            <button type="button" id="bgm-autorotate" class="btn-action">Auto Ganti: Off</button>
-            <label class="bgm-slider-box">
-              <span>Volume</span>
-              <input type="range" id="bgm-volume" min="0" max="100" value="28" />
-              <span id="bgm-volume-label" style="font-family:var(--font-mono);min-width:36px;text-align:right;">28%</span>
-            </label>
-          </div>
-          <div class="bgm-tracks">
-            <button type="button" class="bgm-track-btn" data-track="upbeat-pop">1. Upbeat Pop Live</button>
-            <button type="button" class="bgm-track-btn" data-track="happy-acoustic">2. Akustik Ceria</button>
-            <button type="button" class="bgm-track-btn" data-track="electro-groove">3. Electro Party</button>
-            <button type="button" class="bgm-track-btn" data-track="cozy-lofi">4. Santai Lo-Fi Taman</button>
-            <button type="button" class="bgm-track-btn" data-track="party-arcade">5. Pesta Joget Arcade</button>
-            <button type="button" class="bgm-track-btn" data-track="custom" id="pane-bgm-custom-btn" style="display:none;">6. Audio Custom</button>
-          </div>
-          <p style="margin-top:10px;font-size:12px;color:var(--text-muted);">
-            Pilih salah satu musik bebas royalti atau aktifkan Auto Ganti. Volume otomatis mengecil (ducking) saat AI Host berbicara.
-          </p>
-        </div>
-
-        <!-- Pane 4: Default AI Voices (Idle & Generating Bridge) -->
-        <div class="deck-pane" id="pane-voice">
-          <div class="bgm-controls">
-            <button type="button" id="voice-gemini-tts-toggle" class="btn-action">Suara Komentar Gemini: Nonaktif</button>
-            <button type="button" id="voice-browser-tts-toggle" class="btn-action">Suara Browser: Nonaktif</button>
-            <button type="button" id="voice-idle-toggle" class="btn-action join">Suara Diam: Aktif</button>
-            <button type="button" id="voice-autospill-toggle" class="btn-action join">Auto-Spill Tema: Aktif</button>
-            <button type="button" id="voice-bridge-toggle" class="btn-action join">Suara Generate: Aktif</button>
-            <button type="button" id="voice-tokensaver-toggle" class="btn-action join">Hemat Token: Aktif</button>
-            <label class="bgm-slider-box">
-              <span>Jeda Diam</span>
-              <input type="range" id="voice-idle-interval" min="6" max="35" value="10" />
-              <span id="voice-idle-interval-label" style="font-family:var(--font-mono);min-width:34px;text-align:right;">10d</span>
-            </label>
-            <button type="button" id="voice-generate-btn" class="btn-action">Generate Audio AI</button>
-          </div>
-
-          <div class="voice-quick-topics">
-            <button type="button" class="btn-action voice-topic-btn" data-topic="sapa">Putar: Sapa Penonton</button>
-            <button type="button" class="btn-action voice-topic-btn" data-topic="tanya">Putar: Persilahkan Tanya</button>
-            <button type="button" class="btn-action voice-topic-btn" data-topic="tap">Putar: Tap Layar &amp; Like</button>
-            <button type="button" class="btn-action voice-topic-btn" data-topic="produk">Putar: Jelaskan Produk</button>
-            <button type="button" class="btn-action voice-topic-btn" data-topic="battle">Putar: Suara Perang Tema</button>
-            <button type="button" class="btn-action" id="konten-play-promo">Spill Video Promo</button>
-            <button type="button" class="btn-action" id="konten-play-katalog">Spill Video Katalog</button>
-            <button type="button" class="btn-action" id="konten-stop-btn">Stop Video</button>
-            <button type="button" class="btn-action" id="konten-sync-btn">Sinkron konten.siapp.in</button>
-          </div>
-          <p id="konten-summary-line" style="margin:0 0 10px;font-size:12px;color:var(--text-muted);">
-            Menghubungkan katalog video promosi dari konten.siapp.in...
-          </p>
-
-          <div class="voice-clip-grid" id="voice-clip-grid"></div>
-          <p style="margin-top:10px;font-size:12px;color:var(--text-muted);">
-            Seluruh klip default memakai suara Gemini AI (bukan suara bot browser) untuk mengisi live saat diam atau saat AI sedang menyiapkan jawaban.
-          </p>
-        </div>
-      </section>
-
-      <!-- 3. Real-Time Logs -->
+      <!-- 3. KOMENTAR CEPAT & LOG AKTIVITAS -->
       <section class="card" id="logs-card">
-        <div class="card-head">
+        <div class="card-head" style="margin-bottom:10px;">
           <h2 class="card-title">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-            Log Aktivitas Live
+            Komentar Cepat &amp; Log Live
           </h2>
-          <div class="segment-row" id="log-filter-tabs">
-            <button type="button" class="seg-btn active" data-log="all">Semua</button>
-            <button type="button" class="seg-btn" data-log="chat-ai">Chat &amp; AI</button>
-            <button type="button" class="seg-btn" data-log="demo">Demo &amp; Aksi</button>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="segment-row" id="log-filter-tabs">
+              <button type="button" class="seg-btn active" data-log="all">Semua</button>
+              <button type="button" class="seg-btn" data-log="chat-ai">Chat &amp; AI</button>
+              <button type="button" class="seg-btn" data-log="demo">Demo &amp; Aksi</button>
+            </div>
+            <button type="button" class="btn-action" id="open-sim-tools-btn">Preset Tes</button>
           </div>
         </div>
+        <form id="sim-form" class="composer" style="margin-bottom:10px;">
+          <input id="viewer-input" class="input-field" type="text" value="Siti" placeholder="Nama akun" />
+          <input id="comment-input" class="input-field" type="text" placeholder="Ketik komentar penonton... (cth: Kak ada tema jawa apa saja?)" required />
+          <button type="submit" class="btn-primary">Kirim</button>
+        </form>
         <div class="logs-list" id="logs"></div>
       </section>
     </div>
@@ -1744,6 +1713,7 @@
           <span>Monitor OBS</span>
         </div>
         <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+          <button type="button" id="monitor-cam-btn" class="btn-ghost-xs" title="Acak sudut kamera 3D sekarang">Kamera</button>
           <button type="button" id="toggle-preview-mute" class="btn-ghost-xs" title="Bisukan suara preview agar tidak dobel dengan TikTok Studio"></button>
           <button type="button" id="toggle-tiktok-guide" class="btn-ghost-xs">Batas: Off</button>
         </div>
@@ -1755,10 +1725,330 @@
 
       <div class="monitor-foot">
         <span class="active-theme-tag" id="active-theme-label">Tema: —</span>
-        <span style="flex-shrink:0;">Klik tombol merah di stage jika audio muted</span>
+        <a class="btn-ghost-xs" id="open-stage-link" href="/stage" target="_blank" rel="noopener">Buka Stage</a>
       </div>
     </aside>
   </main>
+
+  <!-- POPUP PENGATURAN LENGKAP (AKUN TIKTOK, SUASANA, LATAR, SUARA & TES) -->
+  <div class="settings-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="settings-modal">
+      <div class="settings-head">
+        <div class="settings-head-title" id="settings-modal-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Pengaturan Studio Live</span>
+        </div>
+        <button type="button" class="settings-close-btn" id="close-settings-btn" aria-label="Tutup Pengaturan">&times;</button>
+      </div>
+
+      <div class="settings-tabs" role="tablist">
+        <button type="button" class="settings-tab active" data-st-pane="st-pane-account">Akun TikTok &amp; URL Stage</button>
+        <button type="button" class="settings-tab" data-st-pane="st-pane-scene">Suasana, Kamera &amp; Latar</button>
+        <button type="button" class="settings-tab" data-st-pane="st-pane-audio">Suara AI, TTS &amp; Musik</button>
+        <button type="button" class="settings-tab" data-st-pane="st-pane-tools">Kartu FAQ &amp; Simulator Tes</button>
+      </div>
+
+      <div class="settings-body">
+        <!-- TAB 1: AKUN TIKTOK & URL -->
+        <div class="settings-pane active" id="st-pane-account">
+          <div class="card" id="tiktok-card" style="padding:14px;">
+            <div class="card-head" style="margin-bottom:10px;">
+              <h2 class="card-title">Koneksi Akun TikTok Live (Real-Time)</h2>
+              <span class="status-pill" id="tiktok-status"><span class="status-dot"></span><span>Belum Terhubung</span></span>
+            </div>
+            <form id="tiktok-connect-form" style="display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;">
+              <input id="tiktok-username-input" class="input-field" type="text" placeholder="Username TikTok yang sedang live (cth: groovymedia.id tanpa @)" required />
+              <button type="submit" class="btn-primary" id="btn-tiktok-connect">Hubungkan Live</button>
+              <button type="button" class="btn-action leave" id="btn-tiktok-disconnect" style="display:none;">Putuskan</button>
+            </form>
+            <p id="tiktok-help" style="margin-top:8px;font-size:11.5px;color:var(--text-muted);">
+              Saat terhubung, komentar penonton &amp; tamu masuk langsung diarahkan ke panggung + dijawab otomatis oleh AI.
+            </p>
+          </div>
+
+          <div class="card" style="padding:14px;">
+            <div class="card-head" style="margin-bottom:8px;">
+              <h2 class="card-title">Link Layer TikTok LIVE Studio / OBS</h2>
+              <div class="obs-chip">
+                <code id="obs-url">http://localhost:3456/stage</code>
+                <button type="button" class="btn-ghost-xs" id="copy-obs-btn">Salin URL</button>
+              </div>
+            </div>
+            <p style="font-size:12px;color:var(--text-muted);">
+              Tempel link di atas ke sumber <strong>Link / Browser Source</strong> ukuran <strong>1080 &times; 1920</strong>. Untuk Mode 2 (Wajah Sendiri), gunakan <code id="hh-stage-url" style="font-family:var(--font-mono);">/stage-host</code>.
+            </p>
+          </div>
+        </div>
+
+        <!-- TAB 2: SUASANA, KAMERA, GAME & WALLPAPER -->
+        <div class="settings-pane" id="st-pane-scene">
+          <div class="card" id="game-mode-card" style="padding:14px;">
+            <div class="card-head" style="margin-bottom:10px;">
+              <h2 class="card-title">Suasana 3D, Kamera &amp; Mode Game</h2>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn-action" id="game-playmode-btn">Mode Asyik (Tanpa Katalog): Nonaktif</button>
+                <button type="button" class="btn-action join" id="game-toggle-btn">Mode Game: Aktif</button>
+              </div>
+            </div>
+            <div class="game-studio-grid">
+              <div class="game-box">
+                <div class="game-box-label">
+                  <span>Suasana Taman 3D</span>
+                  <span id="game-mood-badge" style="color:var(--text-primary);">Aktif: Siang</span>
+                </div>
+                <div class="segment-row" style="width:fit-content;">
+                  <button type="button" class="seg-btn active" id="game-mood-day" data-mood="day">Siang</button>
+                  <button type="button" class="seg-btn" id="game-mood-golden" data-mood="golden">Senja</button>
+                  <button type="button" class="seg-btn" id="game-mood-evening" data-mood="evening">Malam</button>
+                </div>
+              </div>
+
+              <div class="game-box">
+                <div class="game-box-label">
+                  <span>Kamera 3D &amp; Event Panggung</span>
+                  <span id="game-likes-badge">0 Tap</span>
+                </div>
+                <div class="game-btn-row">
+                  <button type="button" class="btn-action join" id="game-camera-auto-btn">Kamera 3D: Auto Random</button>
+                  <button type="button" class="btn-action" id="game-camera-now-btn">Acak Sudut Kamera</button>
+                  <button type="button" class="btn-action" id="game-sim-like">+25 Tap Like</button>
+                  <button type="button" class="btn-action" id="game-party-btn">Pesta Joget</button>
+                  <button type="button" class="btn-action" id="game-levelup-btn">Naik Level</button>
+                  <button type="button" class="btn-action leave" id="game-reset-btn">Reset Skor</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" id="human-host-panel" style="padding:14px;">
+            <div class="card-head" style="margin-bottom:8px;">
+              <h2 class="card-title">Latar, Layout &amp; Plakat (Model 2: Wajah Sendiri)</h2>
+              <span class="status-pill ok" id="human-host-status"><span class="status-dot"></span><span>Pengaturan /stage-host</span></span>
+            </div>
+            <div class="human-host-grid">
+              <div class="hh-group">
+                <span class="hh-label">Layout Area Wajah Host</span>
+                <div class="hh-btn-row" id="hh-layout-btns">
+                  <button type="button" class="hh-pill-btn active" data-layout="cutout-right">Cutout Kanan (Hapus BG)</button>
+                  <button type="button" class="hh-pill-btn" data-layout="pip-frame">Bingkai Kamera Cozy</button>
+                  <button type="button" class="hh-pill-btn" data-layout="host-focus">Fokus Host Lega</button>
+                </div>
+                <div class="hh-btn-row">
+                  <button type="button" class="hh-pill-btn" id="hh-toggle-guide">Panduan Posisi Wajah: Off</button>
+                </div>
+              </div>
+              <div class="hh-group">
+                <span class="hh-label">Wallpaper Background</span>
+                <div class="hh-btn-row" id="hh-wallpaper-btns">
+                  <button type="button" class="hh-pill-btn active" data-wp="cozy-cream">Ruang Krem</button>
+                  <button type="button" class="hh-pill-btn" data-wp="sage-botanical">Sage Botanical</button>
+                  <button type="button" class="hh-pill-btn" data-wp="soft-peach">Senja Peach</button>
+                  <button type="button" class="hh-pill-btn" data-wp="cafe-wood">Kafe Kayu</button>
+                  <button type="button" class="hh-pill-btn" data-wp="evening-bokeh">Malam Bokeh</button>
+                  <button type="button" class="hh-pill-btn" data-wp="clean-minimal">Putih Studio</button>
+                  <button type="button" class="hh-pill-btn" data-wp="custom" id="hh-wp-custom-btn" style="display:none;">Custom Gambar</button>
+                </div>
+                <div class="hh-btn-row">
+                  <label class="hh-pill-btn" style="cursor:pointer;">
+                    Upload Wallpaper
+                    <input type="file" id="hh-wp-upload" accept="image/png,image/jpeg,image/webp" style="display:none;" />
+                  </label>
+                  <button type="button" class="hh-pill-btn active" id="hh-toggle-ambient">Partikel Bokeh: On</button>
+                  <button type="button" class="hh-pill-btn active" id="hh-toggle-plaque">Plakat Promo: On</button>
+                </div>
+              </div>
+              <div class="hh-group">
+                <span class="hh-label">Otomasi &amp; Efek</span>
+                <div class="hh-btn-row">
+                  <button type="button" class="hh-pill-btn active" id="hh-toggle-autosync">Auto-Sync Katalog: On</button>
+                  <button type="button" class="hh-pill-btn active" id="hh-toggle-spotlight">Spotlight Komen: On</button>
+                  <button type="button" class="hh-pill-btn active" id="hh-toggle-toast">Toast Follow/Gift: On</button>
+                  <button type="button" class="hh-pill-btn" id="hh-toggle-autorotate">Putar Katalog: Off</button>
+                  <button type="button" class="hh-pill-btn" id="hh-fx-follow">Test Follow</button>
+                  <button type="button" class="hh-pill-btn" id="hh-fx-unpin">Hapus Pin</button>
+                  <button type="button" class="hh-pill-btn" id="hh-fx-clear-cards">Tutup FAQ</button>
+                  <button type="button" class="hh-pill-btn" id="hh-fx-close-picker">Tutup Pilihan HP</button>
+                </div>
+              </div>
+            </div>
+            <form id="hh-plaque-form" class="plaque-form">
+              <input id="hh-promo-tag" class="input-field" type="text" placeholder="Tag (COBA GRATIS)" value="COBA GRATIS" />
+              <input id="hh-promo-title" class="input-field" type="text" placeholder="Judul plakat" value="100++ Tema Undangan" />
+              <input id="hh-promo-sub" class="input-field" type="text" placeholder="Subjudul plakat" value="Tanya tema di komentar" />
+              <button type="submit" class="btn-action join">Update Plakat</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- TAB 3: SUARA AI, TTS & MUSIK LATAR -->
+        <div class="settings-pane" id="st-pane-audio">
+          <div class="card" id="quick-bgm-box" style="padding:14px;">
+            <div class="card-head" style="margin-bottom:8px;">
+              <h2 class="card-title">Musik Latar (BGM)</h2>
+              <span id="quick-bgm-badge" style="font-size:12px;font-weight:700;color:var(--ok-text);">Aktif • 28%</span>
+            </div>
+            <div class="bgm-controls">
+              <button type="button" id="bgm-toggle" class="btn-action join">Musik: Aktif</button>
+              <button type="button" id="bgm-autorotate" class="btn-action">Auto Ganti: Off</button>
+              <button type="button" class="btn-action" id="quick-bgm-next">Ganti Lagu</button>
+              <button type="button" class="btn-action" id="quick-bgm-upload-btn">Upload MP3/Audio</button>
+              <input type="file" id="bgm-file-input" accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/aac,.mp3,.wav,.ogg,.m4a" style="display:none;" />
+              <label class="bgm-slider-box">
+                <span>Volume</span>
+                <input type="range" id="bgm-volume" min="0" max="100" value="28" />
+                <span id="bgm-volume-label" style="font-family:var(--font-mono);min-width:36px;text-align:right;">28%</span>
+              </label>
+              <button type="button" class="btn-action" data-bgm-preset="10">Pelan 10%</button>
+              <button type="button" class="btn-action" data-bgm-preset="25">Sedang 25%</button>
+              <button type="button" class="btn-action" data-bgm-preset="45">Rame 45%</button>
+            </div>
+            <div class="bgm-tracks">
+              <button type="button" class="bgm-track-btn" data-track="upbeat-pop">1. Upbeat Pop Live</button>
+              <button type="button" class="bgm-track-btn" data-track="happy-acoustic">2. Akustik Ceria</button>
+              <button type="button" class="bgm-track-btn" data-track="electro-groove">3. Electro Party</button>
+              <button type="button" class="bgm-track-btn" data-track="cozy-lofi">4. Santai Lo-Fi Taman</button>
+              <button type="button" class="bgm-track-btn" data-track="party-arcade">5. Pesta Joget Arcade</button>
+              <button type="button" class="bgm-track-btn" data-track="custom" id="pane-bgm-custom-btn" style="display:none;">6. Audio Custom</button>
+            </div>
+          </div>
+
+          <div class="card" style="padding:14px;">
+            <div class="card-head" style="margin-bottom:8px;">
+              <h2 class="card-title">Suara AI, TTS &amp; Klip Default <span class="badge-count" id="voice-ready-count">0</span></h2>
+            </div>
+            <div class="bgm-controls">
+              <button type="button" id="voice-gemini-tts-toggle" class="btn-action">Suara Komentar Gemini: Nonaktif</button>
+              <button type="button" id="voice-browser-tts-toggle" class="btn-action">Suara Browser: Nonaktif</button>
+              <button type="button" id="voice-idle-toggle" class="btn-action join">Suara Diam: Aktif</button>
+              <button type="button" id="voice-autospill-toggle" class="btn-action join">Auto-Spill Tema: Aktif</button>
+              <button type="button" id="voice-bridge-toggle" class="btn-action join">Suara Generate: Aktif</button>
+              <button type="button" id="voice-tokensaver-toggle" class="btn-action join">Hemat Token: Aktif</button>
+              <label class="bgm-slider-box">
+                <span>Jeda Diam</span>
+                <input type="range" id="voice-idle-interval" min="6" max="35" value="10" />
+                <span id="voice-idle-interval-label" style="font-family:var(--font-mono);min-width:34px;text-align:right;">10d</span>
+              </label>
+              <button type="button" id="voice-generate-btn" class="btn-action">Generate Audio AI</button>
+            </div>
+            <div class="voice-quick-topics">
+              <button type="button" class="btn-action voice-topic-btn" data-topic="sapa">Putar: Sapa Penonton</button>
+              <button type="button" class="btn-action voice-topic-btn" data-topic="tanya">Putar: Persilahkan Tanya</button>
+              <button type="button" class="btn-action voice-topic-btn" data-topic="tap">Putar: Tap Layar &amp; Like</button>
+              <button type="button" class="btn-action voice-topic-btn" data-topic="produk">Putar: Jelaskan Produk</button>
+              <button type="button" class="btn-action voice-topic-btn" data-topic="battle">Putar: Suara Perang Tema</button>
+              <button type="button" class="btn-action" id="konten-play-promo">Spill Video Promo</button>
+              <button type="button" class="btn-action" id="konten-play-katalog">Spill Video Katalog</button>
+              <button type="button" class="btn-action" id="konten-stop-btn">Stop Video</button>
+              <button type="button" class="btn-action" id="konten-sync-btn">Sinkron konten.siapp.in</button>
+            </div>
+            <p id="konten-summary-line" style="margin:0 0 10px;font-size:12px;color:var(--text-muted);">
+              Menghubungkan katalog video promosi dari konten.siapp.in...
+            </p>
+            <div class="voice-clip-grid" id="voice-clip-grid"></div>
+          </div>
+        </div>
+
+        <!-- TAB 4: KARTU FAQ & SIMULATOR TES -->
+        <div class="settings-pane" id="st-pane-tools">
+          <div class="card" style="padding:14px;">
+            <div class="card-head" style="margin-bottom:8px;">
+              <h2 class="card-title">Kartu Info FAQ Melayang</h2>
+            </div>
+            <div class="faq-grid" id="faq-card-buttons"></div>
+          </div>
+
+          <div class="card" id="sim-card" style="padding:14px;">
+            <div class="card-head" style="margin-bottom:8px;">
+              <h2 class="card-title">Simulator Tamu &amp; Preset Tes Komentar</h2>
+              <div class="segment-row" id="preset-tabs">
+                <button type="button" class="seg-btn active" data-group="popular">Populer</button>
+                <button type="button" class="seg-btn" data-group="multi">Multi-Tanya &amp; HP</button>
+                <button type="button" class="seg-btn" data-group="faq">FAQ &amp; Slang</button>
+                <button type="button" class="seg-btn" data-group="safety">Aman &amp; Sensitif</button>
+                <button type="button" class="seg-btn" data-group="all">Semua</button>
+              </div>
+            </div>
+            <div class="presence-bar" style="margin-top:0;padding-top:0;border-top:none;">
+              <div class="presence-group">
+                <button type="button" class="btn-action join" id="btn-sim-join">+ Masuk Pintu</button>
+                <button type="button" class="btn-action" id="btn-sim-random-join">+ Tamu Random</button>
+                <button type="button" class="btn-action leave" id="btn-sim-leave">- Keluar Live</button>
+                <button type="button" class="btn-action" id="btn-sim-random-leave">- 1 Tamu Keluar</button>
+              </div>
+              <div class="presence-group">
+                <button type="button" class="btn-action preset" data-name="Rina" data-msg="!joget">!joget</button>
+                <button type="button" class="btn-action preset" data-name="Bima" data-msg="!lompat">!lompat</button>
+                <button type="button" class="btn-action preset" data-name="Nadia" data-msg="!putar">!putar</button>
+                <button type="button" class="btn-action preset" data-name="Siti" data-msg="!hati">!hati</button>
+                <button type="button" class="btn-action preset" data-name="Andi" data-msg="!vote 1">Vote #1</button>
+                <button type="button" class="btn-action preset" data-name="Putri" data-msg="!vote 2">Vote #2</button>
+              </div>
+            </div>
+            <div class="preset-section">
+              <div class="preset-grid" id="preset-grid">
+                <button type="button" class="preset-card preset" data-group="popular" data-name="Rina" data-msg="Kak sepil tema Diorama 3D dong, harganya berapa?">
+                  <span class="preset-card-label">Sepil Diorama 3D</span>
+                  <span class="preset-card-msg">Kak sepil tema Diorama 3D dong, harganya berapa?</span>
+                </button>
+                <button type="button" class="preset-card preset" data-group="popular" data-name="Ahmad" data-msg="Ada tema islami masjid atau mihrab nggak kak?">
+                  <span class="preset-card-label">Pilihan Tema Islami</span>
+                  <span class="preset-card-msg">Ada tema islami masjid atau mihrab nggak kak?</span>
+                </button>
+                <button type="button" class="preset-card preset" data-group="popular" data-name="Dewi" data-msg="Lihat tema IG Story kak, cara ordernya gimana?">
+                  <span class="preset-card-label">IG Story + Cara Order</span>
+                  <span class="preset-card-msg">Lihat tema IG Story kak, cara ordernya gimana?</span>
+                </button>
+                <button type="button" class="preset-card preset" data-group="popular" data-name="Bagus" data-msg="Sepil tema Wayang atau adat Jawa dong!">
+                  <span class="preset-card-label">Sepil Tema Wayang</span>
+                  <span class="preset-card-msg">Sepil tema Wayang atau adat Jawa dong!</span>
+                </button>
+                <button type="button" class="preset-card preset" data-group="popular" data-name="Dina" data-msg="Kak punya tema ala Netflix atau Spotify nggak?">
+                  <span class="preset-card-label">Tema Netflix / Social</span>
+                  <span class="preset-card-msg">Kak punya tema ala Netflix atau Spotify nggak?</span>
+                </button>
+                <button type="button" class="preset-card preset" data-group="popular" data-name="Rizki" data-msg="rekomen tema best seller dong">
+                  <span class="preset-card-label">Rekomendasi Best Seller</span>
+                  <span class="preset-card-msg">rekomen tema best seller dong</span>
+                </button>
+                <button type="button" class="preset-card preset" data-group="multi" data-name="Rara" data-msg="kak lihat tema jawa bagian mempelai?">
+                  <span class="preset-card-label">Tema Jawa + Mempelai</span>
+                  <span class="preset-card-msg">kak lihat tema jawa bagian mempelai?</span>
+                </button>
+                <button type="button" class="preset-card preset" data-group="multi" data-name="Tono" data-msg="kak harga berapa order dimana?">
+                  <span class="preset-card-label">Harga + Order Dimana</span>
+                  <span class="preset-card-msg">kak harga berapa order dimana?</span>
+                </button>
+                <button type="button" class="preset-card preset" data-group="multi" data-name="Nia" data-msg="kak ada tema jawa apa saja?">
+                  <span class="preset-card-label">Pilih Tema Jawa di HP</span>
+                  <span class="preset-card-msg">kak ada tema jawa apa saja?</span>
+                </button>
+                <button type="button" class="preset-card preset" data-group="faq" data-name="Siti" data-msg="dimana lihat katalog nya">
+                  <span class="preset-card-label">Tanya Katalog</span>
+                  <span class="preset-card-msg">dimana lihat katalog nya</span>
+                </button>
+                <button type="button" class="preset-card preset" data-group="faq" data-name="Eka" data-msg="cara order dan konsepnya gimana kak?">
+                  <span class="preset-card-label">Konsep &amp; Cara Order</span>
+                  <span class="preset-card-msg">cara order dan konsepnya gimana kak?</span>
+                </button>
+                <button type="button" class="preset-card preset" data-group="faq" data-name="Vina" data-msg="kk bs tnp foto sm pake lagu sndiri gk?">
+                  <span class="preset-card-label">Slang: Tanpa Foto + Lagu</span>
+                  <span class="preset-card-msg">kk bs tnp foto sm pake lagu sndiri gk?</span>
+                </button>
+                <button type="button" class="preset-card preset" data-group="safety" data-name="Hana" data-msg="kak minta nomer wa atau noper pesan dong">
+                  <span class="preset-card-label">Minta Nomer WA / Kontak</span>
+                  <span class="preset-card-msg">kak minta nomer wa atau noper pesan dong</span>
+                </button>
+                <button type="button" class="preset-card preset" data-group="safety" data-name="Doni" data-msg="amanah gak takut ketipu kak?">
+                  <span class="preset-card-label">Tanya Amanah / Trust</span>
+                  <span class="preset-card-msg">amanah gak takut ketipu kak?</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
     <div class="studio-toast" id="studio-toast"></div>
     <script>
@@ -1820,10 +2110,48 @@
     const activeThemeLabel = document.getElementById('active-theme-label');
 
     const tiktokStatusPill = document.getElementById('tiktok-status');
+    const topbarTikTokPill = document.getElementById('topbar-tiktok-pill');
     const tiktokUsernameInput = document.getElementById('tiktok-username-input');
     const btnTikTokConnect = document.getElementById('btn-tiktok-connect');
     const btnTikTokDisconnect = document.getElementById('btn-tiktok-disconnect');
     const tiktokHelpEl = document.getElementById('tiktok-help');
+
+    // Popup Pengaturan Studio
+    const settingsModalEl = document.getElementById('settings-modal');
+    const openSettingsBtn = document.getElementById('open-settings-btn');
+    const closeSettingsBtn = document.getElementById('close-settings-btn');
+
+    function openSettingsModal(paneId = 'st-pane-account') {
+      if (!settingsModalEl) return;
+      document.querySelectorAll('.settings-tab').forEach((t) => {
+        t.classList.toggle('active', t.dataset.stPane === paneId);
+      });
+      document.querySelectorAll('.settings-pane').forEach((p) => {
+        p.classList.toggle('active', p.id === paneId);
+      });
+      settingsModalEl.classList.add('open');
+    }
+    function closeSettingsModal() {
+      settingsModalEl?.classList.remove('open');
+    }
+    openSettingsBtn?.addEventListener('click', () => openSettingsModal('st-pane-account'));
+    topbarTikTokPill?.addEventListener('click', () => openSettingsModal('st-pane-account'));
+    document.getElementById('open-scene-settings-btn')?.addEventListener('click', () => openSettingsModal('st-pane-scene'));
+    document.getElementById('open-faq-settings-btn')?.addEventListener('click', () => openSettingsModal('st-pane-tools'));
+    document.getElementById('open-sim-tools-btn')?.addEventListener('click', () => openSettingsModal('st-pane-tools'));
+    closeSettingsBtn?.addEventListener('click', closeSettingsModal);
+    settingsModalEl?.addEventListener('click', (e) => {
+      if (e.target === settingsModalEl) closeSettingsModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && settingsModalEl?.classList.contains('open')) closeSettingsModal();
+    });
+    document.querySelectorAll('.settings-tab').forEach((tab) => {
+      tab.addEventListener('click', () => openSettingsModal(tab.dataset.stPane));
+    });
+    document.getElementById('monitor-cam-btn')?.addEventListener('click', (e) => {
+      apiPost('/api/game/action', { action: 'random_camera' }, { btn: e.currentTarget, successText: 'Sudut kamera 3D diacak!' });
+    });
 
     try {
       const savedTtUser = localStorage.getItem('lastTikTokUsername');
@@ -1837,8 +2165,13 @@
       }
       if (tt.status === 'connected') {
         const isEndedWarn = tt.roomStatus === 4;
-        tiktokStatusPill.innerHTML = `<span class="status-dot"></span><span>${isEndedWarn ? `Room @${tt.username} (Belum Live)` : `Live Terhubung • @${tt.username} (${tt.viewerCount || 0} penonton)`}</span>`;
+        const label = isEndedWarn ? `Room @${tt.username} (Belum Live)` : `Live • @${tt.username} (${tt.viewerCount || 0})`;
+        tiktokStatusPill.innerHTML = `<span class="status-dot"></span><span>${label}</span>`;
         tiktokStatusPill.className = isEndedWarn ? 'status-pill warn' : 'status-pill ok';
+        if (topbarTikTokPill) {
+          topbarTikTokPill.innerHTML = `<span class="status-dot"></span><span>TikTok: ${label}</span>`;
+          topbarTikTokPill.className = isEndedWarn ? 'status-pill warn clickable' : 'status-pill ok clickable';
+        }
         btnTikTokConnect.textContent = 'Hubungkan Ulang';
         btnTikTokConnect.disabled = false;
         btnTikTokDisconnect.style.display = 'inline-flex';
@@ -1848,12 +2181,20 @@
       } else if (tt.status === 'connecting') {
         tiktokStatusPill.innerHTML = `<span class="status-dot"></span><span>Menghubungkan @${tt.username}...</span>`;
         tiktokStatusPill.className = 'status-pill warn';
+        if (topbarTikTokPill) {
+          topbarTikTokPill.innerHTML = `<span class="status-dot"></span><span>TikTok: Menghubungkan...</span>`;
+          topbarTikTokPill.className = 'status-pill warn clickable';
+        }
         btnTikTokConnect.textContent = 'Menghubungkan...';
         btnTikTokConnect.disabled = true;
         btnTikTokDisconnect.style.display = 'inline-flex';
       } else if (tt.status === 'error') {
         tiktokStatusPill.innerHTML = `<span class="status-dot"></span><span>Gagal Terhubung</span>`;
         tiktokStatusPill.className = 'status-pill warn';
+        if (topbarTikTokPill) {
+          topbarTikTokPill.innerHTML = `<span class="status-dot"></span><span>TikTok: Gagal Terhubung</span>`;
+          topbarTikTokPill.className = 'status-pill warn clickable';
+        }
         btnTikTokConnect.textContent = 'Coba Hubungkan Lagi';
         btnTikTokConnect.disabled = false;
         btnTikTokDisconnect.style.display = 'none';
@@ -1861,6 +2202,10 @@
       } else {
         tiktokStatusPill.innerHTML = `<span class="status-dot"></span><span>Belum Terhubung</span>`;
         tiktokStatusPill.className = 'status-pill';
+        if (topbarTikTokPill) {
+          topbarTikTokPill.innerHTML = `<span class="status-dot"></span><span>TikTok: Belum Terhubung</span>`;
+          topbarTikTokPill.className = 'status-pill clickable';
+        }
         btnTikTokConnect.textContent = 'Hubungkan Live';
         btnTikTokConnect.disabled = false;
         btnTikTokDisconnect.style.display = 'none';
@@ -2452,25 +2797,56 @@
       }
     }
 
+    const themeSearchInput = document.getElementById('theme-search');
+    const themeSearchClearBtn = document.getElementById('theme-search-clear');
+    const themeTierFilterEl = document.getElementById('theme-tier-filter');
+    const themeMatchCountEl = document.getElementById('theme-match-count');
+    const pickerPushSelectEl = document.getElementById('picker-push-select');
+
     function renderManualButtons(catalog, filter = '') {
       const q = filter.trim().toLowerCase();
+      const tierFilter = themeTierFilterEl?.value || 'ALL';
       const filtered = catalog.filter((t) => {
         const matchCat = activeCategory === 'ALL' || t.category === activeCategory;
         if (!matchCat) return false;
+        if (tierFilter === 'Silver' && !String(t.tier || '').toLowerCase().includes('silver')) return false;
+        if (tierFilter === 'Gold' && String(t.tier || '').toLowerCase().includes('silver')) return false;
         if (!q) return true;
         return (
           t.name.toLowerCase().includes(q) ||
           t.category.toLowerCase().includes(q) ||
-          t.id.toLowerCase().includes(q)
+          t.id.toLowerCase().includes(q) ||
+          String(t.tier || '').toLowerCase().includes(q) ||
+          String(t.promo_price || t.price || '').toLowerCase().includes(q)
         );
       });
 
       document.getElementById('theme-count').textContent = catalog.length;
+      if (themeMatchCountEl) {
+        themeMatchCountEl.textContent = `Tampil ${filtered.length} dari ${catalog.length} tema`;
+      }
+      if (themeSearchClearBtn) {
+        themeSearchClearBtn.classList.toggle('visible', q.length > 0);
+      }
+
+      const selLeft = battleLeftSelect?.value || '';
+      const selRight = battleRightSelect?.value || '';
       manualThemesEl.innerHTML = '';
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'grid-column:1/-1;padding:16px;text-align:center;font-size:12.5px;color:var(--text-muted);';
+        empty.textContent = 'Tidak ada tema yang cocok dengan pencarian.';
+        manualThemesEl.appendChild(empty);
+        return;
+      }
+
       for (const theme of filtered) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `theme-item${theme.id === currentThemeId ? ' active' : ''}`;
+        const card = document.createElement('div');
+        card.className = `theme-item-wrap${theme.id === currentThemeId ? ' active' : ''}`;
+
+        const mainBtn = document.createElement('button');
+        mainBtn.type = 'button';
+        mainBtn.className = 'theme-item-main';
 
         const top = document.createElement('div');
         top.className = 'theme-item-top';
@@ -2486,14 +2862,40 @@
         meta.className = 'theme-item-meta';
         meta.textContent = `${theme.category} • ${theme.tier || ''}`;
 
-        btn.append(top, meta);
-        btn.onclick = () =>
+        mainBtn.append(top, meta);
+        mainBtn.onclick = () =>
           fetch('/api/manual-demo', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ themeId: theme.id }),
           });
-        manualThemesEl.appendChild(btn);
+
+        const foot = document.createElement('div');
+        foot.className = 'theme-item-actions';
+        const hint = document.createElement('span');
+        hint.style.cssText = 'font-size:10px;color:var(--text-muted);font-weight:600;';
+        hint.textContent = theme.id === currentThemeId ? 'Sedang tampil' : 'Klik untuk tampilkan';
+
+        const vsBtns = document.createElement('div');
+        vsBtns.className = 'theme-vs-btns';
+        const b1 = document.createElement('button');
+        b1.type = 'button';
+        b1.className = `theme-vs-btn${selLeft === theme.id ? ' is-t1' : ''}`;
+        b1.textContent = 'VS #1';
+        b1.title = 'Jadikan Tim #1 di Mode Battle';
+        b1.onclick = () => setBattleTeamSelection(1, theme.id);
+
+        const b2 = document.createElement('button');
+        b2.type = 'button';
+        b2.className = `theme-vs-btn${selRight === theme.id ? ' is-t2' : ''}`;
+        b2.textContent = 'VS #2';
+        b2.title = 'Jadikan Tim #2 di Mode Battle';
+        b2.onclick = () => setBattleTeamSelection(2, theme.id);
+
+        vsBtns.append(b1, b2);
+        foot.append(hint, vsBtns);
+        card.append(mainBtn, foot);
+        manualThemesEl.appendChild(card);
       }
     }
 
@@ -2536,8 +2938,27 @@
       }
     }
 
-    document.getElementById('theme-search').addEventListener('input', (e) => {
+    themeSearchInput?.addEventListener('input', (e) => {
       renderManualButtons(fullCatalog, e.target.value);
+    });
+    themeSearchClearBtn?.addEventListener('click', () => {
+      themeSearchInput.value = '';
+      renderManualButtons(fullCatalog, '');
+      themeSearchInput.focus();
+    });
+    themeTierFilterEl?.addEventListener('change', () => {
+      renderManualButtons(fullCatalog, themeSearchInput.value);
+    });
+    pickerPushSelectEl?.addEventListener('change', () => {
+      const cat = pickerPushSelectEl.value;
+      if (!cat) return;
+      fetch('/api/human-host/show-choices', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category: cat, title: `Koleksi ${cat}` }),
+      });
+      showStudioToast(`Daftar pilihan "${cat}" dikirim ke layar HP!`, 'ok');
+      pickerPushSelectEl.value = '';
     });
 
     function connectWS() {
@@ -2667,7 +3088,6 @@
       modeBtnAi.classList.toggle('active', !isHuman);
       modeBtnHuman.classList.toggle('active', isHuman);
       document.getElementById('col-main').classList.toggle('mode-human', isHuman);
-      humanHostPanel.style.display = isHuman ? 'block' : 'none';
       humanCommentsCard.style.display = isHuman ? 'block' : 'none';
 
       document.querySelectorAll('#hh-layout-btns .hh-pill-btn').forEach((b) => {
@@ -3005,6 +3425,129 @@
     const gameBattleStopBtn = document.getElementById('game-battle-stop');
     const MOOD_LABELS = { day: 'Siang', golden: 'Senja', evening: 'Malam' };
 
+    const battleCard1 = document.getElementById('battle-card-1');
+    const battleCard2 = document.getElementById('battle-card-2');
+    const battleCard1Name = document.getElementById('battle-card-1-name');
+    const battleCard1Meta = document.getElementById('battle-card-1-meta');
+    const battleCard2Name = document.getElementById('battle-card-2-name');
+    const battleCard2Meta = document.getElementById('battle-card-2-meta');
+    const battleQuickPicker = document.getElementById('battle-quick-picker');
+    const battlePickerHeading = document.getElementById('battle-picker-heading');
+    const battlePickerSearch = document.getElementById('battle-picker-search');
+    const battlePickerResults = document.getElementById('battle-picker-results');
+    let activeBattlePickSlot = 0;
+
+    function syncBattleCardsUi() {
+      const id1 = battleLeftSelect?.value || '';
+      const id2 = battleRightSelect?.value || '';
+      const t1 = fullCatalog.find((t) => t.id === id1) || null;
+      const t2 = fullCatalog.find((t) => t.id === id2) || null;
+
+      if (battleCard1Name) battleCard1Name.textContent = t1 ? t1.name : 'Acak / Tema Aktif';
+      if (battleCard1Meta) battleCard1Meta.textContent = t1 ? `${t1.category} • ${t1.promo_price || t1.price || ''}` : 'Klik "VS #1" di katalog atau Cari di sini';
+      if (battleCard2Name) battleCard2Name.textContent = t2 ? t2.name : 'Acak (Random)';
+      if (battleCard2Meta) battleCard2Meta.textContent = t2 ? `${t2.category} • ${t2.promo_price || t2.price || ''}` : 'Klik "VS #2" di katalog atau Cari di sini';
+
+      renderManualButtons(fullCatalog, themeSearchInput?.value || '');
+    }
+
+    function setBattleTeamSelection(slot, themeId) {
+      if (slot === 1 && battleLeftSelect) {
+        battleLeftSelect.value = themeId || '';
+      } else if (slot === 2 && battleRightSelect) {
+        battleRightSelect.value = themeId || '';
+      }
+      syncBattleCardsUi();
+      const chosen = fullCatalog.find((t) => t.id === themeId);
+      if (chosen) {
+        showStudioToast(`Tim #${slot} disetel ke "${chosen.name}"`, 'ok');
+      }
+    }
+
+    function renderBattlePickerList(query = '') {
+      if (!battlePickerResults) return;
+      const q = query.trim().toLowerCase();
+      const matches = fullCatalog.filter((t) => {
+        if (!q) return true;
+        return t.name.toLowerCase().includes(q) || t.category.toLowerCase().includes(q) || t.id.toLowerCase().includes(q);
+      }).slice(0, 24);
+
+      battlePickerResults.innerHTML = '';
+      const autoChip = document.createElement('button');
+      autoChip.type = 'button';
+      autoChip.className = 'battle-pick-chip';
+      autoChip.innerHTML = `<span>${activeBattlePickSlot === 1 ? 'Acak / Tema Aktif' : 'Acak (Random)'}</span><small>Biarkan otomatis</small>`;
+      autoChip.onclick = () => {
+        setBattleTeamSelection(activeBattlePickSlot, '');
+        closeBattleQuickPicker();
+      };
+      battlePickerResults.appendChild(autoChip);
+
+      for (const t of matches) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'battle-pick-chip';
+        const title = document.createElement('span');
+        title.textContent = t.name;
+        const sub = document.createElement('small');
+        sub.textContent = `${t.category} • ${t.promo_price || t.price || ''}`;
+        chip.append(title, sub);
+        chip.onclick = () => {
+          setBattleTeamSelection(activeBattlePickSlot, t.id);
+          closeBattleQuickPicker();
+        };
+        battlePickerResults.appendChild(chip);
+      }
+    }
+
+    function openBattleQuickPicker(slot) {
+      activeBattlePickSlot = slot;
+      battleCard1?.classList.toggle('selecting', slot === 1);
+      battleCard2?.classList.toggle('selecting', slot === 2);
+      if (battlePickerHeading) battlePickerHeading.textContent = `Pilih Tema untuk Tim #${slot}`;
+      battleQuickPicker?.classList.add('open');
+      if (battlePickerSearch) {
+        battlePickerSearch.value = '';
+        renderBattlePickerList('');
+        battlePickerSearch.focus();
+      }
+    }
+
+    function closeBattleQuickPicker() {
+      activeBattlePickSlot = 0;
+      battleCard1?.classList.remove('selecting');
+      battleCard2?.classList.remove('selecting');
+      battleQuickPicker?.classList.remove('open');
+    }
+
+    document.getElementById('battle-pick-1-btn')?.addEventListener('click', () => {
+      if (activeBattlePickSlot === 1) closeBattleQuickPicker();
+      else openBattleQuickPicker(1);
+    });
+    document.getElementById('battle-pick-2-btn')?.addEventListener('click', () => {
+      if (activeBattlePickSlot === 2) closeBattleQuickPicker();
+      else openBattleQuickPicker(2);
+    });
+    document.getElementById('battle-picker-close')?.addEventListener('click', closeBattleQuickPicker);
+    battlePickerSearch?.addEventListener('input', (e) => renderBattlePickerList(e.target.value));
+    document.getElementById('battle-use-current-btn')?.addEventListener('click', () => {
+      if (currentThemeId) setBattleTeamSelection(1, currentThemeId);
+    });
+    document.querySelectorAll('[data-quick-duel]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const [leftThemeId, rightThemeId] = String(btn.dataset.quickDuel || '').split('|');
+        if (battleLeftSelect && leftThemeId) battleLeftSelect.value = leftThemeId;
+        if (battleRightSelect && rightThemeId) battleRightSelect.value = rightThemeId;
+        syncBattleCardsUi();
+        const data = await apiPost('/api/game/action', {
+          action: 'start_battle',
+          leftThemeId,
+          rightThemeId,
+        }, { btn, successText: 'Duel cepat dimulai!' });
+        if (data?.game) syncGameUi(data.game);
+      });
+    });
+
     function populateBattleThemeSelects(catalog) {
       if (!Array.isArray(catalog) || catalog.length === 0) return;
       const prevL = battleLeftSelect.value;
@@ -3029,6 +3572,7 @@
       battleRightSelect.appendChild(buildOptions('Tim #2: Acak (Random)'));
       if (prevL) battleLeftSelect.value = prevL;
       if (prevR) battleRightSelect.value = prevR;
+      syncBattleCardsUi();
     }
 
     function syncGameUi(g) {
@@ -3070,6 +3614,7 @@
         if (b.rightThemeId && battleRightSelect.querySelector(`option[value="${b.rightThemeId}"]`)) {
           battleRightSelect.value = b.rightThemeId;
         }
+        syncBattleCardsUi();
       }
       gameBattleStartBtn.textContent = battleOn ? 'Mulai / Ganti Battle' : 'Mulai Battle 2 Tema';
       gameBattleFinishBtn.style.display = battleOn ? 'inline-flex' : 'none';
@@ -3133,6 +3678,8 @@
       if (idx2 === idx1) idx2 = (idx1 + 1) % fullCatalog.length;
       battleLeftSelect.value = fullCatalog[idx1].id;
       battleRightSelect.value = fullCatalog[idx2].id;
+      syncBattleCardsUi();
+      showStudioToast(`Pasangan battle diacak: ${fullCatalog[idx1].name} vs ${fullCatalog[idx2].name}`, 'ok');
     });
     gameBattleStartBtn.addEventListener('click', async () => {
       const leftThemeId = battleLeftSelect.value || '';
