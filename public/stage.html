@@ -3992,7 +3992,7 @@
           camera.updateProjectionMatrix();
         }
       } else {
-        if (camAutoRandom && nowMs >= nextCamSwitchMs) {
+        if (camAutoRandom && !isSpeaking && nowMs >= nextCamSwitchMs) {
           pickRandomCameraAngle(true);
         }
         const camPreset = activePresets[camTargetIdx] || activePresets[0];
@@ -4514,6 +4514,9 @@
       if (isPreviewMuted) {
         unlockBtn.style.display = 'none';
       }
+      if (activeWs && activeWs.readyState === WebSocket.OPEN) {
+        activeWs.send(JSON.stringify({ type: 'stage_preview_state', previewMuted: isPreviewMuted }));
+      }
       updateBgmGain();
     }
 
@@ -4848,20 +4851,25 @@
 
     let activeWs = null;
     let activeSpeakResolve = null;
+    let activeSpeakToken = 0;
     let allowBrowserTts = false;
 
     function notifySpeechDone(speakId) {
       if (speakId && activeWs && activeWs.readyState === WebSocket.OPEN) {
-        activeWs.send(JSON.stringify({ type: 'speech_done', speakId }));
+        activeWs.send(JSON.stringify({ type: 'speech_done', speakId, previewMuted: isPreviewMuted }));
       }
     }
 
     async function speakWithAudioOrFallback(audioUrl, text, speakId = null, onComplete = null) {
+      const speechToken = ++activeSpeakToken;
       if (activeSpeakResolve) {
         activeSpeakResolve();
         activeSpeakResolve = null;
       }
       if (window.speechSynthesis) window.speechSynthesis.cancel();
+      currentAudio.onloadedmetadata = null;
+      currentAudio.onended = null;
+      currentAudio.onerror = null;
       currentAudio.pause();
 
       let finished = false;
@@ -4875,8 +4883,8 @@
       };
 
       const words = String(text || '').trim().split(/\s+/).filter(Boolean).length;
-      const safetyMs = Math.min(14000, Math.max(2500, words * 520));
-      const safetyTimer = setTimeout(finish, safetyMs);
+      const safetyMs = Math.min(34000, Math.max(3000, words * 750));
+      let safetyTimer = setTimeout(finish, safetyMs);
       const finishClean = () => {
         clearTimeout(safetyTimer);
         finish();
@@ -4890,14 +4898,27 @@
           currentAudio.volume = isPreviewMuted ? 0 : 1;
           currentAudio.src = audioUrl;
           setSpeakingState(true);
+          currentAudio.onloadedmetadata = () => {
+            if (finished || speechToken !== activeSpeakToken) return;
+            const durSec = Number(currentAudio.duration);
+            if (Number.isFinite(durSec) && durSec > 0) {
+              const targetMs = Math.min(45000, Math.ceil(durSec * 1000) + 1800);
+              if (targetMs > safetyMs) {
+                clearTimeout(safetyTimer);
+                safetyTimer = setTimeout(finish, targetMs);
+              }
+            }
+          };
           currentAudio.onended = finishClean;
           currentAudio.onerror = finishClean;
           await currentAudio.play();
           return;
         } catch {
           if (!isPreviewMuted) unlockBtn.style.display = 'block';
-          setSpeakingState(false);
-          finishClean();
+          const fallbackReadMs = Math.min(9000, Math.max(2800, words * 320));
+          setTimeout(() => {
+            if (speechToken === activeSpeakToken) finishClean();
+          }, fallbackReadMs);
           return;
         }
       }
@@ -4911,8 +4932,10 @@
         utter.onerror = finishClean;
         window.speechSynthesis.speak(utter);
       } else {
-        const silentReadMs = Math.min(7000, Math.max(2400, words * 280));
-        setTimeout(finishClean, silentReadMs);
+        const silentReadMs = Math.min(9000, Math.max(2800, words * 320));
+        setTimeout(() => {
+          if (speechToken === activeSpeakToken) finishClean();
+        }, silentReadMs);
       }
     }
 
@@ -5672,7 +5695,7 @@
         setSpeakingState(false);
       }
       if (notifyServer && doneId && activeWs && activeWs.readyState === WebSocket.OPEN) {
-        activeWs.send(JSON.stringify({ type: 'promo_video_done', videoPlayId: doneId }));
+        activeWs.send(JSON.stringify({ type: 'promo_video_done', videoPlayId: doneId, previewMuted: isPreviewMuted }));
       }
     }
 
@@ -6084,7 +6107,7 @@
       activeWs = ws;
 
       ws.onopen = () => {
-        ws.send(JSON.stringify({ type: 'register_role', role: 'stage' }));
+        ws.send(JSON.stringify({ type: 'register_role', role: 'stage', previewMuted: isPreviewMuted }));
       };
 
       ws.onmessage = (event) => {

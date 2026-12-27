@@ -810,7 +810,7 @@ function waitForSpeechCompletion(speakId, replyText) {
     return Promise.resolve();
   }
   const words = String(replyText || '').trim().split(/\s+/).filter(Boolean).length;
-  const maxWaitMs = Math.min(16000, Math.max(2800, words * 560));
+  const maxWaitMs = Math.min(36000, Math.max(3200, words * 780));
   let resolveFn;
   const promise = new Promise((resolve) => {
     const timer = setTimeout(() => {
@@ -1084,17 +1084,44 @@ function applyActionsSilently(rawActions = [], { forceSwitch = true } = {}) {
   }
 }
 
+function hasUnmutedStageClient() {
+  for (const client of stageClients) {
+    if (client.readyState === 1 && !client.isPreviewMuted) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isViewerReplyActive() {
+  return Boolean(waitingSpeak && /^(spk|def|bridge)-/.test(waitingSpeak.speakId || ''));
+}
+
+function isAnyHostSpeechBusy() {
+  return Boolean(
+    state.isProcessing ||
+    state.queue.length > 0 ||
+    waitingSpeak ||
+    waitingPromoVideo ||
+    isPreparingPersonalGreet ||
+    isPreparingThemeSpill
+  );
+}
+
 wss.on('connection', (ws) => {
   ws.on('message', (raw) => {
     try {
       const msg = JSON.parse(String(raw));
       if (msg.type === 'register_role' && msg.role === 'stage') {
         const wasEmpty = stageClients.size === 0;
+        ws.isPreviewMuted = Boolean(msg.previewMuted);
         stageClients.add(ws);
         if (wasEmpty && !state.humanHost.enabled && !state.isProcessing && !waitingSpeak && !waitingPromoVideo) {
           // Picu sapaan pembuka pertama ~3.5 detik setelah stage terhubung agar tidak terasa hening di awal
           state.lastSpeechEndedAt = Date.now() - Math.max(0, state.defaultVoice.idleIntervalSeconds * 1000 - 3500);
         }
+      } else if (msg.type === 'stage_preview_state' && stageClients.has(ws)) {
+        ws.isPreviewMuted = Boolean(msg.previewMuted);
       } else if (msg.type === 'register_role' && msg.role === 'stage-host') {
         stageHostClients.add(ws);
       } else if ((stageClients.has(ws) || stageHostClients.has(ws)) && msg.type === 'stage_select_theme' && msg.themeId) {
@@ -1113,9 +1140,19 @@ wss.on('connection', (ws) => {
             manual: true,
           });
         }
-      } else if (msg.type === 'speech_done' && waitingSpeak && msg.speakId === waitingSpeak.speakId) {
+      } else if (
+        msg.type === 'speech_done' &&
+        waitingSpeak &&
+        msg.speakId === waitingSpeak.speakId &&
+        (!msg.previewMuted || !hasUnmutedStageClient())
+      ) {
         waitingSpeak.resolve();
-      } else if (msg.type === 'promo_video_done' && waitingPromoVideo && msg.videoPlayId === waitingPromoVideo.videoPlayId) {
+      } else if (
+        msg.type === 'promo_video_done' &&
+        waitingPromoVideo &&
+        msg.videoPlayId === waitingPromoVideo.videoPlayId &&
+        (!msg.previewMuted || !hasUnmutedStageClient())
+      ) {
         waitingPromoVideo.resolve();
       }
     } catch {
@@ -1762,19 +1799,24 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
   const isVirtual = source === 'virtual';
   const tiktokViewerCount = Number(tiktokBridge.getStatus().viewerCount || 0);
   const activeSpeakId = waitingSpeak?.speakId || '';
-  const isIdleOrBattleSpeak = Boolean(waitingSpeak && /^(idle|battle)-/.test(activeSpeakId));
+  const isIdleOrBattleSpeak = Boolean(waitingSpeak && /^(idle|btl|battle)-/.test(activeSpeakId));
   const isBusyReplyOrGreet = Boolean(waitingSpeak && !isIdleOrBattleSpeak);
+  const lastQaAt = Math.max(state.lastCommentAt || 0, lastVirtualQuestionAt || 0);
   const isQuietRoom =
     state.activeViewers.size <= 5 &&
     tiktokViewerCount <= 8 &&
     state.queue.length === 0 &&
     !state.isProcessing &&
+    !isPreparingPersonalGreet &&
+    !isPreparingThemeSpill &&
     (source === 'sim' || isVirtual || Date.now() - state.lastCommentAt >= 5000);
 
   const canGreetAudio =
     isQuietRoom &&
     !state.humanHost.enabled &&
     !isBusyReplyOrGreet &&
+    Date.now() - state.lastSpeechEndedAt >= 2500 &&
+    Date.now() - lastQaAt >= 12000 &&
     (!isVirtual || (!waitingSpeak && Math.random() < 0.35 && Date.now() - state.lastTikTokGreetAt >= 24000)) &&
     (source !== 'tiktok' || Date.now() - state.lastTikTokGreetAt >= TIKTOK_JOIN_GREET_COOLDOWN_MS);
 
@@ -1809,7 +1851,7 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
         const tts = await ai.synthesizeSpeech(greetText);
         broadcast({ type: 'ai_usage', aiUsage: ai.getUsageStats() });
         // Anti-skip komentar: jika saat generate TTS tiba-tiba ada komentar masuk, batalkan sapaan agar komentar langsung dijawab
-        const busyAfterTts = Boolean(waitingSpeak && !/^(idle|battle)-/.test(waitingSpeak.speakId || ''));
+        const busyAfterTts = Boolean(waitingSpeak && !/^(idle|btl|battle)-/.test(waitingSpeak.speakId || ''));
         if (state.isProcessing || state.queue.length > 0 || busyAfterTts) {
           return {
             ok: true,
@@ -2273,6 +2315,7 @@ const STANDBY_ACTIVITIES = ['war', 'play', 'catalog'];
 async function executeStandbyActivity(forcedActivity = '') {
   const g = state.game;
   if (!g.enabled || !g.standbyAutoPilot || state.humanHost.enabled) return null;
+  if (!forcedActivity && (isAnyHostSpeechBusy() || idleTickBusy)) return null;
   const pool = STANDBY_ACTIVITIES.filter((m) => m !== g.standbyActivity);
   const chosen = forcedActivity || pool[Math.floor(Math.random() * pool.length)] || 'catalog';
 
@@ -2304,6 +2347,7 @@ async function executeStandbyActivity(forcedActivity = '') {
     const activeList = Array.from(state.activeViewers.values()).slice(0, 3);
     activeList.forEach((v, idx) => {
       setTimeout(() => {
+        if (!state.game.playMode || state.isProcessing || isViewerReplyActive()) return;
         const act = VIRTUAL_CROWD_ACTIONS[Math.floor(Math.random() * VIRTUAL_CROWD_ACTIONS.length)];
         broadcast({
           type: 'game_avatar_action',
@@ -2315,7 +2359,7 @@ async function executeStandbyActivity(forcedActivity = '') {
       }, 600 + idx * 700);
     });
 
-    if (state.defaultVoice.idleEnabled && !waitingSpeak) {
+    if (state.defaultVoice.idleEnabled && !waitingSpeak && !state.isProcessing && state.queue.length === 0) {
       const playIds = ['idle-game-commands-1', 'idle-game-levelup-1', 'idle-tap-like-2']
         .filter((id) => defaultVoices.getClipById(id)?.audioUrl);
       const cid = playIds.length > 0 ? playIds[Math.floor(Math.random() * playIds.length)] : null;
@@ -2338,9 +2382,12 @@ setInterval(() => {
   const g = state.game;
   if (!g.enabled || !g.standbyAutoPilot || state.humanHost.enabled) return;
   if (!hasActiveStageClients()) return;
-  if (state.isProcessing || state.queue.length > 0 || waitingPromoVideo) return;
-  if (Date.now() - state.lastCommentAt < 25000) return;
-  if (Date.now() - lastStandbySwitchAt < standbyNextDelayMs) return;
+  if (idleTickBusy || isAnyHostSpeechBusy()) return;
+  const now = Date.now();
+  const lastQaAt = Math.max(state.lastCommentAt || 0, lastVirtualQuestionAt || 0);
+  if (now - lastQaAt < 25000) return;
+  if (now - state.lastSpeechEndedAt < 12000) return;
+  if (now - lastStandbySwitchAt < standbyNextDelayMs) return;
 
   executeStandbyActivity().catch(() => {});
 }, 5000);
@@ -2547,6 +2594,9 @@ function triggerBattleClip({ clipId = null, manual = false } = {}) {
 }
 
 function triggerIdleClip({ clipId = null, topic = null, manual = false } = {}) {
+  if (!manual && (state.isProcessing || state.queue.length > 0 || waitingSpeak || waitingPromoVideo)) {
+    return null;
+  }
   const clip = clipId
     ? defaultVoices.getClipById(clipId)
     : defaultVoices.pickNextClip('idle', state.lastIdleClipId, topic);
@@ -2709,10 +2759,13 @@ async function speakThemePitch(theme, { source = 'manual-katalog', isAutoSpill =
   return { speakId, text: spokenText, audioUrl, mode: modeLabel };
 }
 
+let autoSpillSeq = 0;
+
 async function triggerAutoSpillDemo() {
   const catalog = getResolvedCatalog();
   if (catalog.length === 0) return null;
 
+  const seq = ++autoSpillSeq;
   const featured = FEATURED_SPILL_THEME_IDS
     .map((id) => catalog.find((t) => t.id === id))
     .filter(Boolean);
@@ -2739,11 +2792,11 @@ async function triggerAutoSpillDemo() {
 
     const targetSection = AUTO_SPILL_SECTIONS[Math.floor(Math.random() * AUTO_SPILL_SECTIONS.length)];
     setTimeout(() => {
-      if (state.isProcessing || waitingPromoVideo) return;
+      if (seq !== autoSpillSeq || state.isProcessing || state.queue.length > 0 || waitingPromoVideo || isViewerReplyActive()) return;
       broadcast({ type: 'control_demo', action: 'open', section: null });
     }, 1100);
     setTimeout(() => {
-      if (state.isProcessing || waitingPromoVideo) return;
+      if (seq !== autoSpillSeq || state.isProcessing || state.queue.length > 0 || waitingPromoVideo || isViewerReplyActive()) return;
       broadcast({ type: 'control_demo', action: 'goto_section', section: targetSection });
     }, 2900);
 
@@ -3076,7 +3129,7 @@ app.post('/api/game/config', (req, res) => {
       lastStandbySwitchAt = 0;
       addLog({ level: 'demo', text: 'Mode Standby Acak aktif — otomatis rotasi War Katalog, Mode Asyik & Pamer Katalog!' });
       setTimeout(() => {
-        if (state.game.standbyAutoPilot && !state.isProcessing && state.queue.length === 0) {
+        if (state.game.standbyAutoPilot && !isAnyHostSpeechBusy() && !idleTickBusy) {
           executeStandbyActivity().catch(() => {});
         }
       }, 900);
