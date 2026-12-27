@@ -50,6 +50,7 @@ const DEMO_COOLDOWN_MS = Number(process.env.DEMO_COOLDOWN_SECONDS || 10) * 1000;
 const USE_GEMINI_TTS = String(process.env.USE_GEMINI_TTS || 'false').toLowerCase() === 'true';
 const ALLOW_BROWSER_TTS = String(process.env.ALLOW_BROWSER_TTS || 'false').toLowerCase() === 'true';
 const TOKEN_SAVER_MODE = String(process.env.TOKEN_SAVER_MODE || 'true').toLowerCase() !== 'false';
+const PERSONAL_GREET_TTS = String(process.env.PERSONAL_GREET_TTS || 'false').toLowerCase() === 'true';
 const IDLE_SPEECH_INTERVAL_SECONDS = Math.max(6, Math.min(60, Number(process.env.IDLE_SPEECH_INTERVAL_SECONDS || 10)));
 const DEMO_BASE_URL = (process.env.DEMO_BASE_URL || '').trim().replace(/\/+$/, '');
 const DEMO_UPSTREAMS = Array.from(
@@ -98,7 +99,7 @@ function getResolvedCatalog() {
 
 const ai = new LiveHostAI({
   apiKey: (process.env.GEMINI_API_KEY || '').trim(),
-  textModel: process.env.GEMINI_TEXT_MODEL || 'gemini-helium',
+  textModel: process.env.GEMINI_TEXT_MODEL || 'gemini-3.1-flash-lite',
   ttsModel: process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-lite-tts',
   ttsVoice: process.env.GEMINI_TTS_VOICE || 'Kore',
   brandName: process.env.BRAND_NAME || 'Siapp.in Undangan Digital',
@@ -651,6 +652,7 @@ async function speakBattleAnnouncement(text, { fallbackClipId = 'battle-hype-ope
   if (!state.defaultVoice.tokenSaverMode && state.defaultVoice.useGeminiTts && ai.isConfigured() && ai.hasAvailableTtsQuota()) {
     try {
       const tts = await ai.synthesizeSpeech(text);
+      broadcast({ type: 'ai_usage', aiUsage: ai.getUsageStats() });
       if (tts?.audioUrl) {
         audioUrl = tts.audioUrl;
       }
@@ -1104,6 +1106,7 @@ wss.on('connection', (ws) => {
           clips: defaultVoices.getAllClips(),
           isGenerating: defaultVoices.isGenerating,
         },
+        aiUsage: ai.getUsageStats(),
         kontenSummary: kontenSync.getSummary(),
         activeViewers: Array.from(state.activeViewers.values()).map((v) => ({
           viewerName: v.viewerName,
@@ -1244,13 +1247,30 @@ async function processQueue() {
         mode: 'default-hemat-token',
         viewerAlreadyLeft: !state.activeViewers.has(job.viewerName.toLowerCase()),
       });
+      ai.recordLocalSavedCall();
+      broadcast({ type: 'ai_usage', aiUsage: ai.getUsageStats() });
 
       await speechPromise;
       return;
     }
 
-    // Jika live sedang diam saat AI mulai generate jawaban & suara, putar suara AI bridge singkat
+    const fastLocalMatch = state.defaultVoice.tokenSaverMode
+      ? ai.tryLocalFastReply({
+          viewerName: job.viewerName,
+          spokenName: viewerInfo.spokenName,
+          isReturningVisitor: viewerInfo.isReturningVisitor,
+          visitCount: viewerInfo.visitCount,
+          mentionCount: viewerInfo.mentionCount,
+          comment: job.comment,
+          currentThemeId: state.currentTheme?.id || '',
+          activeChoices: state.activeChoices,
+          recentHistory: state.recentHistory,
+        })
+      : null;
+
+    // Jika live sedang diam saat AI mulai generate jawaban & suara, putar suara AI bridge singkat (hanya jika tidak langsung selesai lokal)
     if (
+      !fastLocalMatch &&
       state.defaultVoice.bridgeEnabled &&
       !waitingSpeak &&
       stageClients.size > 0 &&
@@ -1282,7 +1302,7 @@ async function processQueue() {
       }, 450);
     }
 
-    const aiResult = await ai.generateHostReply({
+    const aiResult = fastLocalMatch || await ai.generateHostReply({
       viewerName: job.viewerName,
       spokenName: viewerInfo.spokenName,
       isReturningVisitor: viewerInfo.isReturningVisitor,
@@ -1377,29 +1397,42 @@ async function processQueue() {
       });
     }
 
-    // Generate TTS speech (hanya jika state.defaultVoice.useGeminiTts=true)
+    // Generate TTS speech (hemat token: pakai klip WAV default jika ada kecocokan kategori/FAQ bersih, atau cache disk WAV)
     let tts = { audioUrl: null, fallback: 'none' };
     if (state.defaultVoice.useGeminiTts && ai.isConfigured()) {
-      try {
-        tts = await ai.synthesizeSpeech(aiResult.replyText);
-        if (state.defaultVoice.ttsQuotaExceeded || (tts.model && tts.model !== state.defaultVoice.ttsActiveModel)) {
-          state.defaultVoice.ttsQuotaExceeded = false;
-          state.defaultVoice.ttsQuotaMessage = '';
-          if (tts.model) state.defaultVoice.ttsActiveModel = tts.model;
-          broadcast({ type: 'default_voice_config', defaultVoice: state.defaultVoice });
-        }
-      } catch (ttsErr) {
-        const isQuota = Boolean(ttsErr?.isQuota || /\b429\b|rate limit|quota/i.test(String(ttsErr?.message || '')));
-        if (isQuota) {
-          state.defaultVoice.ttsQuotaExceeded = true;
-          state.defaultVoice.ttsQuotaMessage = ttsErr.message;
-          broadcast({ type: 'default_voice_config', defaultVoice: state.defaultVoice });
-          addLog({
-            level: 'warn',
-            text: `Kuota TTS Gemini habis (limit harian Tier 1 tercapai). ${state.defaultVoice.allowBrowserTts ? 'Memakai Suara Browser sementara.' : 'Klik tombol merah "TTS: Limit Habis" di atas untuk aktifkan Suara Browser sementara.'}`,
-          });
-        } else {
-          addLog({ level: 'warn', text: `TTS Gemini gagal (${ttsErr.message}).` });
+      const zeroClip =
+        state.defaultVoice.tokenSaverMode &&
+        !viewerInfo.isReturningVisitor &&
+        aiResult.zeroTokenClipId
+          ? defaultVoices.getClipById(aiResult.zeroTokenClipId)
+          : null;
+
+      if (zeroClip?.audioUrl) {
+        tts = { audioUrl: zeroClip.audioUrl, mimeType: 'audio/wav', model: 'default-clip-cache' };
+        aiResult.replyText = zeroClip.text || aiResult.replyText;
+        aiResult.mode = 'default-hemat-token';
+      } else {
+        try {
+          tts = await ai.synthesizeSpeech(aiResult.replyText);
+          if (state.defaultVoice.ttsQuotaExceeded || (tts.model && tts.model !== state.defaultVoice.ttsActiveModel)) {
+            state.defaultVoice.ttsQuotaExceeded = false;
+            state.defaultVoice.ttsQuotaMessage = '';
+            if (tts.model) state.defaultVoice.ttsActiveModel = tts.model;
+            broadcast({ type: 'default_voice_config', defaultVoice: state.defaultVoice });
+          }
+        } catch (ttsErr) {
+          const isQuota = Boolean(ttsErr?.isQuota || /\b429\b|rate limit|quota/i.test(String(ttsErr?.message || '')));
+          if (isQuota) {
+            state.defaultVoice.ttsQuotaExceeded = true;
+            state.defaultVoice.ttsQuotaMessage = ttsErr.message;
+            broadcast({ type: 'default_voice_config', defaultVoice: state.defaultVoice });
+            addLog({
+              level: 'warn',
+              text: `Kuota TTS Gemini habis (limit harian Tier 1 tercapai). ${state.defaultVoice.allowBrowserTts ? 'Memakai Suara Browser sementara.' : 'Klik tombol merah "TTS: Limit Habis" di atas untuk aktifkan Suara Browser sementara.'}`,
+            });
+          } else {
+            addLog({ level: 'warn', text: `TTS Gemini gagal (${ttsErr.message}).` });
+          }
         }
       }
     } else if (!state.defaultVoice.useGeminiTts && !state.defaultVoice.allowBrowserTts) {
@@ -1452,6 +1485,7 @@ async function processQueue() {
       mode: aiResult.mode,
       viewerAlreadyLeft: !state.activeViewers.has(job.viewerName.toLowerCase()),
     });
+    broadcast({ type: 'ai_usage', aiUsage: ai.getUsageStats() });
 
     await speechPromise;
   } catch (err) {
@@ -1593,6 +1627,7 @@ app.get('/api/status', (_req, res) => {
     catalog: getResolvedCatalog(),
     tiktok: tiktokBridge.getStatus(),
     defaultVoice: state.defaultVoice,
+    aiUsage: ai.getUsageStats(),
   });
 });
 
@@ -1687,14 +1722,11 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
       !/^(kak|tamu|penonton|\d+)$/i.test(viewerInfo.spokenName) &&
       /[a-zA-Z]{2,}/.test(viewerInfo.spokenName);
 
-    // Dalam room sepi (<= 3 penonton aktif), tetap usahakan sapaan menyebut nama tamu lewat TTS
-    // meskipun Hemat Token aktif, agar tamu baru pertama seperti user1 tetap disapa namanya.
-    const allowPersonalOnQuietRoom =
-      !state.defaultVoice.tokenSaverMode ||
-      (state.activeViewers.size <= 3 && tiktokViewerCount <= 6);
+    // Dalam mode Hemat Token, sapaan masuk selalu pakai klip audio AI gratis (0 token TTS) kecuali PERSONAL_GREET_TTS=true
+    const allowPersonalGreetTts = !state.defaultVoice.tokenSaverMode || PERSONAL_GREET_TTS;
 
     const canPersonalNameTts =
-      allowPersonalOnQuietRoom &&
+      allowPersonalGreetTts &&
       state.defaultVoice.useGeminiTts &&
       ai.isConfigured() &&
       ai.hasAvailableTtsQuota() &&
@@ -1705,6 +1737,7 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
       isPreparingPersonalGreet = true;
       try {
         const tts = await ai.synthesizeSpeech(greetText);
+        broadcast({ type: 'ai_usage', aiUsage: ai.getUsageStats() });
         // Anti-skip komentar: jika saat generate TTS tiba-tiba ada komentar masuk, batalkan sapaan agar komentar langsung dijawab
         const busyAfterTts = Boolean(waitingSpeak && !/^(idle|battle)-/.test(waitingSpeak.speakId || ''));
         if (state.isProcessing || state.queue.length > 0 || busyAfterTts) {
@@ -1730,13 +1763,11 @@ async function handleViewerJoin({ viewerName, avatarUrl, source = 'sim' }) {
       }
     }
 
-    if (!audioUrl && (!hasPronounceableName || state.activeViewers.size > 3)) {
-      const cachedGreet = state.defaultVoice.tokenSaverMode && !viewerInfo.isReturningVisitor
-        ? defaultVoices.pickNextClip('greet', state.lastGreetClipId)
-        : null;
+    if (!audioUrl) {
+      const cachedGreet = defaultVoices.pickNextClip('greet', state.lastGreetClipId);
       if (cachedGreet?.audioUrl) {
         state.lastGreetClipId = cachedGreet.id;
-        spokenText = cachedGreet.text;
+        spokenText = viewerInfo.isReturningVisitor ? greetText : cachedGreet.text;
         audioUrl = cachedGreet.audioUrl;
         greetMode = 'sapa-default-hemat';
       }
@@ -2253,6 +2284,7 @@ async function speakThemePitch(theme, { source = 'manual-katalog', isAutoSpill =
       isPreparingThemeSpill = true;
       try {
         const tts = await ai.synthesizeSpeech(safePitch);
+        broadcast({ type: 'ai_usage', aiUsage: ai.getUsageStats() });
         if (seq !== themeSpillSpeakSeq || state.isProcessing || state.queue.length > 0 || state.humanHost.enabled || waitingPromoVideo) {
           return null;
         }

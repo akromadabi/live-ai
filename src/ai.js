@@ -1,4 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadFaqCards, matchFaqCards, normalizeCommentText, hasKeywordMatch } from './faqCards.js';
@@ -36,21 +37,15 @@ const PLATFORM_FEATURES_KNOWLEDGE = [
 // Metadata keluarga tema & keunggulan diimpor dari ./themePitch.js agar konsisten dengan AI & Auto-Spill.
 
 /**
- * Build the Indonesian system instruction for the TikTok Live AI host.
+ * Build a strictly static Indonesian system instruction so Gemini Implicit Caching
+ * can reuse the entire catalog/FAQ/knowledge prefix (~90% input discount) on every request.
  */
-function buildSystemInstruction({
+function buildStaticSystemInstruction({
   brandName,
   orderCta,
   sellingChannel = 'bio',
   catalog,
-  currentThemeId,
   faqCards = [],
-  activeChoices = null,
-  recentHistory = [],
-  viewerName = '',
-  spokenName = '',
-  isReturningVisitor = false,
-  visitCount = 1,
 }) {
   // Format ringkas 1 baris per tema agar hemat token meski katalog berisi 90+ tema asli
   const catalogLines = catalog
@@ -67,21 +62,6 @@ function buildSystemInstruction({
     .map((c) => `- [${c.id}] ${c.title}: ${c.answer}`)
     .join('\n');
 
-  const activeChoicesText =
-    activeChoices && Array.isArray(activeChoices.themes) && activeChoices.themes.length > 0
-      ? `Pilihan tema yang SEDANG TAMPIL di layar HP (${activeChoices.title}): ${activeChoices.themes
-          .map((t, idx) => `${idx + 1}. ${t.id} (${t.name}, ${t.category}, ${t.promo_price})`)
-          .join('; ')}.`
-      : 'Saat ini layar HP sedang menampilkan 1 tema demo langsung (bukan daftar pilihan).';
-
-  const historyText =
-    Array.isArray(recentHistory) && recentHistory.length > 0
-      ? `Percakapan live terakhir:\n${recentHistory
-          .slice(-3)
-          .map((h) => `- @${h.viewerName}: "${h.comment}" -> Host: "${h.replyText}"`)
-          .join('\n')}`
-      : '';
-
   return [
     `Kamu adalah host Live TikTok manusia untuk "${brandName}". Gaya bicaramu santai, natural, to-the-point seperti orang Indonesia live jualan (BUKAN seperti robot/CS).`,
     `Penonton sering memakai singkatan chat TikTok (brp=berapa, bs=bisa, tnp=tanpa, gk/ga=tidak, klo=kalau, pke=pakai, lgsg=langsung, va=virtual account, wa=whatsapp). Pahami maksudnya secara alami.`,
@@ -91,13 +71,11 @@ function buildSystemInstruction({
     `- Jawab langsung inti pertanyaannya berdasarkan daftar fitur, FAQ resmi, keluarga tema, & katalog di bawah, jangan mengarang fitur/harga.`,
     `- JANGAN selipkan promo/CTA order di setiap jawaban; sebutkan CTA (${orderCta}) HANYA jika penonton bertanya cara order/beli.`,
     `- Jangan pakai markdown, emoji, atau kata-kata kaku seperti "tentu saja", "dengan senang hati", "berikut adalah".`,
-    spokenName ? `- Panggil penonton ini dengan nama "${spokenName}"${spokenName !== viewerName ? ` (JANGAN sebut deretan angka di belakang username "${viewerName}")` : ''}.` : '',
-    isReturningVisitor ? `- Penonton "${spokenName || viewerName}" ini datang kembali untuk ke-${visitCount} kalinya! Sapa balik secara singkat & hangat (variasikan gaya sapaan kembali, misal senang lihat dia mampir lagi) sebelum menjawab pertanyaannya.` : '',
-    `- Waktu lokal saat ini: ${getDayPeriod()}. Boleh selipkan sapaan pagi/siang/sore/malam secara natural sesekali jika pas, tapi JANGAN selalu di setiap kalimat.`,
+    `- Jika diberi nama panggilan penonton di prompt, sapa memakai nama itu (JANGAN sebut deretan angka di belakang username). Jika tamu kembali, sapa balik singkat & hangat.`,
+    `- Boleh selipkan sapaan pagi/siang/sore/malam sesuai waktu lokal di prompt jika pas, tapi JANGAN selalu di setiap kalimat.`,
     ``,
     `Aturan tampilan demo, pilihan di HP & keluarga tema:`,
-    `- Tema aktif saat ini: "${currentThemeId}".`,
-    `- ${activeChoicesText}`,
+    `- Gunakan konteks "Tema aktif saat ini" dan "Pilihan di layar HP" yang dikirim pada pesan user.`,
     `- Jika penonton merujuk pilihan yang sedang tampil di layar HP (misal "yang paling murah mana", "pilih nomor 2", "yang 3D mana") atau merujuk tema aktif ("ini harganya berapa", "ini masuk keluarga apa"), jawab sesuai konteks tersebut dan panggil "show_demo" jika mereka memilih salah satu.`,
     `- Jika pertanyaan cocok dengan BANYAK tema sekaligus, menanyakan rekomendasi/best seller, atau menanyakan keluarga/kategori tema (misal "tema jawa ada apa saja", "sepil tema 3d", "ada tema ig story", "tema ini masuk keluarga apa"):`,
     `  1) Panggil "show_theme_choices" dengan daftar theme_id yang cocok agar user bisa melihat nomor dan nama temanya di layar HP.`,
@@ -107,7 +85,6 @@ function buildSystemInstruction({
     `- Aturan Keamanan Live TikTok WAJIB: JANGAN pernah menyebut nomor HP, URL website mentah, atau nama platform luar (WhatsApp/WA, Shopee, Tokopedia, Telegram, Dana/GoPay/OVO) dalam ucapanmu. Jika ada komentar kasar/menghina/spam/judi, tanggapi singkat dengan sopan tanpa mengulang kata kasarnya. Jika ada yang ragu/tuduh penipuan, jelaskan bisa Coba Gratis dulu dengan data sendiri sebelum bayar.`,
     `- Jika penonton melontarkan pertanyaan umum atau obrolan santai (misal "ini jualan kak?", "serius harga mulai 40k?", "belum nikah / cuma lihat-lihat", "halo / assalamualaikum", pujian), jawab dengan hangat, antusias, dan natural layaknya host manusia; tegaskan paket Silver mulai 40 ribu aktif 60 hari dan bisa coba gratis dulu.`,
     `- Jika penonton bertanya topik FAQ (katalog, order, kontak-bio, free trial, harga, pembayaran, revisi, fitur dashboard, tamu/WA/amplop, privasi/tanpa foto, masa aktif, acara non-nikah), panggil "show_info_card" (boleh panggil hingga 2 card_id jika 2 topik ditanyakan sekaligus) dari daftar: ${cardLines}.`,
-    historyText ? `\n${historyText}` : '',
     ``,
     `Ringkasan Jawaban FAQ Resmi:`,
     faqAnswerLines,
@@ -119,6 +96,43 @@ function buildSystemInstruction({
     ``,
     `Katalog Tema Resmi (id | nama | kategori | paket | harga):`,
     catalogLines,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+function buildDynamicTurnPrompt({
+  viewerName,
+  callName,
+  isReturningVisitor,
+  visitCount,
+  currentThemeId,
+  activeChoices,
+  recentHistory,
+  comment,
+}) {
+  const activeChoicesText =
+    activeChoices && Array.isArray(activeChoices.themes) && activeChoices.themes.length > 0
+      ? `Pilihan di layar HP (${activeChoices.title}): ${activeChoices.themes
+          .map((t, idx) => `${idx + 1}. ${t.id} (${t.name}, ${t.category}, ${t.promo_price})`)
+          .join('; ')}.`
+      : 'Layar HP menampilkan 1 demo langsung.';
+
+  const historyText =
+    Array.isArray(recentHistory) && recentHistory.length > 0
+      ? `Riwayat singkat:\n${recentHistory
+          .slice(-3)
+          .map((h) => `- @${h.viewerName}: "${h.comment}" -> "${h.replyText}"`)
+          .join('\n')}`
+      : '';
+
+  const returningCue = isReturningVisitor ? ` | Kunjungan ke-${visitCount} (tamu lama, sapa hangat)` : '';
+  const nameNote = callName !== viewerName ? ` (jangan baca angka di username)` : '';
+
+  return [
+    `[Konteks Live] Waktu: ${getDayPeriod()} | Tema aktif: "${currentThemeId || '-'}" | ${activeChoicesText}`,
+    historyText,
+    `Penonton akun "${viewerName}" (panggil "${callName}"${nameNote}${returningCue}) berkomentar: "${comment}"`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -216,10 +230,41 @@ function isQuotaOrRateLimitError(err) {
   return Number(err?.status) === 429 || /\b429\b|rate limit|quota|resource_exhausted|too many requests/i.test(msg);
 }
 
+const USD_TO_IDR = 16500;
+
+const SPILL_CLIP_BY_CATEGORY = {
+  'Lux Series': 'spill-lux-series',
+  'Royal Classic': 'spill-royal-classic',
+  Traditional: 'spill-traditional',
+  'IG Story': 'spill-ig-story',
+  'Social & Platform': 'spill-social-platform',
+  'Sketch Journey': 'spill-sketch-journey',
+  'Pocket Pop': 'spill-pocket-pop',
+  'Vintage & Retro': 'spill-vintage-retro',
+  Playful: 'spill-playful',
+  'Game & Sport': 'spill-game-sport',
+  'Diorama 3D': 'spill-diorama-3d',
+  'Interactive Room': 'spill-interactive-room',
+  'Story Canvas': 'spill-story-canvas',
+};
+
+const FAQ_CLIP_BY_CARD_ID_LOCAL = {
+  'harga-paket': 'faq-harga-paket',
+  'cara-order': 'faq-cara-order',
+  'kontak-bio': 'faq-cara-order',
+  'coba-gratis': 'faq-coba-gratis',
+  'katalog-tema': 'faq-katalog-tema',
+  pembayaran: 'faq-pembayaran',
+  'revisi-edit': 'faq-revisi-edit',
+  'privasi-syari': 'faq-privasi-syari',
+  'acara-lain': 'faq-acara-lain',
+  'tamu-wa-amplop': 'faq-tamu-amplop',
+};
+
 export class LiveHostAI {
   constructor(config) {
     this.apiKey = config.apiKey;
-    this.textModel = config.textModel || 'gemini-helium';
+    this.textModel = config.textModel || 'gemini-3.1-flash-lite';
     this.ttsModel = config.ttsModel || 'gemini-3.8-flash-lite-tts';
     this.ttsCooldownUntil = new Map();
     this.lastTtsUsedModel = this.ttsModel;
@@ -234,8 +279,27 @@ export class LiveHostAI {
       ? 'Langsung checkout lewat keranjang kuning di bawah ya kak.'
       : 'Cek link di bio ya kak.');
     this.audioDir = config.audioDir;
+    this.audioCacheDir = path.join(this.audioDir, 'cache');
     this.catalogPath = config.catalogPath;
     this.faqMdPath = config.faqMdPath;
+    this._staticPromptCacheKey = '';
+    this._staticPromptCacheValue = '';
+    this.usageStats = {
+      startedAt: new Date().toISOString(),
+      llmCalls: 0,
+      llmRoundTrips: 0,
+      llmInputTokens: 0,
+      llmCachedTokens: 0,
+      llmOutputTokens: 0,
+      llmThoughtTokens: 0,
+      ttsCalls: 0,
+      ttsCacheHits: 0,
+      ttsAudioSecondsEst: 0,
+      ttsTextChars: 0,
+      localSavedCalls: 0,
+      estimatedUsd: 0,
+      estimatedIdr: 0,
+    };
 
     if (this.apiKey) {
       this.aiText = new GoogleGenAI({ apiKey: this.apiKey });
@@ -251,6 +315,81 @@ export class LiveHostAI {
     if (!fs.existsSync(this.audioDir)) {
       fs.mkdirSync(this.audioDir, { recursive: true });
     }
+    if (!fs.existsSync(this.audioCacheDir)) {
+      fs.mkdirSync(this.audioCacheDir, { recursive: true });
+    }
+  }
+
+  #getStaticSystemInstruction(catalog, faqCards) {
+    const firstId = catalog[0]?.id || '';
+    const lastId = catalog[catalog.length - 1]?.id || '';
+    const cacheKey = `${this.brandName}|${this.sellingChannel}|${this.orderCta}|${catalog.length}:${firstId}:${lastId}|${faqCards.length}`;
+    if (this._staticPromptCacheKey !== cacheKey || !this._staticPromptCacheValue) {
+      this._staticPromptCacheKey = cacheKey;
+      this._staticPromptCacheValue = buildStaticSystemInstruction({
+        brandName: this.brandName,
+        orderCta: this.orderCta,
+        sellingChannel: this.sellingChannel,
+        catalog,
+        faqCards,
+      });
+    }
+    return this._staticPromptCacheValue;
+  }
+
+  #recalculateEstimatedCost() {
+    const uncachedIn = Math.max(0, this.usageStats.llmInputTokens - this.usageStats.llmCachedTokens);
+    const cachedIn = this.usageStats.llmCachedTokens;
+    const outPlusThought = this.usageStats.llmOutputTokens + this.usageStats.llmThoughtTokens;
+
+    const isFlashLite = /flash-lite/i.test(this.textModel);
+    const isFlash35 = /3\.5-flash-lite/i.test(this.textModel);
+    const inRate = isFlash35 ? 0.30 : isFlashLite ? 0.25 : 0.50;
+    const cacheRate = isFlash35 ? 0.03 : isFlashLite ? 0.025 : 0.05;
+    const outRate = isFlash35 ? 2.50 : isFlashLite ? 1.50 : 3.00;
+
+    const llmUsd =
+      (uncachedIn / 1e6) * inRate +
+      (cachedIn / 1e6) * cacheRate +
+      (outPlusThought / 1e6) * outRate;
+
+    const ttsAudioRate = /lite/i.test(this.lastTtsUsedModel || this.ttsModel) ? 6.0 : 9.0;
+    const estTtsAudioTokens = this.usageStats.ttsAudioSecondsEst * 25;
+    const estTtsInTokens = Math.ceil(this.usageStats.ttsTextChars / 3);
+    const ttsUsd = (estTtsInTokens / 1e6) * 0.50 + (estTtsAudioTokens / 1e6) * ttsAudioRate;
+
+    const totalUsd = llmUsd + ttsUsd;
+    this.usageStats.estimatedUsd = Number(totalUsd.toFixed(5));
+    this.usageStats.estimatedIdr = Math.round(totalUsd * USD_TO_IDR);
+  }
+
+  #recordLlmUsage(usage) {
+    if (!usage) return;
+    const input = Number(usage.total_input_tokens || 0);
+    const cached = Number(usage.total_cached_tokens || 0);
+    const output = Number(usage.total_output_tokens || 0);
+    const thought = Number(usage.total_thought_tokens || 0);
+    this.usageStats.llmInputTokens += input;
+    this.usageStats.llmCachedTokens += cached;
+    this.usageStats.llmOutputTokens += output;
+    this.usageStats.llmThoughtTokens += thought;
+    this.#recalculateEstimatedCost();
+  }
+
+  getUsageStats() {
+    const cacheHitPct = this.usageStats.llmInputTokens > 0
+      ? Math.round((this.usageStats.llmCachedTokens / this.usageStats.llmInputTokens) * 100)
+      : 0;
+    return {
+      ...this.usageStats,
+      textModel: this.textModel,
+      ttsModel: this.lastTtsUsedModel || this.ttsModel,
+      llmCacheHitPct: cacheHitPct,
+    };
+  }
+
+  recordLocalSavedCall() {
+    this.usageStats.localSavedCalls += 1;
   }
 
   getCatalog() {
@@ -303,33 +442,35 @@ export class LiveHostAI {
       };
     }
 
-    const systemInstruction = buildSystemInstruction({
-      brandName: this.brandName,
-      orderCta: this.orderCta,
-      sellingChannel: this.sellingChannel,
-      catalog,
-      currentThemeId,
-      faqCards,
-      activeChoices,
-      recentHistory,
+    const systemInstruction = this.#getStaticSystemInstruction(catalog, faqCards);
+    const prompt = buildDynamicTurnPrompt({
       viewerName,
-      spokenName: callName,
+      callName,
       isReturningVisitor,
       visitCount,
+      currentThemeId,
+      activeChoices,
+      recentHistory,
+      comment,
     });
-
-    const returningCue = isReturningVisitor ? ` (tamu lama yang mampir lagi ke-${visitCount} kalinya)` : '';
-    const prompt = `Penonton bernama akun "${viewerName}" (sapa dengan "${callName}")${returningCue} berkomentar di live: "${comment}"`;
+    const textGenerationConfig = {
+      thinking_level: /flash-lite/i.test(this.textModel) ? 'minimal' : 'low',
+      max_output_tokens: 180,
+    };
     const actions = [];
 
     let interaction;
     try {
+      this.usageStats.llmCalls += 1;
+      this.usageStats.llmRoundTrips += 1;
       interaction = await this.aiText.interactions.create({
         model: this.textModel,
         input: prompt,
         system_instruction: systemInstruction,
         tools: HOST_TOOLS,
+        generation_config: textGenerationConfig,
       }, { maxRetries: 0, timeout: 12000 });
+      this.#recordLlmUsage(interaction.usage);
 
       // Handle up to 3 rounds of tool calls
       for (let round = 0; round < 3; round++) {
@@ -411,13 +552,15 @@ export class LiveHostAI {
           }
         }
 
+        this.usageStats.llmRoundTrips += 1;
         interaction = await this.aiText.interactions.create({
           model: this.textModel,
           previous_interaction_id: interaction.id,
           input: toolResults,
-          system_instruction: systemInstruction,
           tools: HOST_TOOLS,
+          generation_config: textGenerationConfig,
         }, { maxRetries: 0, timeout: 12000 });
+        this.#recordLlmUsage(interaction.usage);
       }
     } catch (err) {
       const offline = this.#mockOfflineReply({
@@ -522,9 +665,15 @@ export class LiveHostAI {
         }
 
         fs.mkdirSync(path.dirname(filePath), { recursive: true });
-        fs.writeFileSync(filePath, Buffer.from(audioData, 'base64'));
+        const wavBuf = Buffer.from(audioData, 'base64');
+        fs.writeFileSync(filePath, wavBuf);
         this.lastTtsUsedModel = modelName;
         this.lastTtsQuotaError = '';
+        this.usageStats.ttsCalls += 1;
+        this.usageStats.ttsTextChars += String(text || '').length;
+        // 24kHz 16-bit mono WAV = ~48000 bytes/sec
+        this.usageStats.ttsAudioSecondsEst += Math.max(1.5, Math.max(0, wavBuf.length - 44) / 48000);
+        this.#recalculateEstimatedCost();
 
         return {
           filePath,
@@ -552,25 +701,72 @@ export class LiveHostAI {
   }
 
   /**
-   * Generate spoken audio using Gemini TTS and save as WAV.
+   * Generate spoken audio using Gemini TTS with disk reply cache to avoid re-synthesizing identical texts.
    */
   async synthesizeSpeech(text) {
     if (!this.isConfigured()) {
       return { audioUrl: null, fallback: 'none' };
     }
 
-    const filename = `tts-${Date.now()}.wav`;
-    const filePath = path.join(this.audioDir, filename);
-    const result = await this.synthesizeSpeechToFile(text, filePath);
+    const cleanKeyText = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!cleanKeyText) {
+      return { audioUrl: null, fallback: 'none' };
+    }
 
-    // Cleanup old audio files (keep latest 15)
-    this.#cleanupOldAudioFiles(15);
+    const cacheHash = crypto
+      .createHash('sha1')
+      .update(`${this.ttsModel}|${this.ttsVoice}|${cleanKeyText.toLowerCase()}`)
+      .digest('hex')
+      .slice(0, 16);
+    const cacheFilename = `cache-${cacheHash}.wav`;
+    const cacheFilePath = path.join(this.audioCacheDir, cacheFilename);
+
+    try {
+      if (fs.existsSync(cacheFilePath) && fs.statSync(cacheFilePath).size > 1024) {
+        const now = new Date();
+        fs.utimesSync(cacheFilePath, now, now);
+        this.usageStats.ttsCacheHits += 1;
+        return {
+          audioUrl: `/audio/cache/${cacheFilename}`,
+          filePath: cacheFilePath,
+          mimeType: 'audio/wav',
+          model: this.lastTtsUsedModel || this.ttsModel,
+          cacheHit: true,
+        };
+      }
+    } catch {
+      // Ignore cache read error and regenerate
+    }
+
+    const result = await this.synthesizeSpeechToFile(cleanKeyText, cacheFilePath);
+    this.#cleanupOldCacheFiles(120);
 
     return {
-      audioUrl: `/audio/${filename}`,
+      audioUrl: `/audio/cache/${cacheFilename}`,
+      filePath: cacheFilePath,
       mimeType: result.mimeType,
       model: result.model,
+      cacheHit: false,
     };
+  }
+
+  #cleanupOldCacheFiles(keepCount) {
+    try {
+      const files = fs
+        .readdirSync(this.audioCacheDir)
+        .filter((f) => f.startsWith('cache-') && f.endsWith('.wav'))
+        .map((f) => ({
+          name: f,
+          time: fs.statSync(path.join(this.audioCacheDir, f)).mtimeMs,
+        }))
+        .sort((a, b) => b.time - a.time);
+
+      for (const old of files.slice(keepCount)) {
+        fs.unlinkSync(path.join(this.audioCacheDir, old.name));
+      }
+    } catch {
+      // Ignore cleanup errors
+    }
   }
 
   #cleanupOldAudioFiles(keepCount) {
@@ -590,6 +786,95 @@ export class LiveHostAI {
     } catch {
       // Ignore cleanup errors
     }
+  }
+
+  /**
+   * High-confidence local fast-path for TOKEN_SAVER_MODE: resolves standard theme requests,
+   * demo controls, and FAQ replies with 0 LLM tokens while still escalating nuanced queries to Gemini.
+   */
+  tryLocalFastReply({
+    viewerName,
+    spokenName = '',
+    isReturningVisitor = false,
+    visitCount = 1,
+    mentionCount = 1,
+    comment,
+    currentThemeId,
+    activeChoices = null,
+    recentHistory = [],
+  }) {
+    const raw = String(comment || '').trim();
+    if (!raw || raw.length > 95) return null;
+
+    // Eskalasi pertanyaan konsultatif / nuansa percakapan terbuka ke Gemini LLM agar jawabannya lebih natural
+    if (/\b(cocoknya|sarannya|mending|kira-?kira|kalau misalnya|menurut kakak|bingung|galau|tapi)\b/i.test(raw)) {
+      return null;
+    }
+
+    const catalog = this.getCatalog();
+    const faqCards = this.faqMdPath ? loadFaqCards(this.faqMdPath) : [];
+    const callName = spokenName || formatSpokenViewerName(viewerName, mentionCount);
+    const sensitive = classifySensitiveComment(raw);
+
+    const local = this.#mockOfflineReply({
+      viewerName,
+      spokenName: callName,
+      isReturningVisitor,
+      visitCount,
+      mentionCount,
+      comment: raw,
+      catalog,
+      currentThemeId,
+      activeChoices,
+      recentHistory,
+      faqCards,
+    });
+
+    const actions = Array.isArray(local?.actions) ? local.actions : [];
+    const safeActions = this.sellingChannel === 'tiktok_shop'
+      ? actions.filter((a) => !(a.type === 'show_info_card' && a.card?.id === 'kontak-bio'))
+      : actions;
+
+    const hasActionIntent = safeActions.some((a) =>
+      ['show_demo', 'show_theme_choices', 'control_demo', 'show_info_card', 'show_info_cards'].includes(a.type),
+    );
+    const isSafetyHandled = sensitive.isProfanity || sensitive.isDisallowedEvent;
+
+    if (!isSafetyHandled && !hasActionIntent) {
+      return null;
+    }
+
+    // Determine if a pre-recorded 0-token WAV clip can cover this cleanly
+    let zeroTokenClipId = null;
+    const choiceAction = safeActions.find((a) => a.type === 'show_theme_choices');
+    const cardActions = safeActions.filter((a) => a.type === 'show_info_card' || a.type === 'show_info_cards');
+    const hasDemoOrCtrl = safeActions.some((a) => a.type === 'show_demo' || a.type === 'control_demo');
+
+    if (choiceAction && !hasDemoOrCtrl && cardActions.length === 0 && Array.isArray(choiceAction.themes) && choiceAction.themes.length > 0) {
+      const cats = new Set(choiceAction.themes.map((t) => t.category).filter(Boolean));
+      if (cats.size === 1) {
+        const onlyCat = [...cats][0];
+        if (SPILL_CLIP_BY_CATEGORY[onlyCat]) {
+          zeroTokenClipId = SPILL_CLIP_BY_CATEGORY[onlyCat];
+        }
+      }
+    } else if (!choiceAction && !hasDemoOrCtrl && cardActions.length === 1 && cardActions[0].type === 'show_info_card') {
+      const cId = cardActions[0].card?.id;
+      if (cId && FAQ_CLIP_BY_CARD_ID_LOCAL[cId] && !/\b(dan|sama|plus|terus)\b/i.test(raw)) {
+        zeroTokenClipId = FAQ_CLIP_BY_CARD_ID_LOCAL[cId];
+      }
+    }
+
+    this.recordLocalSavedCall();
+    return {
+      mode: 'local-fast-hemat',
+      replyText: sanitizeReplyForTikTokLive(local.replyText, {
+        sellingChannel: this.sellingChannel,
+        safeMode: this.safeMode,
+      }),
+      actions: safeActions,
+      zeroTokenClipId,
+    };
   }
 
   /**

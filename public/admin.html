@@ -2211,6 +2211,7 @@
           </div>
           <span class="status-pill" id="ws-status"><span class="status-dot"></span><span>Menghubungkan...</span></span>
           <span class="status-pill" id="gemini-status"><span class="status-dot"></span><span>Memeriksa AI...</span></span>
+          <span class="status-pill" id="ai-cost-pill" title="Estimasi biaya API Gemini sesi berjalan (akan ter-reset jika server restart)">Biaya Sesi: Rp 0</span>
           <button type="button" class="status-pill warn clickable" id="tts-status" style="border:none;font-family:inherit;" title="Klik untuk aktif/nonaktifkan suara TTS saat menjawab komentar"><span class="status-dot"></span><span>TTS: Cek...</span></button>
           <button type="button" class="status-pill clickable" id="topbar-tiktok-pill" style="font-family:inherit;" title="Klik untuk mengatur akun TikTok Live di Pengaturan"><span class="status-dot"></span><span>TikTok: Belum Terhubung</span></button>
           <span class="status-pill" id="queue-status">Antrean: 0</span>
@@ -2905,7 +2906,23 @@
 
     const wsStatus = document.getElementById('ws-status');
     const geminiStatus = document.getElementById('gemini-status');
+    const aiCostPill = document.getElementById('ai-cost-pill');
     const ttsStatusBtn = document.getElementById('tts-status');
+
+    function syncAiUsageUi(u) {
+      if (!aiCostPill || !u) return;
+      const idr = Number(u.estimatedIdr || 0);
+      const saved = Number(u.localSavedCalls || 0);
+      const ttsCache = Number(u.ttsCacheHits || 0);
+      const cachePct = Number(u.llmCacheHitPct || 0);
+      aiCostPill.textContent = `Biaya Sesi: ~Rp ${idr.toLocaleString('id-ID')}`;
+      aiCostPill.className = idr >= 1500 ? 'status-pill warn' : 'status-pill';
+      aiCostPill.title =
+        `Model: ${u.textModel || '-'} + ${u.ttsModel || '-'} | ` +
+        `LLM: ${u.llmCalls || 0}x (${(u.llmInputTokens || 0).toLocaleString('id-ID')} in, ${cachePct}% cached, ${(u.llmOutputTokens || 0).toLocaleString('id-ID')} out) | ` +
+        `TTS Gemini: ${u.ttsCalls || 0}x (Cache WAV hit: ${ttsCache}x) | ` +
+        `Dijawab lokal Rp 0: ${saved}x`;
+    }
     const queueStatus = document.getElementById('queue-status');
     const logsEl = document.getElementById('logs');
     const manualThemesEl = document.getElementById('manual-themes');
@@ -3863,6 +3880,7 @@
           renderLogs();
           if (msg.state.bgm) syncBgmUi(msg.state.bgm);
           if (msg.state.defaultVoice) syncDefaultVoiceUi(msg.state.defaultVoice);
+          if (msg.state.aiUsage) syncAiUsageUi(msg.state.aiUsage);
           if (msg.state.kontenSummary) syncKontenSummary(msg.state.kontenSummary);
           if (msg.state.tiktok) {
             if (/telah berakhir/i.test(msg.state.tiktok.lastError || '')) {
@@ -3917,6 +3935,8 @@
           syncBgmUi(msg.bgm);
         } else if (msg.type === 'default_voice_config') {
           syncDefaultVoiceUi(msg.defaultVoice);
+        } else if (msg.type === 'ai_usage') {
+          syncAiUsageUi(msg.aiUsage);
         } else if (msg.type === 'default_voices_updated') {
           syncDefaultVoiceUi({ clips: msg.clips, isGenerating: msg.isGenerating });
         } else if (msg.type === 'queue_update') {
