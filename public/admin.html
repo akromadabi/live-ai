@@ -1220,6 +1220,28 @@
     .btn-settings-trigger:hover { opacity: 0.9; }
     .btn-settings-trigger:active { transform: scale(0.97); }
 
+    .btn-logout-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-logout-trigger:hover {
+      background: var(--rose-soft);
+      color: var(--danger-text);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
     .btn-camera-trigger {
       display: inline-flex;
       align-items: center;
@@ -1836,6 +1858,11 @@
         font-size: 11px;
       }
       .theme-toggle-btn span { display: none; }
+      .btn-logout-trigger {
+        padding: 5px 8px;
+        font-size: 11px;
+      }
+      .btn-logout-trigger span { display: none; }
 
       /* Workspace & Single-Panel Mobile View Switching */
       .workspace {
@@ -2199,6 +2226,10 @@
             <span>Pengaturan</span>
           </button>
           <button type="button" class="theme-toggle-btn" id="theme-mode-btn" title="Ganti Mode Siang / Malam"></button>
+          <button type="button" class="btn-logout-trigger" id="admin-logout-btn" title="Keluar dari Studio Admin">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Keluar</span>
+          </button>
         </div>
       </div>
     </div>
@@ -2498,6 +2529,25 @@
             </div>
             <p style="font-size:12px;color:var(--text-muted);">
               Tempel link di atas ke sumber <strong>Link / Browser Source</strong> ukuran <strong>1080 &times; 1920</strong>. Untuk Mode 2 (Wajah Sendiri), gunakan <code id="hh-stage-url" style="font-family:var(--font-mono);">/stage-host</code>.
+            </p>
+          </div>
+
+          <div class="card" style="padding:14px;">
+            <div class="card-head" style="margin-bottom:10px;">
+              <h2 class="card-title">Keamanan Login Admin</h2>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="status-pill ok" id="auth-username-badge"><span class="status-dot"></span><span>User: admin</span></span>
+                <button type="button" class="btn-action leave" id="settings-logout-btn">Keluar Sesi</button>
+              </div>
+            </div>
+            <form id="admin-password-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;align-items:center;">
+              <input id="admin-pw-current" class="input-field" type="password" placeholder="Password lama" required />
+              <input id="admin-pw-new" class="input-field" type="password" placeholder="Password baru (min. 6)" minlength="6" required />
+              <input id="admin-pw-confirm" class="input-field" type="password" placeholder="Ulangi password baru" minlength="6" required />
+              <button type="submit" class="btn-primary" id="admin-pw-submit-btn">Simpan Password</button>
+            </form>
+            <p style="margin-top:8px;font-size:11.5px;color:var(--text-muted);">
+              Link <code style="font-family:var(--font-mono);">/stage</code> &amp; <code style="font-family:var(--font-mono);">/stage-host</code> untuk OBS tetap terbuka tanpa login agar siaran tidak terputus.
             </p>
           </div>
         </div>
@@ -2824,6 +2874,10 @@
           body: JSON.stringify(body),
         });
         const data = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          window.location.replace('/login?expired=1');
+          return null;
+        }
         if (!res.ok) {
           const isStaleGameApi =
             url.startsWith('/api/game/') &&
@@ -4673,6 +4727,56 @@
         btn: e.currentTarget,
         successText: '+25 Tap Like dikirim!',
       });
+    });
+
+    const authUsernameBadgeEl = document.getElementById('auth-username-badge');
+    const adminLogoutBtn = document.getElementById('admin-logout-btn');
+    const settingsLogoutBtn = document.getElementById('settings-logout-btn');
+    const adminPasswordForm = document.getElementById('admin-password-form');
+    const adminPwSubmitBtn = document.getElementById('admin-pw-submit-btn');
+
+    async function performAdminLogout() {
+      try {
+        await fetch('/api/auth/logout', { method: 'POST' });
+      } catch {}
+      window.location.replace('/login?logout=1');
+    }
+    adminLogoutBtn?.addEventListener('click', performAdminLogout);
+    settingsLogoutBtn?.addEventListener('click', performAdminLogout);
+
+    fetch('/api/auth/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data) return;
+        if (data.authEnabled && !data.authenticated) {
+          window.location.replace('/login?expired=1');
+          return;
+        }
+        if (authUsernameBadgeEl && data.username) {
+          authUsernameBadgeEl.innerHTML = `<span class="status-dot"></span><span>User: ${data.username}</span>`;
+        }
+      })
+      .catch(() => {});
+
+    adminPasswordForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const currentPassword = document.getElementById('admin-pw-current').value;
+      const newPassword = document.getElementById('admin-pw-new').value;
+      const confirmPassword = document.getElementById('admin-pw-confirm').value;
+      if (newPassword !== confirmPassword) {
+        showStudioToast('Konfirmasi password baru tidak sama.', 'warn');
+        return;
+      }
+      const data = await apiPost('/api/auth/change-password', {
+        currentPassword,
+        newPassword,
+      }, {
+        btn: adminPwSubmitBtn,
+        successText: 'Password login admin berhasil diperbarui!',
+      });
+      if (data?.ok) {
+        adminPasswordForm.reset();
+      }
     });
   </script>
 </body>

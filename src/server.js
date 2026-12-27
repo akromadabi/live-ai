@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import express from 'express';
 import http from 'node:http';
@@ -6,6 +7,19 @@ import https from 'node:https';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
+import {
+  SESSION_COOKIE_NAME,
+  buildClearCookieHeader,
+  buildSessionCookieHeader,
+  computeEnvDigest,
+  createLoginRateLimiter,
+  createSessionToken,
+  hashPassword,
+  isHttpsRequest,
+  parseCookies,
+  verifyAdminCredentials,
+  verifySessionToken,
+} from './auth.js';
 import { LiveHostAI } from './ai.js';
 import { DefaultVoiceManager } from './defaultVoices.js';
 import { loadFaqCards } from './faqCards.js';
@@ -110,8 +124,57 @@ const kontenSync = new KontenPromoManager({
 });
 
 const SERVER_BOOT_ID = Date.now().toString(36);
+const ADMIN_AUTH_ENABLED = String(process.env.ADMIN_AUTH_ENABLED || 'true').toLowerCase() !== 'false';
+const ADMIN_ENV_USERNAME = (process.env.ADMIN_USERNAME || 'admin').trim() || 'admin';
+const ADMIN_ENV_PASSWORD = (process.env.ADMIN_PASSWORD || 'groovy2026').trim() || 'groovy2026';
+const loginRateLimiter = createLoginRateLimiter({ maxAttempts: 5, blockMs: 60_000 });
+let runtimeSessionSecret = (process.env.ADMIN_SESSION_SECRET || '').trim();
+let adminAuthOverride = null;
+
+function getEffectiveAdminUsername() {
+  const envDigest = computeEnvDigest(ADMIN_ENV_USERNAME, ADMIN_ENV_PASSWORD);
+  if (adminAuthOverride && adminAuthOverride.envDigest === envDigest && adminAuthOverride.username) {
+    return adminAuthOverride.username;
+  }
+  return ADMIN_ENV_USERNAME;
+}
+
+function getAdminSession(req) {
+  if (!ADMIN_AUTH_ENABLED) {
+    return { username: getEffectiveAdminUsername(), bypass: true };
+  }
+  const cookies = parseCookies(req.headers?.cookie || '');
+  const token = cookies[SESSION_COOKIE_NAME];
+  if (!token || !runtimeSessionSecret) return null;
+  return verifySessionToken(token, runtimeSessionSecret);
+}
+
+function requireAdminApi(req, res, next) {
+  if (!ADMIN_AUTH_ENABLED) return next();
+  if (
+    req.path === '/auth/login' ||
+    req.path === '/auth/logout' ||
+    req.path === '/auth/me' ||
+    (req.path === '/welcome-hook' && req.method === 'GET')
+  ) {
+    return next();
+  }
+  if (getAdminSession(req)) {
+    return next();
+  }
+  return res.status(401).json({
+    error: 'Sesi admin berakhir atau belum login.',
+    code: 'UNAUTHORIZED',
+  });
+}
+
 const app = express();
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '15mb' }));
+app.get(['/admin.html', '/login.html'], (req, res) => {
+  return res.redirect(req.path === '/login.html' ? '/login' : '/admin');
+});
+app.use('/api', requireAdminApi);
 app.use(
   express.static(PUBLIC_DIR, {
     setHeaders: (res, filePath) => {
@@ -261,6 +324,10 @@ const state = {
 function serializeRuntimeState() {
   return {
     savedAt: new Date().toISOString(),
+    adminAuth: {
+      sessionSecret: runtimeSessionSecret || '',
+      override: adminAuthOverride || null,
+    },
     currentThemeId: state.currentTheme?.id || '',
     highlightNote: state.highlightNote || '',
     tiktokSession: {
@@ -339,6 +406,15 @@ function loadRuntimeState() {
     const saved = JSON.parse(fs.readFileSync(RUNTIME_STATE_PATH, 'utf-8'));
     if (!saved || typeof saved !== 'object') return;
 
+    if (saved.adminAuth && typeof saved.adminAuth === 'object') {
+      if (!runtimeSessionSecret && typeof saved.adminAuth.sessionSecret === 'string' && saved.adminAuth.sessionSecret) {
+        runtimeSessionSecret = saved.adminAuth.sessionSecret;
+      }
+      if (saved.adminAuth.override && typeof saved.adminAuth.override === 'object') {
+        adminAuthOverride = saved.adminAuth.override;
+      }
+    }
+
     const catalog = getResolvedCatalog();
     if (saved.currentThemeId) {
       const found = catalog.find((t) => t.id === saved.currentThemeId);
@@ -413,6 +489,10 @@ function loadRuntimeState() {
 }
 
 loadRuntimeState();
+if (!runtimeSessionSecret) {
+  runtimeSessionSecret = crypto.randomBytes(32).toString('hex');
+  saveRuntimeStateSync();
+}
 
 const GAME_MOODS = ['day', 'golden', 'evening'];
 const GAME_LEVEL_TITLES = [
@@ -973,6 +1053,22 @@ wss.on('connection', (ws) => {
         }
       } else if (msg.type === 'register_role' && msg.role === 'stage-host') {
         stageHostClients.add(ws);
+      } else if ((stageClients.has(ws) || stageHostClients.has(ws)) && msg.type === 'stage_select_theme' && msg.themeId) {
+        switchManualDemo(String(msg.themeId), {
+          source: String(msg.source || 'stage'),
+          speak: msg.speak !== false,
+        });
+      } else if ((stageClients.has(ws) || stageHostClients.has(ws)) && msg.type === 'stage_stop_promo') {
+        stopActivePromoVideo();
+        addLog({ level: 'demo', text: 'Video promo dihentikan, kembali ke demo interaktif.' });
+      } else if ((stageClients.has(ws) || stageHostClients.has(ws)) && msg.type === 'stage_play_idle') {
+        if (!state.isProcessing) {
+          triggerIdleClip({
+            clipId: msg.clipId ? String(msg.clipId) : null,
+            topic: msg.topic ? String(msg.topic) : null,
+            manual: true,
+          });
+        }
       } else if (msg.type === 'speech_done' && waitingSpeak && msg.speakId === waitingSpeak.speakId) {
         waitingSpeak.resolve();
       } else if (msg.type === 'promo_video_done' && waitingPromoVideo && msg.videoPlayId === waitingPromoVideo.videoPlayId) {
@@ -1371,6 +1467,120 @@ async function processQueue() {
     }
   }
 }
+
+// Auth Endpoints for Admin Studio
+app.get('/api/auth/me', (req, res) => {
+  const session = getAdminSession(req);
+  return res.json({
+    ok: true,
+    authEnabled: ADMIN_AUTH_ENABLED,
+    authenticated: Boolean(session),
+    username: session ? session.username : null,
+  });
+});
+
+app.post('/api/auth/login', (req, res) => {
+  if (!ADMIN_AUTH_ENABLED) {
+    return res.json({ ok: true, username: getEffectiveAdminUsername() });
+  }
+  const rate = loginRateLimiter.check(req);
+  if (rate.blocked) {
+    return res.status(429).json({
+      error: `Terlalu banyak percobaan gagal. Coba lagi dalam ${rate.retryAfterSec} detik.`,
+    });
+  }
+
+  const username = String(req.body?.username || '').trim();
+  const password = String(req.body?.password || '');
+  const remember = req.body?.remember !== false;
+
+  const valid = verifyAdminCredentials({
+    inputUsername: username,
+    inputPassword: password,
+    envUsername: ADMIN_ENV_USERNAME,
+    envPassword: ADMIN_ENV_PASSWORD,
+    overrideAuth: adminAuthOverride,
+  });
+
+  if (!valid) {
+    const blockedSec = loginRateLimiter.recordFailure(req);
+    return res.status(401).json({
+      error: blockedSec
+        ? `Username atau password salah. Tunggu ${blockedSec} detik sebelum mencoba lagi.`
+        : 'Username atau password salah.',
+    });
+  }
+
+  loginRateLimiter.reset(req);
+  const effectiveUser = getEffectiveAdminUsername();
+  const { token, maxAgeSec } = createSessionToken({
+    username: effectiveUser,
+    secret: runtimeSessionSecret,
+    remember,
+  });
+  res.setHeader(
+    'Set-Cookie',
+    buildSessionCookieHeader({
+      token,
+      maxAgeSec,
+      secure: isHttpsRequest(req),
+    }),
+  );
+  addLog({ level: 'info', text: `Admin "${effectiveUser}" berhasil login ke Studio Kontrol.` });
+  return res.json({ ok: true, username: effectiveUser });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  res.setHeader('Set-Cookie', buildClearCookieHeader({ secure: isHttpsRequest(req) }));
+  return res.json({ ok: true });
+});
+
+app.post('/api/auth/change-password', (req, res) => {
+  const currentPassword = String(req.body?.currentPassword || '');
+  const newPassword = String(req.body?.newPassword || '');
+  const effectiveUser = getEffectiveAdminUsername();
+
+  if (newPassword.length < 6) {
+    return res.status(400).json({ error: 'Password baru minimal 6 karakter.' });
+  }
+
+  const validCurrent = verifyAdminCredentials({
+    inputUsername: effectiveUser,
+    inputPassword: currentPassword,
+    envUsername: ADMIN_ENV_USERNAME,
+    envPassword: ADMIN_ENV_PASSWORD,
+    overrideAuth: adminAuthOverride,
+  });
+  if (!validCurrent) {
+    return res.status(400).json({ error: 'Password lama tidak sesuai.' });
+  }
+
+  const { salt, hash } = hashPassword(newPassword);
+  adminAuthOverride = {
+    username: effectiveUser,
+    salt,
+    hash,
+    envDigest: computeEnvDigest(ADMIN_ENV_USERNAME, ADMIN_ENV_PASSWORD),
+    updatedAt: new Date().toISOString(),
+  };
+  saveRuntimeStateSync();
+
+  const { token, maxAgeSec } = createSessionToken({
+    username: effectiveUser,
+    secret: runtimeSessionSecret,
+    remember: true,
+  });
+  res.setHeader(
+    'Set-Cookie',
+    buildSessionCookieHeader({
+      token,
+      maxAgeSec,
+      secure: isHttpsRequest(req),
+    }),
+  );
+  addLog({ level: 'info', text: `Password login admin "${effectiveUser}" diperbarui.` });
+  return res.json({ ok: true, username: effectiveUser });
+});
 
 // REST Endpoints for Admin Simulator & Manual Testing
 app.get('/api/status', (_req, res) => {
@@ -1809,14 +2019,10 @@ app.post('/api/simulate-comment', (req, res) => {
   });
 });
 
-app.post('/api/manual-demo', (req, res) => {
-  const themeId = String(req.body?.themeId || '');
-  const source = String(req.body?.source || 'manual');
+function switchManualDemo(themeId, { source = 'manual', speak = true } = {}) {
   const catalog = getResolvedCatalog();
   const theme = catalog.find((t) => t.id === themeId);
-  if (!theme) {
-    return res.status(404).json({ error: 'Tema tidak ditemukan di catalog.json' });
-  }
+  if (!theme) return null;
 
   state.activeChoices = null;
   stopActivePromoVideo();
@@ -1832,17 +2038,31 @@ app.post('/api/manual-demo', (req, res) => {
     level: 'demo',
     text: source === 'phone-picker'
       ? `Dipilih dari layar HP: ${theme.name} (${theme.category})`
-      : `Manual switch ke: ${theme.name}`,
+      : source === 'stage-auto-recover'
+        ? `Auto-pulih dari tema terkendala ke: ${theme.name}`
+        : `Manual switch ke: ${theme.name}`,
   });
   scheduleSaveRuntimeState();
 
-  if (req.body?.speak !== false) {
+  if (speak !== false) {
     speakThemePitch(theme, {
       source: source === 'phone-picker' ? 'phone-picker' : 'manual-katalog',
       isAutoSpill: false,
     }).catch(() => {});
   }
+  return theme;
+}
 
+app.post('/api/manual-demo', (req, res) => {
+  const themeId = String(req.body?.themeId || '');
+  const source = String(req.body?.source || 'manual');
+  const theme = switchManualDemo(themeId, {
+    source,
+    speak: req.body?.speak !== false,
+  });
+  if (!theme) {
+    return res.status(404).json({ error: 'Tema tidak ditemukan di catalog.json' });
+  }
   return res.json({ ok: true, theme });
 });
 
@@ -2782,13 +3002,27 @@ app.post('/api/human-host/apply-comment-action', (req, res) => {
   return res.json({ ok: true });
 });
 
-app.get('/admin', (_req, res) => {
+app.get('/login', (req, res) => {
+  if (!ADMIN_AUTH_ENABLED || getAdminSession(req)) {
+    return res.redirect('/admin');
+  }
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-  res.sendFile(path.join(PUBLIC_DIR, 'admin.html'));
+  return res.sendFile(path.join(PUBLIC_DIR, 'login.html'));
 });
 
-app.get('/', (_req, res) => {
-  res.redirect('/admin');
+app.get('/admin', (req, res) => {
+  if (!getAdminSession(req)) {
+    return res.redirect('/login');
+  }
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  return res.sendFile(path.join(PUBLIC_DIR, 'admin.html'));
+});
+
+app.get('/', (req, res) => {
+  if (ADMIN_AUTH_ENABLED && !getAdminSession(req)) {
+    return res.redirect('/login');
+  }
+  return res.redirect('/admin');
 });
 
 // Proxy demo lokal/upstream (DEMO_BASE_URL + fallback Laragon/Production) agar demo berjalan satu origin (same-origin)

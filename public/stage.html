@@ -4722,11 +4722,9 @@
         return;
       }
       if (!isSpeaking) {
-        fetch('/api/default-voices/play', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({}),
-        }).catch(() => {});
+        if (activeWs && activeWs.readyState === WebSocket.OPEN) {
+          activeWs.send(JSON.stringify({ type: 'stage_play_idle' }));
+        }
       }
     });
 
@@ -4984,11 +4982,14 @@
         btn.addEventListener('click', () => {
           phonePickerList.querySelectorAll('.phone-theme-card').forEach((el) => el.classList.remove('active'));
           btn.classList.add('active');
-          fetch('/api/manual-demo', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ themeId: theme.id, source: 'phone-picker' }),
-          }).catch(() => {});
+          if (activeWs && activeWs.readyState === WebSocket.OPEN) {
+            activeWs.send(JSON.stringify({
+              type: 'stage_select_theme',
+              themeId: theme.id,
+              source: 'phone-picker',
+              speak: true,
+            }));
+          }
         });
 
         phonePickerList.appendChild(btn);
@@ -5292,11 +5293,16 @@
           const fallbackIds = ['cozy-roblox', 'netflix', 'adat-jawa-emas', 'story-vogue', 'ivory-lux', 'retro-vinyl'];
           const pickFallbackId = fallbackIds[Math.floor(Math.random() * fallbackIds.length)];
           if (ifr === demoIframe) {
-            fetch('/api/manual-demo', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ themeId: pickFallbackId, speak: false }),
-            }).catch(() => {});
+            if (activeWs && activeWs.readyState === WebSocket.OPEN) {
+              activeWs.send(JSON.stringify({
+                type: 'stage_select_theme',
+                themeId: pickFallbackId,
+                source: 'stage-auto-recover',
+                speak: false,
+              }));
+            } else {
+              ifr.src = `${window.location.origin}/demo/${pickFallbackId}?preview_capture=1&video=true&hide_selector=true&auto_open=1&mute=1&muted=1&autoplay=0`;
+            }
           } else {
             ifr.src = `${window.location.origin}/demo/${pickFallbackId}?preview_capture=1&video=true&hide_selector=true&auto_open=1&mute=1&muted=1&autoplay=0`;
           }
@@ -5595,7 +5601,9 @@
 
     stageVideoCloseBtn.addEventListener('click', () => {
       stopPromoVideo({ notifyServer: true });
-      fetch('/api/konten/stop', { method: 'POST' }).catch(() => {});
+      if (activeWs && activeWs.readyState === WebSocket.OPEN) {
+        activeWs.send(JSON.stringify({ type: 'stage_stop_promo' }));
+      }
     });
 
     async function playPromoVideo(msg) {
