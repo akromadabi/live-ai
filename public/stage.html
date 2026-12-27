@@ -4295,6 +4295,10 @@
       let targetDemoUrl = theme.demo_url;
       if (/^http:\/\/(127\.0\.0\.1|localhost):8787/i.test(targetDemoUrl)) {
         targetDemoUrl = targetDemoUrl.replace(/^http:\/\/(127\.0\.0\.1|localhost):8787/i, window.location.origin);
+      } else if (/^https?:\/\/app\.siapp\.in/i.test(targetDemoUrl)) {
+        targetDemoUrl = targetDemoUrl.replace(/^https?:\/\/app\.siapp\.in/i, window.location.origin);
+      } else if (targetDemoUrl.startsWith('/')) {
+        targetDemoUrl = window.location.origin + targetDemoUrl;
       }
       if (demoIframe.getAttribute('src') !== targetDemoUrl) {
         isDemoIframeLoading = true;

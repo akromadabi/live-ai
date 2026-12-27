@@ -41,13 +41,13 @@ const TIKTOK_JOIN_GREET_COOLDOWN_MS = 9000;
 const TIKTOK_VIEWER_TIMEOUT_MS = 45000;
 const SIM_VIEWER_TIMEOUT_MS = 90000;
 
-function appendMuteParams(rawUrl) {
+function appendMuteParams(rawUrl, { relativePath = false } = {}) {
   try {
-    const parsed = new URL(rawUrl);
+    const parsed = new URL(rawUrl, 'http://localhost');
     if (!parsed.searchParams.has('mute')) parsed.searchParams.set('mute', '1');
     if (!parsed.searchParams.has('muted')) parsed.searchParams.set('muted', '1');
     if (!parsed.searchParams.has('autoplay')) parsed.searchParams.set('autoplay', '0');
-    return parsed.toString();
+    return relativePath ? `${parsed.pathname}${parsed.search}${parsed.hash}` : parsed.toString();
   } catch {
     return rawUrl;
   }
@@ -55,12 +55,15 @@ function appendMuteParams(rawUrl) {
 
 function resolveDemoTheme(theme) {
   if (!theme) return theme;
-  const baseReplaced = DEMO_BASE_URL
-    ? theme.demo_url.replace(/^https?:\/\/[^/]+/, DEMO_BASE_URL)
-    : theme.demo_url;
+  if (DEMO_BASE_URL) {
+    return {
+      ...theme,
+      demo_url: appendMuteParams(theme.demo_url, { relativePath: true }),
+    };
+  }
   return {
     ...theme,
-    demo_url: appendMuteParams(baseReplaced),
+    demo_url: appendMuteParams(theme.demo_url),
   };
 }
 
@@ -151,7 +154,7 @@ const state = {
     idleIntervalSeconds: IDLE_SPEECH_INTERVAL_SECONDS,
     allowBrowserTts: ALLOW_BROWSER_TTS,
     autoSpillEnabled: String(process.env.AUTO_SPILL_ENABLED || 'true').toLowerCase() !== 'false',
-    videoPromoEnabled: String(process.env.VIDEO_PROMO_ENABLED || 'false').toLowerCase() === 'true',
+    videoPromoEnabled: false,
     videoAudioMode: 'video',
     videoPool: 'mixed',
   },
@@ -1671,17 +1674,7 @@ setInterval(async () => {
       return;
     }
 
-    // Cycle ganjil (1, 3, 5): Spill video promosi dari konten.siapp.in (hanya jika diaktifkan & ada penonton)
-    if (
-      cycle % 2 === 1 &&
-      state.defaultVoice.autoSpillEnabled &&
-      state.defaultVoice.videoPromoEnabled
-    ) {
-      const played = await triggerPromoVideo({ manual: false });
-      if (played) return;
-    }
-
-    // Cycle genap (2, 4) atau fallback: ganti tema demo interaktif di HP + suara AI
+    // Cycle ganjil/genap: ganti tema demo interaktif di HP + suara AI (iklan video HANYA diputar saat klik manual)
     if (cycle % 2 === 0 && state.defaultVoice.autoSpillEnabled) {
       const spilled = triggerAutoSpillDemo();
       if (spilled) return;
@@ -1766,12 +1759,7 @@ app.post('/api/default-voices/config', (req, res) => {
   if (typeof req.body?.autoSpillEnabled === 'boolean') {
     state.defaultVoice.autoSpillEnabled = req.body.autoSpillEnabled;
   }
-  if (typeof req.body?.videoPromoEnabled === 'boolean') {
-    state.defaultVoice.videoPromoEnabled = req.body.videoPromoEnabled;
-    if (!req.body.videoPromoEnabled && waitingPromoVideo) {
-      stopActivePromoVideo();
-    }
-  }
+  state.defaultVoice.videoPromoEnabled = false;
   if (typeof req.body?.videoAudioMode === 'string' && ['video', 'ai-voice'].includes(req.body.videoAudioMode)) {
     state.defaultVoice.videoAudioMode = req.body.videoAudioMode;
   }
@@ -1788,7 +1776,7 @@ app.post('/api/default-voices/config', (req, res) => {
   });
   addLog({
     level: 'info',
-    text: `Pengaturan Idle: Suara ${state.defaultVoice.idleEnabled ? `${state.defaultVoice.idleIntervalSeconds}d` : 'Off'} | Auto-Spill ${state.defaultVoice.autoSpillEnabled ? 'On' : 'Off'} | Video konten.siapp.in ${state.defaultVoice.videoPromoEnabled ? 'On' : 'Off'} | Hemat Token ${state.defaultVoice.tokenSaverMode ? 'On' : 'Off'}`,
+    text: `Pengaturan Idle: Suara ${state.defaultVoice.idleEnabled ? `${state.defaultVoice.idleIntervalSeconds}d` : 'Off'} | Auto-Spill ${state.defaultVoice.autoSpillEnabled ? 'On' : 'Off'} | Video Promo: Manual Only | Hemat Token ${state.defaultVoice.tokenSaverMode ? 'On' : 'Off'}`,
   });
   return res.json({ ok: true, config: state.defaultVoice });
 });
@@ -2116,7 +2104,11 @@ if (DEMO_BASE_URL) {
     const reqHeaders = {
       ...req.headers,
       host: demoUpstreamHost,
+      referer: `${DEMO_BASE_URL}/`,
     };
+    delete reqHeaders.origin;
+    delete reqHeaders['x-forwarded-host'];
+    delete reqHeaders['x-forwarded-proto'];
     if (isDemoHtmlReq) {
       reqHeaders['accept-encoding'] = 'identity';
     }
@@ -2140,9 +2132,17 @@ if (DEMO_BASE_URL) {
             html = html.split(escapedDemoBaseUrl).join('');
             if (req.query.mute === '1' || req.query.muted === '1') {
               html = html.replace(/music_autoplay(&quot;|"):\s*true/gi, 'music_autoplay$1:false');
+              const muteGuardScript = `<script>(function(){try{var p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.muted=true;this.volume=0;if(this.tagName==='AUDIO'){try{this.pause();}catch(e){}return Promise.resolve();}return p.apply(this,arguments);};var A=window.Audio;if(typeof A==='function'){window.Audio=function(){var i=new A(...arguments);i.muted=true;i.volume=0;i.play=function(){return Promise.resolve();};return i;};}var C=window.AudioContext||window.webkitAudioContext;if(typeof C==='function'){C.prototype.resume=function(){return Promise.resolve();};}}catch(e){}})();</script>`;
+              if (/<head[^>]*>/i.test(html)) {
+                html = html.replace(/<head[^>]*>/i, (m) => `${m}${muteGuardScript}`);
+              } else {
+                html = muteGuardScript + html;
+              }
             }
             const outBuf = Buffer.from(html, 'utf-8');
             delete headers['content-encoding'];
+            delete headers['transfer-encoding'];
+            delete headers['connection'];
             headers['content-length'] = String(outBuf.length);
             res.writeHead(proxyRes.statusCode || 200, headers);
             res.end(outBuf);
