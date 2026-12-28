@@ -4512,6 +4512,8 @@
       bgmMasterGain.gain.setTargetAtTime(target, audioCtx.currentTime, tau);
     }
 
+    let activeWs = null;
+
     function applyPreviewMuteState(muted) {
       isPreviewMuted = Boolean(muted);
       currentAudio.muted = isPreviewMuted;
@@ -4864,7 +4866,6 @@
       updateBgmGain();
     }
 
-    let activeWs = null;
     let activeSpeakResolve = null;
     let activeSpeakToken = 0;
     let allowBrowserTts = false;
